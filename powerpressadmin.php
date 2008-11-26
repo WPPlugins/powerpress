@@ -58,7 +58,39 @@ function powerpress_meta_box($object, $box)
 #powerpress_podcast_box .powerpress_row_content {
 	margin-left: 120px;
 }
+#powerpress_podcast_box  .error {
+	margin-top: 10px;
+	margin-bottom: 10px;
+	padding: 5px;
+	font-size: 12px;
+	text-align: center;
+	border-width: 1px;
+	border-style: solid;
+	font-weight: bold;
+}
 </style>
+<script language="javascript">
+function powerpress_check_url(url)
+{
+	var validChars = ':0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ/-_.';
+
+	for( var x = 0; x < url.length; x++ )
+	{
+		if( validChars.indexOf( url.charAt(x) ) == -1 )
+		{
+			document.getElementById('powerpress_warning').innerHTML = 'Media URL contains characters that may cause problems for some clients. For maximum compatibility, only use letters, numbers, dash - and underscore _ characters only.';
+			document.getElementById('powerpress_warning').style.display = 'block';
+			return;
+		}
+	
+		if( x == 5 )
+			validChars = validChars.substring(1); // remove the colon, should no longer appear in URLs
+	}
+
+	document.getElementById('powerpress_warning').style.display = 'none';
+}
+
+</script>
 <div id="powerpress_podcast_box"<?php if( $EnclosureURL ) echo ' style="display:none;"'; ?>>
 <?php
 	if( $EnclosureURL )
@@ -75,10 +107,11 @@ function powerpress_meta_box($object, $box)
 	}
 ?>
 	<div id="powerpress_podcast_edit">
+		<div class="error" id="powerpress_warning" style="display:none;">None</div>
 		<div class="powerpress_row">
 			<label for "Powerpress[url]">Media URL</label>
 			<div class="powerpress_row_content">
-				<input id="powerpress_url" name="Powerpress[url]" value="<?php echo $EnclosureURL; ?>" style="width: 70%; font-size: 90%;" />
+				<input id="powerpress_url" name="Powerpress[url]" value="<?php echo $EnclosureURL; ?>" onblur="powerpress_check_url(this.value)" style="width: 70%; font-size: 90%;" />
 			</div>
 		</div>
 		<div class="powerpress_row">
@@ -286,8 +319,8 @@ function powerpress_admin_head()
 		echo ' text-align: center;'.PHP_EOL;
 		echo ' border-width: 1px;'.PHP_EOL;
 		echo ' border-style: solid;'.PHP_EOL;
-		echo ' border-color: #c69;'.PHP_EOL;
-		echo ' background-color: #ffeff7;'.PHP_EOL;
+		//echo ' border-color: #c69;'.PHP_EOL;
+		//echo ' background-color: #ffeff7;'.PHP_EOL;
 		echo ' font-weight: bold;'.PHP_EOL;
 		echo '}'.PHP_EOL;
 		echo '</style>'.PHP_EOL;
@@ -300,9 +333,18 @@ function powerpress_admin_page()
 {
 	global $wp_version;
 	
+	if( isset($_POST['CheckSWF']) )
+	{
+		$md5 = md5_file( dirname(__FILE__).'/FlowPlayerClassic.swf' );
+		if( $md5 == '051ed574774436e228e5dafd97d0f5f0' )
+			echo '<div class="updated powerpress-notice">Flash player verified successfully.</div>';
+		else
+			echo '<div class="error powerpress-error">FlowPlayerClassic.swf is corrupt, please re-upload.</div>';
+	}
+	
 	$VersionDiff = version_compare($wp_version, 2.5);
 	if( $VersionDiff < 0 )
-		echo '<div class="powerpress-error">Blubrry Powerpress requires Wordpress version 2.5 or greater.</div>';
+		echo '<div class="error powerpress-error">Blubrry Powerpress requires Wordpress version 2.5 or greater.</div>';
 	
 	
 	$UploadArray = wp_upload_dir();
@@ -347,7 +389,7 @@ function powerpress_admin_page()
 			}
 			else
 			{
-				echo '<div class="powerpress-error">Invalid iTunes image:  ' . htmlspecialchars($_FILES['itunes_image_file']['name'])  . '</div>';
+				echo '<div class="error powerpress-error">Invalid iTunes image:  ' . htmlspecialchars($_FILES['itunes_image_file']['name'])  . '</div>';
 			}
 		}
 		
@@ -373,7 +415,7 @@ function powerpress_admin_page()
 			}
 			else
 			{
-				echo '<div class="powerpress-error">Invalid RSS image: ' . htmlspecialchars($_FILES['rss2_image_file']['name'])  . '</div>';
+				echo '<div class="error powerpress-error">Invalid RSS image: ' . htmlspecialchars($_FILES['rss2_image_file']['name'])  . '</div>';
 			}
 		}
 		
@@ -405,7 +447,7 @@ function powerpress_admin_page()
 			}
 			else
 			{
-				echo '<div class="powerpress-error">' . htmlspecialchars($PingResults['content'])  . '</div>';
+				echo '<div class="error powerpress-error">' . htmlspecialchars($PingResults['content'])  . '</div>';
 			}
 		}
 
@@ -611,12 +653,23 @@ while( list($value,$desc) = each($options) )
 ?>
 </select>  (Notify iTunes when you publish a new episode.)
 <p><input name="TestiTunesPing" type="checkbox" value="1"<?php if( $OpenSSLSupport == false ) echo ' disabled'; ?> /> Test iTunes Ping (recommended)</p>
+<?php if( $General['itunes_url'] ) {
+
+		$ping_url = str_replace(
+			array(	'https://phobos.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=',
+								'http://phobos.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=',
+								'https://www.itunes.com/podcast?id=',
+								'http://www.itunes.com/podcast?id='),
+			'https://phobos.apple.com/WebObjects/MZFinance.woa/wa/pingPodcast?id=', $General['itunes_url']);
+?>
+<p>You may also ping iTunes by using the following link: <a href="#" onclick="javascript: window.open('<?php echo $ping_url; ?>'); return false;" title="Ping iTunes in New Window">Ping iTunes in New Window</a></p>
+<?php } ?>
 </td>
 </tr>
 
 </table>
 <?php if( $OpenSSLSupport == false ) { ?>
-<div class="powerpress-error">Ping iTunes requires OpenSSL in PHP. Please refer to your php.ini to enable the php_openssl module.</div>
+<div class="error powerpress-error">Ping iTunes requires OpenSSL in PHP. Please refer to your php.ini to enable the php_openssl module.</div>
 <?php } ?>
 <br />
 
@@ -656,6 +709,7 @@ while( list($value,$desc) = each($playeroptions) )
 <p style="margin-top: 0;">
 	Note: "On Page Link" is a link to "play on page", the player is not displayed until link is clicked.
 </p>
+<p><input name="CheckSWF" type="checkbox" value="1" /> Verify flash player</p>
 </td>
 </tr>
 
@@ -666,7 +720,7 @@ while( list($value,$desc) = each($playeroptions) )
 <td>
 <select name="General[podcast_link]">
 <?php
-$linkoptions = array(1=>"Display", 0=>"Disable");
+$linkoptions = array(1=>"Display", 2=>"Display with file size", 3=>"Display with file size and duration", 0=>"Disable");
 
 while( list($value,$desc) = each($linkoptions) )
 	echo "\t<option value=\"$value\"". ($General['podcast_link']==$value?' selected':''). ">$desc</option>\n";
@@ -937,6 +991,7 @@ while( list($value,$desc) = each($explicit) )
 </table>
 <p style="font-size: 85%; text-align: center;">
 	<a href="http://www.blubrry.com/powerpress/" title="Blubrry Powerpress" target="_blank">Blubrry Powerpress</a> <?php echo POWERPRESS_VERSION; ?>
+	&#8212; <a href="http://help.blubrry.com/blubrry-powerpress/" target="_blank">Documentation</a>
 </p>
 <p class="submit">
 <input type="submit" name="Submit" value="<?php _e('Save Changes' ) ?>" />
