@@ -3,27 +3,11 @@
 Plugin Name: Blubrry Powerpress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry Powerpress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics and iTunes integration.
-Version: 0.6.2
+Version: 0.6.3
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
-	2009-01-26 - v0.6.2: Added option to reset rewrite rules when settings saved to fix problem with podcast feed returning 404, logic added to prevent FeedSmith plugin from redirecting podcast feed, and added support for the Kimili Flash Embed plugin
-	2009-01-20 - v0.6.1: Player now handles Windows Media (wmv) in Firefox, offering link to preferred Firefox plugin, now using the wp_specialchars() function for adding entities to feed values, fix problem with themes using excerpts not displaying the player correctly (Thanks @wayofthegeek for your help), and a number of other syntactical changes.
-	2008-12-17 - v0.6.0: Fixed bug with podcast feed in Wordpress 2.7, added defaults for file size and duration and added iTunes New Feed URL option.
-	2008-12-14 - v0.5.2: Fixed bug with the feed channel itunes:summary being limited to 255 characters, the limit is now set to 4,000.
-	2008-12-10 - v0.5.1: Added podcast to pages option (Thanks @Frumph), added code to make sure the itunes:subtitle, keywords and summary feed tags never exceed their size limits.
-	2008-11-26 - v0.5.0: Added options to report media duration and file size next to download links, new Media URL check performed when adding episode to new post and fixed a number of bugs including the player auto play bug caused by version v0.4.2.
-	2008-10-24 - v0.4.2: Fixed quicktime in-page player bug, fixed bug which caused itunes keywords and subtitle to be blank and incremented version number.
-	2008-10-24 - v0.4.1: Fixed auto-play bug found in last update, only affected quicktime files with the play on page option.
-	2008-10-21 - v0.4.0: Added two new play options adding 'play on page' links with and without play in new window links and now use a customizable play image for quicktime media.
-	2008-10-05 - v0.3.2: Added alternative logic for those who host their blogs on servers with allow_url_fopen turned off.
-	2008-10-02 - v0.3.1: iTunes subtitle, keywords and summary values now properly escape html special characters such as &nbsp; added define for adding itunes:new-feed-url tag, added define to display player for legacy Podpress episodes only.
-	2008-09-24 - v0.3.0: Added important feeds list in feed settings, logic to prevent stats redirect duplication and added podcast only feed.
-	2008-09-17 - v0.2.1: Fixed itunes:subtitle bug, itunes:summary is now enabled by default, add ending trailing slash to media url if missing, and copy blubrry keyword from podpress fix.
-	2008-08-05 - v0.2.0: First beta release of Blubrry Powerpress plugin.
-	2008-08-05 - v0.1.2: Fixed minor bugs, trimming empty hour values in duration.
-	2008-08-04 - v0.1.1: Fixed minor bugs, PHP_EOL define, check if function exists for older versions of wordpress and more.
-	2008-08-04 - v0.1.0: Tentative initial release of Blubrry Powerpress plugin.
+	Please see readme.txt for detailed change log.
 
 Contributors:
 	Angelo Mandato, CIO RawVoice - Plugin founder, architect and lead developer
@@ -44,13 +28,24 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 	This project uses source that is GPL licensed.
 */
 
-define('POWERPRESS_VERSION', '0.6.2' );
+define('POWERPRESS_VERSION', '0.6.3' );
+
+/////////////////////////////////////////////////////
+// The following define options should be placed in your
+// wp-config.php file so the setting is not disrupted when
+// you upgrade the plugin.
+/////////////////////////////////////////////////////
+
+// Load players in the footer of the page, improves page load times but requires wp_footer() function to be included in WP Theme.
+//define('POWERPRESS_USE_FOOTER', true);
+// You can also define the delay.
+//define('POWERPRESS_USE_FOOTER_DELAY', 500); // Milliseconds delay should occur, e.g. 500 is 1/2 of a second, 2000 is 2 seconds.
 
 // Display Powerpress player only for previously created Podpress episodes.
-// define('POWERPRESS_USE_PLAYER_FOR_PODPRESS_EPISODES', true);
+//define('POWERPRESS_USE_PLAYER_FOR_PODPRESS_EPISODES', true);
 
 // Display custom play image for quicktime media. Applies to on page player only.
-// define('POWERPRESS_PLAY_IMAGE', 'http://www.blubrry.com/themes/blubrry/images/player/PlayerBadge150x50NoBorder.jpg');
+//define('POWERPRESS_PLAY_IMAGE', 'http://www.blubrry.com/themes/blubrry/images/player/PlayerBadge150x50NoBorder.jpg');
 
 // Define variables, advanced users could define these in their own wp-config.php so lets not try to re-define
 if( !defined('POWERPRESS_LINK_SEPARATOR') )
@@ -66,6 +61,9 @@ function powerpress_content($content)
 	
 	if( is_feed() )
 		return $content; // We don't want to do anything to the feed
+		
+	if( post_password_required($post) )
+		return $content;
 		
 	// Problem: If the_excerpt is used instead of the_content, both the_exerpt and the_content will be called here.
 	// Important to note, get_the_excerpt will be called before the_content is called, so we add a simple little hack
@@ -83,6 +81,11 @@ function powerpress_content($content)
 	// Powerpress settings:
 	$Powerpress = get_option('powerpress_general');
 	
+	if( current_filter() == 'the_excerpt' && !$Powerpress['display_player_excerpt'] )
+	{
+		return $content; // We didn't want to modify this since the user didn't enable it for excerpts
+	}
+	
 	// Get the enclosure data
 	$enclosureData = get_post_meta($post->ID, 'enclosure', true);
 	
@@ -95,9 +98,19 @@ function powerpress_content($content)
 			$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
 			if( $podPressMedia )
 			{
-				$EnclosureURL = $podPressMedia[0]['URI'];
-				$EnclosureSize = $podPressMedia[0]['size'];
-				$EnclosureType = '';
+				if( !is_array($podPressMedia) )
+				{
+					// Sometimes the stored data gets messed up, we can fix it here:
+					$podPressMedia = powerpress_repair_serialize($podPressMedia);
+					$podPressMedia = @unserialize($podPressMedia);
+				}
+				
+				if( is_array($podPressMedia) )
+				{
+					$EnclosureURL = $podPressMedia[0]['URI'];
+					$EnclosureSize = $podPressMedia[0]['size'];
+					$EnclosureType = '';
+				}
 			}
 			if( !$EnclosureURL )
 				return $content;
@@ -185,9 +198,17 @@ function powerpress_content($content)
 	if( $Powerpress['player_function'] == 1 || $Powerpress['player_function'] == 2 ) // We have some kind of on-line player
 	{
 		$new_content .= '<div class="powerpress_player" id="powerpress_player_'. $post->ID .'"></div>'.PHP_EOL;
-		$new_content .= '<script type="text/javascript">'.PHP_EOL;
-		$new_content .= "powerpress_play_page('$EnclosureURL', 'powerpress_player_{$post->ID}');\n";
-		$new_content .= '</script>'.PHP_EOL;
+		if( defined('POWERPRESS_USE_FOOTER') && POWERPRESS_USE_FOOTER ) // $g_powerpress_footer['player_js']
+		{
+			global $g_powerpress_footer;
+			$g_powerpress_footer['player_js'] .= "powerpress_play_page('$EnclosureURL', 'powerpress_player_{$post->ID}');\n";
+		}
+		else
+		{
+			$new_content .= '<script type="text/javascript">'.PHP_EOL;
+			$new_content .= "powerpress_play_page('$EnclosureURL', 'powerpress_player_{$post->ID}');\n";
+			$new_content .= '</script>'.PHP_EOL;
+		}
 	}
 	else if( $Powerpress['player_function'] == 4 || $Powerpress['player_function'] == 5 )
 	{
@@ -478,6 +499,10 @@ function powerpress_rss2_item()
 {
 	global $powerpress_feed, $powerpress_itunes_explicit, $powerpress_itunes_talent_name, $powerpress_default_url, $powerpress_process_podpress, $post;
 	$duration = false;
+	
+	if( post_password_required($post) )
+		return $content;
+		
 	// are we processing a feed that powerpress should handle
 	if( $powerpress_feed == false )
 		return;
@@ -491,6 +516,13 @@ function powerpress_rss2_item()
 		{
 			//$Settings = get_option('powerpress_general');
 			$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
+			if( !is_array($podPressMedia) )
+			{
+				// Sometimes the stored data gets messed up, we can fix it here:
+				$podPressMedia = powerpress_repair_serialize($podPressMedia);
+				$podPressMedia = @unserialize($podPressMedia);
+			}
+			
 			if( $podPressMedia )
 			{
 				$EnclosureURL = $podPressMedia[0]['URI'];
@@ -671,6 +703,36 @@ function powerpress_posts_groupby($groupby)
 }
 
 add_filter('posts_groupby', 'powerpress_posts_groupby');
+
+
+function powerpress_wp_footer()
+{
+	global $g_powerpress_footer;
+	
+	if( is_array($g_powerpress_footer) )
+	{
+		if( isset($g_powerpress_footer['player_js']) )
+		{
+			echo '<script type="text/javascript">'.PHP_EOL;
+			if( defined('POWERPRESS_USE_FOOTER_DELAY') && POWERPRESS_USE_FOOTER_DELAY && is_numeric(POWERPRESS_USE_FOOTER_DELAY) )
+			{
+				echo 'function powerpress_onload() {'.PHP_EOL;
+				echo $g_powerpress_footer['player_js'];
+				echo '}'.PHP_EOL;
+				echo "setTimeout('powerpress_onload()', ".POWERPRESS_USE_FOOTER_DELAY.");\n";
+			}
+			else
+			{
+				echo $g_powerpress_footer['player_js'];
+			}
+			echo '</script>'.PHP_EOL;
+		}
+	}
+}
+
+if( defined('POWERPRESS_USE_FOOTER') && POWERPRESS_USE_FOOTER ) // $g_powerpress_footer['player_js']
+	add_action('wp_footer', 'powerpress_wp_footer');
+
 
 /*
 Helper functions:
@@ -878,6 +940,19 @@ function powerpress_byte_size($ppbytes)
 		} 
 	}
 	return $ppsize;
+}
+
+// For grabbing data from Podpress data stored serialized, the strings for some values can sometimes get corrupted, so we fix it...
+function powerpress_repair_serialize($string)
+{
+	if( @unserialize($string) )
+		return $string; // Nothing to repair...
+	return preg_replace_callback('/(s:(\d+):"([^"]*)")/', 
+			create_function(
+					'$matches',
+					'if( strlen($matches[3]) == $matches[2] ) return $matches[0]; return sprintf(\'s:%d:"%s"\', strlen($matches[3]), $matches[3]);'
+			), 
+			$string);
 }
 /*
 End Helper Functions
