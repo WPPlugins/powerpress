@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics and iTunes integration.
-Version: 0.7.1
+Version: 0.7.2
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -29,7 +29,7 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.7.1' );
+define('POWERPRESS_VERSION', '0.7.2' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -49,8 +49,6 @@ if( !defined('POWERPRESS_PLAY_ON_PAGE_TEXT') )
 if( !defined('POWERPRESS_DOWNLOAD_TEXT') )
 	define('POWERPRESS_DOWNLOAD_TEXT', __('Download') );	
 
-
-
 // Load players in the footer of the page, improves page load times but requires wp_footer() function to be included in WP Theme.
 //define('POWERPRESS_USE_FOOTER', true);
 // You can also define the delay.
@@ -58,14 +56,11 @@ if( !defined('POWERPRESS_DOWNLOAD_TEXT') )
 
 // Set whether players should be loaded using the page onload event
 if( !defined('POWERPRESS_USE_ONLOAD') ) // Add define('POWERPRESS_USE_ONLOAD', false); to your wp-config.php to turn this feature off
-	define('POWERPRESS_USE_ONLOAD', true);
+	define('POWERPRESS_USE_ONLOAD', false);
 	
 // define how much of a delay should exist when media players are loaded
 if( !defined('POWERPRESS_USE_ONLOAD_DELAY') )  // Add define('POWERPRESS_USE_ONLOAD_DELAY', 1000); to your wp-config.php to set a full 1 second delay.
 	define('POWERPRESS_USE_ONLOAD_DELAY', 500); 
-
-// Display PowerPress player only for previously created Podpress episodes.
-//define('POWERPRESS_USE_PLAYER_FOR_PODPRESS_EPISODES', true);
 
 // Display custom play image for quicktime media. Applies to on page player only.
 //define('POWERPRESS_PLAY_IMAGE', 'http://www.blubrry.com/themes/blubrry/images/player/PlayerBadge150x50NoBorder.jpg');
@@ -175,12 +170,6 @@ function powerpress_content($content)
 		$Powerpress['player_function'] = 1;
 	if( !isset($Powerpress['podcast_link']) )
 		$Powerpress['podcast_link'] = 1;
-		
-	if( defined('POWERPRESS_USE_PLAYER_FOR_PODPRESS_EPISODES') )
-	{
-		if( !isset($podPressMedia) )
-			return $content;
-	}
 		
 	// The blog owner doesn't want anything displayed, so don't bother wasting anymore CPU cycles
 	if( $Powerpress['display_player'] == 0 )
@@ -298,28 +287,30 @@ function powerpress_header()
 	// PowerPress settings:
 	$Powerpress = get_option('powerpress_general');
 	
-	$PowerpressPluginURL = powerpress_get_root_url();
+	if( $Powerpress['player_function'] ) // Don't include the player in the header if it is not needed...
+	{
+		$PowerpressPluginURL = powerpress_get_root_url();
 ?>
 <script type="text/javascript" src="<?php echo $PowerpressPluginURL; ?>player.js"></script>
 <script type="text/javascript">
 <?php
-$player_image_url = POWERPRESS_PLAY_IMAGE;
-if( strstr($player_image_url, 'http://') !== $player_image_url )
-	$player_image_url = powerpress_get_root_url().$player_image_url;
+		$player_image_url = POWERPRESS_PLAY_IMAGE;
+		if( strstr($player_image_url, 'http://') !== $player_image_url )
+			$player_image_url = powerpress_get_root_url().$player_image_url;
 
-if( $Powerpress['player_function'] == 4 || $Powerpress['player_function'] == 5 ) // Links would imply only one player in the page
-	echo 'powerpress_player_init(\''. $PowerpressPluginURL .'\',\''. $player_image_url .'\',true);'.PHP_EOL;
-else
-	echo 'powerpress_player_init(\''. $PowerpressPluginURL .'\',\''. $player_image_url .'\');'.PHP_EOL;
-	
-if( isset($Powerpress['player_width']) && isset($Powerpress['player_height']) && isset($Powerpress['player_width_audio']) )
-	echo 'powerpress_player_size('. (int)trim($Powerpress['player_width']) .','.  (int)trim($Powerpress['player_height']) .','.  (int)trim($Powerpress['player_width_audio']) .');'.PHP_EOL;
-	
-if( defined('POWERPRESS_USE_ONLOAD') && POWERPRESS_USE_ONLOAD )
-{
-	echo 'powerpress_addLoadEvent(powerpress_onload);'.PHP_EOL;
-	echo "var g_bpLoadDelay = ".POWERPRESS_USE_ONLOAD_DELAY.";\n";
-}
+		if( $Powerpress['player_function'] == 4 || $Powerpress['player_function'] == 5 ) // Links would imply only one player in the page
+			echo 'powerpress_player_init(\''. $PowerpressPluginURL .'\',\''. $player_image_url .'\',true);'.PHP_EOL;
+		else
+			echo 'powerpress_player_init(\''. $PowerpressPluginURL .'\',\''. $player_image_url .'\');'.PHP_EOL;
+			
+		if( isset($Powerpress['player_width']) && isset($Powerpress['player_height']) && isset($Powerpress['player_width_audio']) )
+			echo 'powerpress_player_size('. (int)trim($Powerpress['player_width']) .','.  (int)trim($Powerpress['player_height']) .','.  (int)trim($Powerpress['player_width_audio']) .');'.PHP_EOL;
+			
+		if( defined('POWERPRESS_USE_ONLOAD') && POWERPRESS_USE_ONLOAD )
+		{
+			echo 'powerpress_addLoadEvent(powerpress_onload);'.PHP_EOL;
+			echo "var g_bpLoadDelay = ".POWERPRESS_USE_ONLOAD_DELAY.";\n";
+		}
 ?>
 </script>
 <style type="text/css">
@@ -329,6 +320,7 @@ if( defined('POWERPRESS_USE_ONLOAD') && POWERPRESS_USE_ONLOAD )
 }
 </style>
 <?php
+	}
 }
 
 add_action('wp_head', 'powerpress_header');
@@ -351,12 +343,16 @@ function powerpress_rss2_head()
 	if( !powerpress_is_podcast_feed() )
 		return; // Not a feed we manage
 	
-	$feed = get_query_var( 'feed' );
+	$feed_slug = get_query_var( 'feed' );
 	
+	$Feed = get_option('powerpress_feed');
 	if( powerpress_is_custom_podcast_feed() )
-		$Feed = get_option('powerpress_feed_'.$feed);
-	else
-		$Feed = get_option('powerpress_feed');
+	{
+		$CustomFeed = get_option('powerpress_feed_'.$feed_slug);
+		if( $CustomFeed )
+			$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed);
+	}
+		
 	
 	// We made it this far, lets write stuff to the feed!
 	echo '<!-- podcast_generator="Blubrry PowerPress/'. POWERPRESS_VERSION .'" -->'.PHP_EOL;
@@ -367,7 +363,7 @@ function powerpress_rss2_head()
 		if( trim($Feed['itunes_new_feed_url']) )
 			echo "\t<itunes:new-feed-url>". trim($Feed['itunes_new_feed_url']) .'</itunes:new-feed-url>'.PHP_EOL;
 	}
-	else if( trim($Feed['itunes_new_feed_url']) && ($feed == 'feed' || $feed == 'rss2') ) // If it is the default feed (We don't wnat to apply this to category or tag feeds
+	else if( trim($Feed['itunes_new_feed_url']) && ($feed_slug == 'feed' || $feed_slug == 'rss2') ) // If it is the default feed (We don't wnat to apply this to category or tag feeds
 	{
 		echo "\t<itunes:new-feed-url>". $Feed['itunes_new_feed_url'] .'</itunes:new-feed-url>'.PHP_EOL;
 	}
@@ -377,8 +373,8 @@ function powerpress_rss2_head()
 	else
 		echo "\t".'<itunes:summary>'.  powerpress_format_itunes_value( get_bloginfo('description'), 4000 ) .'</itunes:summary>'.PHP_EOL;
 	
-	if( $powerpress_feed['talent_name'] )
-		echo "\t\t<itunes:author>" . wp_specialchars($powerpress_feed['talent_name']) . '</itunes:author>'.PHP_EOL;
+	if( $powerpress_feed['itunes_talent_name'] )
+		echo "\t\t<itunes:author>" . wp_specialchars($powerpress_feed['itunes_talent_name']) . '</itunes:author>'.PHP_EOL;
 	
 	if( $powerpress_feed['explicit'] )
 		echo "\t".'<itunes:explicit>' . $powerpress_feed['explicit'] . '</itunes:explicit>'.PHP_EOL;
@@ -398,10 +394,10 @@ function powerpress_rss2_head()
 	if( $Feed['email'] )
 	{
 		echo "\t".'<itunes:owner>'.PHP_EOL;
-		echo "\t\t".'<itunes:name>' . wp_specialchars($powerpress_feed['talent_name']) . '</itunes:name>'.PHP_EOL;
+		echo "\t\t".'<itunes:name>' . wp_specialchars($powerpress_feed['itunes_talent_name']) . '</itunes:name>'.PHP_EOL;
 		echo "\t\t".'<itunes:email>' . wp_specialchars($Feed['email']) . '</itunes:email>'.PHP_EOL;
 		echo "\t".'</itunes:owner>'.PHP_EOL;
-		echo "\t".'<managingEditor>'. wp_specialchars($Feed['email'] .' ('. $powerpress_feed['talent_name'] .')') .'</managingEditor>'.PHP_EOL;
+		echo "\t".'<managingEditor>'. wp_specialchars($Feed['email'] .' ('. $powerpress_feed['itunes_talent_name'] .')') .'</managingEditor>'.PHP_EOL;
 	}
 	
 	if( $Feed['copyright'] )
@@ -610,7 +606,7 @@ function powerpress_rss2_item()
 	$EnclosureURL = trim($EnclosureURL);
 	$EnclosureType = trim($EnclosureType);
 	$EnclosureSize = trim($EnclosureSize);
-	$author = $powerpress_feed['talent_name'];
+	$author = $powerpress_feed['itunes_talent_name'];
 	$explicit = $powerpress_feed['explicit'];
 	$summary = false;
 	$subtitle = false;
@@ -744,7 +740,7 @@ function powerpress_filter_rss_enclosure($content)
 
 add_filter('rss_enclosure', 'powerpress_filter_rss_enclosure');
 
-function powerpress_bloginfo_rss($content, $field)
+function powerpress_bloginfo_rss($content, $field = '')
 {
 	if( powerpress_is_custom_podcast_feed() )
 	{
@@ -819,10 +815,28 @@ function powerpress_init()
 			if( $feed_slug != 'podcast' )
 				add_feed($feed_slug, 'powerpress_do_podcast_feed');
 		}
+		
+		// FeedSmith support...
+		if( isset($_GET['feed']) )
+		{
+			switch($_GET['feed'])
+			{
+				case '':
+				case 'feed':
+				case 'atom':
+				case 'rss':
+				case 'comments-rss2':
+				case 'rss2': break; // Let FeedSmith redirect these feeds if it wants
+				default: { // Otherwise lets remove FeedSmith
+					if( has_action('init', 'ol_check_url') !== false )
+						remove_action('init', 'ol_check_url');
+				}
+			}
+		}
 	}
 }
 
-add_action('init', 'powerpress_init');
+add_action('init', 'powerpress_init', 9);
 
 // Load the general feed settings for feeds handled by powerpress
 function powerpress_load_general_feed_settings()
@@ -834,13 +848,20 @@ function powerpress_load_general_feed_settings()
 		
 		// Get the powerpress settings
 		$GeneralSettings = get_option('powerpress_general');
+		if( !isset($GeneralSettings['custom_feeds']['podcast']) )
+			$GeneralSettings['custom_feeds']['podcast'] = 'Podcast Feed'; // Fixes scenario where the user never configured the custom default podcast feed.
+		
 		if( $GeneralSettings )
 		{
 			$feed_slug = get_query_var('feed');
 			
 			if( isset($GeneralSettings['custom_feeds']) && is_array($GeneralSettings['custom_feeds']) && isset($GeneralSettings['custom_feeds'][ $feed_slug ] ))
 			{
-				$Feed = get_option('powerpress_feed_'.$feed_slug);
+				$Feed = get_option('powerpress_feed'); // Get overall feed settings
+				$FeedCustom = get_option('powerpress_feed_'.$feed_slug); // Get custom feed specific settings
+				if( $FeedCustom )
+					$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $Feed);
+				
 				$powerpress_feed = array();
 				$powerpress_feed['is_custom'] = true;
 				$powerpress_feed['feed-slug'] = $feed_slug;
@@ -848,10 +869,10 @@ function powerpress_load_general_feed_settings()
 				$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
 				$explicit = array("no", "yes", "clean");
 				$powerpress_feed['explicit'] = $explicit[$Feed['itunes_explicit']];
-				if( $Feed['talent_name'] )
-					$powerpress_feed['talent_name'] = $Feed['talent_name'];
+				if( $Feed['itunes_talent_name'] )
+					$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
 				else
-					$powerpress_feed['talent_name'] = get_bloginfo_rss('name');
+					$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
 				$powerpress_feed['enhance_itunes_summary'] = @$Feed['enhance_itunes_summary'];
 				$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
 			}
@@ -859,25 +880,39 @@ function powerpress_load_general_feed_settings()
 			{
 				// One last check, we may still want to manage this feed, it's just not a custom feed...
 				$Feed = get_option('powerpress_feed');
+				$wp = $GLOBALS['wp_query'];
 				// First, determine if powerpress should even be rewriting this feed...
 				switch( $Feed['apply_to'] )
 				{
 					case 2: // RSS2 feed only
-						if( $feed_slug != 'podcast' && isset($GLOBALS['wp_query']->query_vars) && count($GLOBALS['wp_query']->query_vars) > 1 )
-							break; // This is not just an RSS2 feed...
+					{
+						if( $feed_slug != 'feed' && $feed_slug != 'rss2')
+							break; // We're only adding podcasts to the rss2 feed in this situation
+						
+						if( $wp->query_vars['category_name'] != '' ) // don't touch the category feeds...
+							break;
+						
+						if( $wp->query_vars['tag'] != '' ) // don't touch the tag feeds...
+							break;
+							
+						if( $wp->query_vars['withcomments'] ) // don't touch the comments feeds...
+							break;	
+						
+						// Okay we must be working with the normal rss2 feed...
+					} // important: no break here!
 					case 1: // All other feeds
 					{
-						$powerpress_feed = array();
+						$powerpress_feed = array(); // Only store what's needed for each feed item
 						$powerpress_feed['is_custom'] = false; // ($feed_slug == 'podcast'?true:false);
 						$powerpress_feed['feed-slug'] = $feed_slug;
 						$powerpress_feed['process_podpress'] = $GeneralSettings['process_podpress']; // We don't touch podpress data for custom feeds
 						$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
 						$explicit = array("no", "yes", "clean");
 						$powerpress_feed['explicit'] = $explicit[$Feed['itunes_explicit']];
-						if( $Feed['talent_name'] )
-							$powerpress_feed['talent_name'] = $Feed['talent_name'];
+						if( $Feed['itunes_talent_name'] )
+							$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
 						else
-							$powerpress_feed['talent_name'] = get_bloginfo_rss('name');
+							$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
 						$powerpress_feed['enhance_itunes_summary'] = @$Feed['enhance_itunes_summary'];
 						$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
 					}; break;
@@ -1259,6 +1294,18 @@ function powerpress_byte_size($ppbytes)
 	return $ppsize;
 }
 
+// Merges settings where $S
+function powerpress_merge_empty_feed_settings($CustomFeedSettings, $FeedSettings)
+{
+	while( list($key,$value) = each($CustomFeedSettings) )
+	{
+		if( $value === '' && $FeedSettings[$key] != $value )
+			$CustomFeedSettings[$key] = $FeedSettings[$key];
+	}
+	
+	return $CustomFeedSettings;
+}
+
 function powerpress_readable_duration($duration, $include_hour=false)
 {
 	$seconds = 0;
@@ -1272,12 +1319,12 @@ function powerpress_readable_duration($duration, $include_hour=false)
 	
 	$hours = 0;
 	$minutes = 0;
-	if( $seconds > (60*60) )
+	if( $seconds >= (60*60) )
 	{
 		$hours = floor( $seconds /(60*60) );
 		$seconds -= (60*60*$hours);
 	}
-	if( $seconds > (60) )
+	if( $seconds >= (60) )
 	{
 		$minutes = floor( $seconds /(60) );
 		$seconds -= (60*$minutes);
