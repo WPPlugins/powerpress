@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics and iTunes integration.
-Version: 0.7.2
+Version: 0.7.3
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -29,7 +29,7 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.7.2' );
+define('POWERPRESS_VERSION', '0.7.3' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -62,11 +62,14 @@ if( !defined('POWERPRESS_USE_ONLOAD') ) // Add define('POWERPRESS_USE_ONLOAD', f
 if( !defined('POWERPRESS_USE_ONLOAD_DELAY') )  // Add define('POWERPRESS_USE_ONLOAD_DELAY', 1000); to your wp-config.php to set a full 1 second delay.
 	define('POWERPRESS_USE_ONLOAD_DELAY', 500); 
 
+if( !defined('POWERPRESS_BLUBRRY_API_URL') )  // Add define('POWERPRESS_USE_ONLOAD_DELAY', 1000); to your wp-config.php to set a full 1 second delay.
+	define('POWERPRESS_BLUBRRY_API_URL', 'http://api.blubrry.com/');
+	
 // Display custom play image for quicktime media. Applies to on page player only.
 //define('POWERPRESS_PLAY_IMAGE', 'http://www.blubrry.com/themes/blubrry/images/player/PlayerBadge150x50NoBorder.jpg');
 
-if( !defined('POWWERPRESS_CONTENT_ACTION_PRIORITY') )
-	define('POWWERPRESS_CONTENT_ACTION_PRIORITY', 10 );
+if( !defined('POWERPRESS_CONTENT_ACTION_PRIORITY') )
+	define('POWERPRESS_CONTENT_ACTION_PRIORITY', 10 );
 
 // Define variables, advanced users could define these in their own wp-config.php so lets not try to re-define
 if( !defined('POWERPRESS_LINK_SEPARATOR') )
@@ -276,9 +279,9 @@ function powerpress_content($content)
 	return $content;
 }//end function
 
-add_filter('get_the_excerpt', 'powerpress_content', (POWWERPRESS_CONTENT_ACTION_PRIORITY - 1) );
-add_filter('the_content', 'powerpress_content', POWWERPRESS_CONTENT_ACTION_PRIORITY);
-add_filter('the_excerpt', 'powerpress_content', POWWERPRESS_CONTENT_ACTION_PRIORITY);
+add_filter('get_the_excerpt', 'powerpress_content', (POWERPRESS_CONTENT_ACTION_PRIORITY - 1) );
+add_filter('the_content', 'powerpress_content', POWERPRESS_CONTENT_ACTION_PRIORITY);
+add_filter('the_excerpt', 'powerpress_content', POWERPRESS_CONTENT_ACTION_PRIORITY);
 
 function powerpress_header()
 {
@@ -287,7 +290,7 @@ function powerpress_header()
 	// PowerPress settings:
 	$Powerpress = get_option('powerpress_general');
 	
-	if( $Powerpress['player_function'] ) // Don't include the player in the header if it is not needed...
+	if( !isset($Powerpress['player_function']) || $Powerpress['player_function'] > 0 ) // Don't include the player in the header if it is not needed...
 	{
 		$PowerpressPluginURL = powerpress_get_root_url();
 ?>
@@ -331,7 +334,7 @@ function powerpress_rss2_ns()
 		return;
 	
 	// Okay, lets add the namespace
-	echo 'xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"'."\n";
+	echo 'xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"'.PHP_EOL;
 }
 
 add_action('rss2_ns', 'powerpress_rss2_ns');
@@ -352,6 +355,9 @@ function powerpress_rss2_head()
 		if( $CustomFeed )
 			$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed);
 	}
+	
+	if( !isset($Feed['url']) || trim($Feed['url']) == '' )
+		$Feed['url'] = get_bloginfo('url');
 		
 	
 	// We made it this far, lets write stuff to the feed!
@@ -420,7 +426,7 @@ function powerpress_rss2_head()
 		echo"\t". '<image>' .PHP_EOL;
 		echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') . get_wp_title_rss() ) . '</title>'.PHP_EOL;
 		echo "\t\t".'<url>' . wp_specialchars($Feed['rss2_image']) . '</url>'.PHP_EOL;
-		echo "\t\t".'<link>'. get_bloginfo('url') . '</link>' . PHP_EOL;
+		echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
 		echo "\t".'</image>' . PHP_EOL;
 	}
 	else // Use the default image
@@ -428,7 +434,7 @@ function powerpress_rss2_head()
 		echo"\t". '<image>' .PHP_EOL;
 		echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') . get_wp_title_rss() ) . '</title>'.PHP_EOL;
 		echo "\t\t".'<url>' . powerpress_get_root_url() . 'rss_default.jpg</url>'.PHP_EOL;
-		echo "\t\t".'<link>'. get_bloginfo('url') . '</link>' . PHP_EOL;
+		echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
 		echo "\t".'</image>' . PHP_EOL;
 	}
 	
@@ -680,7 +686,7 @@ function powerpress_rss2_item()
 	else	
 		echo "\t\t<itunes:subtitle>". powerpress_format_itunes_value(powerpress_smart_trim($content_no_html, 250, true)) .'</itunes:subtitle>'.PHP_EOL;
 	
-	if( $powerpress_feed['enhance_itunes_summary'] )
+	if( !isset($powerpress_feed['enhance_itunes_summary']) || $powerpress_feed['enhance_itunes_summary'] )
 		echo "\t\t<itunes:summary>". powerpress_itunes_summary($post->post_content) .'</itunes:summary>'.PHP_EOL;
 	else if( $summary )
 		echo "\t\t<itunes:summary>". powerpress_format_itunes_value(powerpress_smart_trim($summary, 4000), 4000) .'</itunes:summary>'.PHP_EOL;
@@ -693,7 +699,7 @@ function powerpress_rss2_item()
 	if( $explicit )
 		echo "\t\t<itunes:explicit>" . $explicit . '</itunes:explicit>'.PHP_EOL;
 	
-	if( $duration && preg_match('/^(\d{1,2}:){0,2}\d{1,2}$/i', $duration) ) // Include duration if it is valid
+	if( $duration && preg_match('/^(\d{1,2}:){0,2}\d{1,2}$/i', ltrim($duration, '0:') ) ) // Include duration if it is valid
 		echo "\t\t<itunes:duration>" . ltrim($duration, '0:') . '</itunes:duration>'.PHP_EOL;
 		
 	if( $block && $block == 'yes' )
@@ -1039,10 +1045,90 @@ function powerpress_wp_footer()
 if( defined('POWERPRESS_USE_FOOTER') && POWERPRESS_USE_FOOTER ) // $g_powerpress_footer['player_js']
 	add_action('wp_footer', 'powerpress_wp_footer');
 
-
 /*
 Helper functions:
 */
+
+// Add types that are missing from the default wp_check_filetype function
+function powerpress_check_filetype($file)
+{
+	$parts = pathinfo($file);
+	switch( strtolower($parts['extension']) )
+	{
+		// Audio formats
+		case 'mp3': // most common
+		case 'mpga':
+		case 'mp2':
+		case 'mp2a':
+		case 'm2a':
+		case 'm3a':
+			return 'audio/mpeg';
+		case 'm4a':
+			return 'audio/x-m4a';
+		case 'ogg':
+			return 'audio/ogg';
+		case 'wma':
+			return 'audio/x-ms-wma';
+		case 'wax':
+			return 'audio/x-ms-wax';
+		case 'ra':
+		case 'ram':
+			return 'audio/x-pn-realaudio';
+		case 'mp4a':
+			return 'audio/mp4';
+			
+		// Video formats
+		case 'm4v':
+			return 'video/x-m4v';
+		case 'mpeg':
+		case 'mpg':
+		case 'mpe':
+		case 'm1v':
+		case 'm2v':
+			return 'video/mpeg';
+		case 'mp4':
+		case 'mp4v':
+		case 'mpg4':
+			return 'video/mp4';
+		case 'asf':
+		case 'asx':
+			return 'video/x-ms-asf';
+		case 'wmx':
+			return 'video/x-ms-wmx';
+		case 'avi':
+			return 'video/x-msvideo';
+		case 'wmv':
+			return 'video/x-ms-wmv'; // Check this
+		case 'flv':
+			return 'video/x-flv';
+		case 'swf':
+			return 'application/x-shockwave-flash';
+		case 'mov':
+		case 'qt':
+			return 'video/quicktime';
+		case 'divx':
+			return 'video/divx';
+		case '3gp':
+			return 'video/3gpp';
+		
+		// rarely used
+		case 'mid':
+		case 'midi':
+			return'audio/midi';
+		case 'wav':
+			return 'audio/wav';
+		case 'aa':
+			return 'audio/audible';
+		case 'pdf':
+			return 'application/pdf';
+		case 'torrent':
+			return 'application/x-bittorrent';
+		default: // Let it fall through
+	}
+	
+	// Last case let wordpress detect it:
+	return wp_check_filetype($file);
+}
 
 function powerpress_itunes_summary($html)
 {

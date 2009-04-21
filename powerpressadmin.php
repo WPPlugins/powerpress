@@ -45,9 +45,9 @@ function powerpress_admin_init()
 		powerpress_page_message_add_error( __('Another podcasting plugin has been detected, PowerPress is currently disabled.') );
 	
 	global $wp_version;
-	$VersionDiff = version_compare($wp_version, 2.5);
+	$VersionDiff = version_compare($wp_version, 2.6);
 	if( $VersionDiff < 0 )
-		powerpress_page_message_add_error( __('Blubrry PowerPress requires Wordpress version 2.5 or greater.') );
+		powerpress_page_message_add_error( __('Blubrry PowerPress requires Wordpress version 2.6 or greater.') );
 	
 	// Save settings here
 	if( isset($_POST[ 'Feed' ]) || isset($_POST[ 'General' ])  )
@@ -232,6 +232,14 @@ function powerpress_admin_init()
 				powerpressadmin_podpress_do_import();
 				
 				$_GET['action'] = 'powerpress-podpress-epiosdes';
+			}; break;
+			case 'powerpress-importmt': {
+				check_admin_referer('powerpress-import-mt');
+				
+				require_once( dirname(__FILE__) . '/powerpressadmin-mt.php');
+				powerpressadmin_mt_do_import();
+				
+				$_GET['action'] = 'powerpress-mt-epiosdes';
 			}; break;
 			case 'deletepodpressdata': {
 				check_admin_referer('powerpress-delete-podpress-data');
@@ -502,7 +510,8 @@ function powerpress_edit_post($post_ID, $post)
 					$FileType = wp_check_filetype($UrlParts['path']);
 					if( $FileType )
 						$ContentType = $FileType['type'];
-					
+					else
+						$ContentType = 'application/binary';
 					/*
 					$FileParts = pathinfo($UrlParts['path']);
 					if( $FileParts )
@@ -884,6 +893,12 @@ function powerpress_admin_page_tools()
 			powerpress_admin_podpress();
 			powerpress_admin_page_footer(false);
 		}; break;
+		case 'powerpress-mt-epiosdes': {
+			powerpress_admin_page_header('powerpress/powerpressadmin_tools.php', 'powerpress-import-mt');
+			require_once( dirname(__FILE__).'/powerpressadmin-mt.php');
+			powerpress_admin_mt();
+			powerpress_admin_page_footer(false);
+		}; break;
 		default: {
 			powerpress_admin_page_header('powerpress/powerpressadmin_tools.php');
 			require_once( dirname(__FILE__).'/powerpressadmin-tools.php');
@@ -959,15 +974,16 @@ function powerpress_ping_itunes($iTunes_url)
 	return array('success'=>true, 'content'=>$tempdata, 'feed_url'=>trim($FeedURL), 'podcast_id'=>trim($PodcastID) );
 }
 
-function powerpress_remote_fopen($url)
+function powerpress_remote_fopen($url, $basic_auth = false)
 {
-	if( function_exists( 'curl_init' ) )
+	if( function_exists( 'curl_init' ) ) // Preferred method of connecting
 	{
 		$curl = curl_init();
 		curl_setopt($curl, CURLOPT_URL, $url);
 		curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
 		curl_setopt($curl, CURLOPT_HEADER, 0);
-		curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true); // Follow location redirection
+		if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+			curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true); // Follow location redirection
 		curl_setopt($curl, CURLOPT_MAXREDIRS, 5); // Location redirection limit
 		curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 2 ); // Connect time out
 		curl_setopt($curl, CURLOPT_TIMEOUT, 5); // The maximum number of seconds to execute.
@@ -977,12 +993,42 @@ function powerpress_remote_fopen($url)
 			curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 1);
 			curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
 		}
+		if( $basic_auth )
+		{
+			curl_setopt( $curl, CURLOPT_HTTPHEADER, array('Authorization: Basic '.$basic_auth) );
+		}
+		
 		$content = curl_exec($curl);
 		$error = curl_errno($curl);
 		curl_close($curl);
 		if( $error )
 			return false;
 		return $content;
+	}
+	
+	global $wp_version;
+	if( version_compare('2.7', $wp_version, '<=') ) // Lets us specify the user agent and set the basic auth string...
+	{
+		$options = array();
+		$options['timeout'] = 10;
+		$options['user-agent'] = 'Blubrry PowerPress/'.POWERPRESS_VERSION;
+		if( $basicauth )
+			$options['headers'][] = 'Authorization: Basic '.$basic_auth;
+		
+		$response = wp_remote_get( $uri, $options );
+
+		if ( is_wp_error( $response ) )
+			return false;
+
+		return $response['body'];
+	}
+	
+	if( $basic_auth )
+	{
+		$UserPassDecoded = base64_decode($basic_auth);
+		list($User, $Pass) = split(':', $UserPassDecoded, 2);
+		$url_prefix = sprintf('http://%s:%s@', str_replace('@', '$', $User), $Pass);
+		$url = $url_prefix . substr($url, 7);
 	}
 	
 	// Use the bullt-in remote_fopen...
@@ -1098,6 +1144,7 @@ function powerpress_admin_import_podpress_settings()
 	return true;
 }
 
+
 function powerpress_admin_episodes_per_feed($feed_slug)
 {
 	$field = 'enclosure';
@@ -1114,4 +1161,39 @@ function powerpress_admin_episodes_per_feed($feed_slug)
 	}
 	return 0;
 }
+
+// Set the default settings basedon the section user is in.
+function powerpress_default_settings($Settings, $Section='basic')
+{
+	// Set the default settings if the setting does not exist...
+	switch($Section)
+	{
+		case 'basic': {
+			// Nothing needs to be pre-set in the basic settings area
+		}; break;
+		case 'editfeed': {
+			if( !isset($Settings['apply_to']) )
+				$Settings['apply_to'] = 1; // Make sure settings are applied to all feeds by default
+			//if( !isset($Settings['enhance_itunes_summary']) )
+			//	$Settings['enhance_itunes_summary'] = 1;
+		}; // Let this fall through to the custom feed settings
+		case 'editfeed_custom': {
+			if( !isset($Settings['enhance_itunes_summary']) )
+				$Settings['enhance_itunes_summary'] = 1;
+		}; break;
+		case 'appearance': {
+			if( !isset($Settings['display_player']) )
+				$Settings['display_player'] = 1;
+			if( !isset($Settings['player_function']) )
+				$Settings['player_function'] = 1;
+			if( !isset($Settings['podcast_link']) )
+				$Settings['podcast_link'] = 1;
+			if( !isset($Settings['display_player_excerpt']) )
+					$Settings['display_player_excerpt'] = 0;
+		}; break;
+	}
+	
+	return $Settings;
+}
+
 ?>
