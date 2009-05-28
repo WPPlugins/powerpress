@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics and iTunes integration.
-Version: 0.8.0
+Version: 0.8.1
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -927,7 +927,7 @@ function powerpress_load_general_feed_settings()
 		
 		if( $GeneralSettings )
 		{
-			if( is_category() && in_array( get_query_var('cat'), $GeneralSettings['custom_cat_feeds']) )
+			if( is_category() && is_array($GeneralSettings['custom_cat_feeds']) && in_array( get_query_var('cat'), $GeneralSettings['custom_cat_feeds']) )
 			{
 				$cat_ID = get_query_var('cat');
 				$Feed = get_option('powerpress_feed'); // Get overall feed settings
