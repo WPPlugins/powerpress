@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 0.9.1
+Version: 0.9.2
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -29,7 +29,7 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.9.0' );
+define('POWERPRESS_VERSION', '0.9.2' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -603,9 +603,9 @@ function powerpress_rss2_item()
 				if( $UrlParts['path'] )
 				{
 					// using functions that already exist in Wordpress when possible:
-					$FileType = powerpress_check_filetype($UrlParts['path']);
-					if( $FileType )
-						$EnclosureType = $FileType['type'];
+					$ContentType = powerpress_get_contenttype($UrlParts['path']);
+					if( $ContentType )
+						$EnclosureType = $ContentType;
 				}
 				
 				if( $EnclosureType && $EnclosureSize && $EnclosureURL )
@@ -625,6 +625,11 @@ function powerpress_rss2_item()
 	$EnclosureURL = trim($EnclosureURL);
 	$EnclosureType = trim($EnclosureType);
 	$EnclosureSize = trim($EnclosureSize);
+	
+	// Check that the content type is a valid one...
+	if( strstr($EnclosureType, '/') == false )
+		$EnclosureType = powerpress_get_contenttype($EnclosureURL);
+		
 	$author = (isset($powerpress_feed['itunes_author_post'])?get_the_author() :$powerpress_feed['itunes_talent_name']);
 	$explicit = $powerpress_feed['explicit'];
 	$summary = false;
@@ -753,6 +758,14 @@ function powerpress_filter_rss_enclosure($content)
 	
 	// Modified Media URL
 	$ModifiedURL = powerpress_add_redirect_url($OrigURL);
+	
+	// Check that the content type is a valid one...
+	$match_count = preg_match('/\stype="([^"]*)"/', $content, $matches);
+	if( count($matches) > 1 && strstr($matches[1], '/') == false )
+	{
+		$ContentType = powerpress_get_contenttype($ModifiedURL);
+		$content = str_replace("type=\"{$matches[1]}\"", "type=\"$ContentType\"", $content);
+	}
 	
 	// Replace the original url with the modified one...
 	if( $OrigURL != $ModifiedURL )
@@ -1197,7 +1210,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 		$player_height = $Settings['player_height'];
 	
 	// Used with some types
-	$content_type = powerpress_check_filetype($media_url);
+	//$content_type = powerpress_get_contenttype($media_url);
 	
 	$parts = pathinfo($media_url);
 	switch( strtolower($parts['extension']) )
@@ -1438,11 +1451,17 @@ function powerpress_do_pinw($pinw)
 <?php
 
 	if( !$EpisdoeData )
+	{
 		echo '<p>Unable to retrieve media information.</p>';
+	}
 	else if( isset($EpisdoeData['embed']) && $EpisdoeData['embed'] )
+	{
 		echo $EpisdoeData['embed'];
-	if( !isset($EpisdoeData['no_player']) )
+	}
+	else //  if( !isset($EpisdoeData['no_player']) ) // Even if there is no player set, if the play in new window option is enabled then it should play here...
+	{
 		echo apply_filters('powerpress_player', '', $EpisdoeData['url'], array('feed'=>$feed_slug, 'autoplay'=>true) );
+	}
 	
 ?>
 </body>
@@ -1451,8 +1470,8 @@ function powerpress_do_pinw($pinw)
 	exit;
 }
 
-// Add types that are missing from the default wp_check_filetype function
-function powerpress_check_filetype($file)
+// Adds content types that are missing from the default wp_check_filetype function
+function powerpress_get_contenttype($file)
 {
 	$parts = pathinfo($file);
 	switch( strtolower($parts['extension']) )
@@ -1533,7 +1552,10 @@ function powerpress_check_filetype($file)
 	}
 	
 	// Last case let wordpress detect it:
-	return wp_check_filetype($file);
+	$FileType = wp_check_filetype($file);
+	if( $FileType && isset($FileType['type']) )
+		return $FileType['type'];
+	return '';
 }
 
 function powerpress_itunes_summary($html)
@@ -1935,6 +1957,10 @@ function powerpress_get_enclosure_data($post_id, $feed_slug = 'podcast')
 			$Data['no_player'] = 1;
 	}
 	
+	// Check that the content type is a valid one...
+	if( strstr($Data['type'], '/') == false )
+		$Data['type'] = powerpress_get_contenttype($Data['url']);
+		
 	return $Data;
 }
 /*
