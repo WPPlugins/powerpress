@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 0.9.3
+Version: 0.9.4
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -29,7 +29,7 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.9.3' );
+define('POWERPRESS_VERSION', '0.9.4' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -1205,7 +1205,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 	$player_width = 320;
 	$player_height = 240;
 	if( isset($Settings['player_width']) && $Settings['player_width'] )
-		$player_width = 340;
+		$player_width = $Settings['player_width'];
 	if( isset($Settings['player_height']) && $Settings['player_height'] )
 		$player_height = $Settings['player_height'];
 	
@@ -1229,11 +1229,11 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 			if( $cover_image == '' )
 				$player_height = 24;
 				
-		case 'flv': {
-			
 			// Check if we are using a custom flash player...
 			if( isset($Settings['player']) && $Settings['player'] != 'default' ) // If we are using some other flash player than the default flash player
 				return $content;
+				
+		case 'flv': {
 			
 			// Okay we are supposed to use FlowPlayerClassic...
 			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'"></div>'.PHP_EOL;
