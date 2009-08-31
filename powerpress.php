@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 0.9.6
+Version: 0.9.7
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -29,7 +29,7 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.9.6' );
+define('POWERPRESS_VERSION', '0.9.7' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -103,6 +103,8 @@ function powerpress_content($content)
 	// Lets make the default feed the top most feed listed:
 	if( isset($GeneralSettings['custom_feeds']['podcast']) )
 		unset($GeneralSettings['custom_feeds']['podcast']);
+	else
+		$GeneralSettings['custom_feeds'] = array();
 	array_unshift($GeneralSettings['custom_feeds'], array('podcast'=>'Podcast Feed') ); // Fixes scenario where the user never configured the custom default podcast feed.
 	
 	if( !isset($GeneralSettings['display_player']) )

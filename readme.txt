@@ -3,7 +3,7 @@ Contributors: Angelo Mandato, Blubrry.com
 Tags: podcast, podcasting, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry
 Requires at least: 2.6.0
 Tested up to: 2.8.4
-Stable tag: 0.9.6
+Stable tag: 0.9.7
 
 Add podcasting support to your blog.
 
@@ -84,6 +84,12 @@ As a alternative, PowerPress allows you to create additional Custom Podcast Feed
 4. Cross section of blog post with built-in flash player and download links
 
 == Changelog ==
+
+= 0.9.7 =
+* Released on 8/31/2009
+* Fixed array_unshift() for users in simple mode, bug created in 0.9.6 release.
+* Fixed link to change from simple/advanced modes, bug created in 0.9.6 release.
+* Fixed bug with changing Blubrry Services account email address.
 
 = 0.9.6 =
 * Released on 8/31/2009
