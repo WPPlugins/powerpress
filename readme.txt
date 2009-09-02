@@ -3,7 +3,7 @@ Contributors: Angelo Mandato, Blubrry.com
 Tags: podcast, podcasting, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry
 Requires at least: 2.6.0
 Tested up to: 2.8.4
-Stable tag: 0.9.7
+Stable tag: 0.9.8
 
 Add podcasting support to your blog.
 
@@ -85,11 +85,26 @@ As a alternative, PowerPress allows you to create additional Custom Podcast Feed
 
 == Changelog ==
 
+= 0.9.8 =
+* Released on 9/02/2009
+* When we release 1.0 of PowerPress, new features will be added separately so bugs introduced by new features do not effect the existing plugin.
+* Fixed bug introduced in 0.9.6, caused by the array_unshift() function. Its behavior was not consistent and has been removed. Bug caused a chain reaction of bugs, its fix resolves the following: Play in new Window error: Unable to retrieve media information, Episodes randomly not appearing in post pages, Previous PodPress created episodes no longer appearing.
+* Fixed bug with publishing a new post with media file warning messages for curl_setopt() function
+* Fixed bug for PodPress data that is wrongly serialized in database. WP 2.8+ get_meta_data() function was returning false rather than the damaged serialized string.
+* PodPress Import improved, some cases PodPress data in the database is double serialized, new code resolves this complexity with help with bug fix above.
+* Select Media screen, better message printed to user when they are not a media hosting customer.
+* Fixed bug with RSS language tag for Custom Podcast Category feeds.
+* Cleaned up code for jQuery/Thickbox screens.
+* Added extra security checks and additional Nonces checks to ajax methods added by PowerPress.
+* Added option for Blubrry Services users to be able to delete uploaded media
+
+
 = 0.9.7 =
 * Released on 8/31/2009
 * Fixed array_unshift() for users in simple mode, bug created in 0.9.6 release.
 * Fixed link to change from simple/advanced modes, bug created in 0.9.6 release.
 * Fixed bug with changing Blubrry Services account email address.
+
 
 = 0.9.6 =
 * Released on 8/31/2009
@@ -105,7 +120,7 @@ As a alternative, PowerPress allows you to create additional Custom Podcast Feed
 * Display error message when PowerPress cannot detect media file size and duration information.
 * Display error message when PowerPress encounters an error with Blubrry Services.
 * Stream lined code for loading PowerPress general and feed settings.
-* Added more agressive code to prevent WordPress from deleting enclosures when scheduling blog posts.
+* Added more aggressive code to prevent WordPress from deleting enclosures when scheduling blog posts.
 * Improved the look of the AJAX windows for selecting media/configuring services.
 * Fixed bug where 'more' link for statistics would fail if user was not a blog admin.
 * Added code to admin_head() function so css/js only included on appropriate pages (Thanks @Frumph!).

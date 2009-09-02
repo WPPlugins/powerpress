@@ -45,46 +45,110 @@ function powerpress_admin_jquery_init()
 	$action = (isset($_GET['action'])?$_GET['action']: (isset($_POST['action'])?$_POST['action']:false) );
 	if( !$action )
 		return;
-		
+	
+	$DeleteFile = false;
 	switch($action)
 	{
 		case 'powerpress-jquery-stats': {
 		
 			// Make sure users have permission to access this
 			if( @$Settings['use_caps'] && !current_user_can('view_podcast_stats') )
-				return;
+			{
+				powerpress_admin_jquery_header( __('Blubrry Media Statistics') );
+?>
+<h2><?php echo __('Blubrry Media Statistics'); ?></h2>
+<p><?php echo __('You do not have sufficient permission to manage options.'); ?></p>
+<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
+<?php
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			else if( !current_user_can('edit_posts') )
+			{
+				powerpress_admin_jquery_header('Blubrry Media Statistics');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to view media statistics.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
 				
 			$StatsCached = get_option('powerpress_stats');
 			
-			powerpress_admin_jquery_header('Blubrry Media Statistics');
+			powerpress_admin_jquery_header( __('Blubrry Media Statistics') );
 ?>
-<h2>Blubrry Media Statistics</h2>
+<h2><?php echo __('Blubrry Media Statistics'); ?></h2>
 <?php
 			echo $StatsCached['content'];
 			powerpress_admin_jquery_footer();
 			exit;
 		}; break;
+		case 'powerpress-jquery-media-delete': {
+			
+			if( !current_user_can('edit_posts') )
+			{
+				powerpress_admin_jquery_header('Uploader');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to upload media.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			
+			check_admin_referer('powerpress-jquery-media-delete');
+			$DeleteFile = $_GET['delete'];
+			
+		}; // No break here, let this fall thru..
 		case 'powerpress-jquery-media': {
 			
-			if( $Settings['blubrry_auth'] == '' )
+			if( !current_user_can('edit_posts') )
 			{
-				powerpress_admin_jquery_header('Select Media');
+				powerpress_admin_jquery_header( __('Select Media') );
 ?>
-<p>Wait a sec! This feature is only available to Blubrry Podcast Community members. Join our community to get free podcast statistics and access to other valuable <a href="http://www.blubrry.com/powerpress_services/" target="_blank">services</a>.</p>
-<p>Our <a href="http://www.blubrry.com/powerpress_services/" target="_blank">podcast-hosting integrated</a> PowerPress makes podcast publishing simple. Check out the <a href="http://www.blubrry.com/powerpress_services/" target="_blank">video</a> on our exciting three-step publishing system!</p>
+<h2><?php echo __('Select Media'); ?></h2>
+<p><?php echo __('You do not have sufficient permission to manage options.'); ?></p>
+<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
 <?php
 				powerpress_admin_jquery_footer();
 				exit;
-			break;
+			}
+			
+			if( !isset($Settings['blubrry_auth']) || $Settings['blubrry_auth'] == '' || !isset($Settings['blubrry_hosting']) || $Settings['blubrry_hosting'] == 0 )
+			{
+				powerpress_admin_jquery_header( __('Select Media') );
+?>
+<h2><?php echo __('Select Media'); ?></h2>
+<p><?php echo __('Wait a sec! This feature is only available to Blubrry Podcast paid hosting members.');
+if( !isset($Settings['blubrry_auth']) || $Settings['blubrry_auth'] == '' )
+	echo ' '. __('Join our community to get free podcast statistics and access to other valuable').' <a href="http://www.blubrry.com/powerpress_services/" target="_blank">'. __('services') . '</a>.';
+?>
+</p>
+<p>Our <a href="http://www.blubrry.com/powerpress_services/" target="_blank">podcast-hosting integrated</a> PowerPress makes podcast publishing simple. Check out the <a href="http://www.blubrry.com/powerpress_services/" target="_blank">video</a> on our exciting three-step publishing system!</p>
+<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
+<?php
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			
+			$Msg = false;
+			if( $DeleteFile )
+			{
+				$api_url = sprintf('%s/media/%s/%s?format=json', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $Settings['blubrry_program_keyword'], $DeleteFile );
+				$json_data = powerpress_remote_fopen($api_url, $Settings['blubrry_auth'], array(), 10, 'DELETE');
+				$results =  powerpress_json_decode($json_data);
+				
+				if( isset($results['text']) )
+					$Msg = $results['text'];
+				else if( isset($results['error']) )
+					$Msg = $results['error'];
+				else
+					$Msg = __('An unknown error occurred deleting media file.');
 			}
 
 			$api_url = sprintf('%s/media/%s/index.json?quota=true', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $Settings['blubrry_program_keyword'] );
 			$json_data = powerpress_remote_fopen($api_url, $Settings['blubrry_auth']);
 			$results =  powerpress_json_decode($json_data);
-			// print_r($files);
 				
 			$FeedSlug = $_GET['podcast-feed'];
-			powerpress_admin_jquery_header('Select Media');
+			powerpress_admin_jquery_header( __('Select Media'), true );
 ?>
 <script language="JavaScript" type="text/javascript">
 
@@ -95,14 +159,21 @@ function SelectMedia(File)
 	self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').readOnly='true';
 	self.parent.tb_remove();
 }
+function DeleteMedia(File)
+{
+	return confirm('Delete '+File+', are you sure?');
+}
 </script>
 		<p style="text-align: right; position: absolute; top: 5px; right: 5px; margin: 0; padding:0;"><a href="#" onclick="self.parent.tb_remove();" title="Cancel"><img src="<?php echo admin_url(); ?>/images/no.png" /></a></p>
 		<div id="media-header">
-			<h2>Select Media</h2>
-			<div class="media-upload-link"><a href="<?php echo admin_url(); ?>?action=powerpress-jquery-upload&podcast-feed=<?php echo $FeedSlug; ?>&keepThis=true&TB_iframe=true&height=350&width=530&modal=true" class="thickbox" title="Upload Media File">Upload Media File</a></div>
+			<h2><?php echo __('Select Media'); ?></h2>
+			<?php
+				if( $Msg )
+				echo '<p>'. $Msg . '</p>';
+			?>
+			<div class="media-upload-link"><a href="<?php echo admin_url() . wp_nonce_url("admin.php?action=powerpress-jquery-upload", 'powerpress-jquery-upload'); ?>&podcast-feed=<?php echo $FeedSlug; ?>&keepThis=true&TB_iframe=true&height=350&width=530&modal=true" class="thickbox" title="Upload Media File">Upload Media File</a></div>
 			<p>Select from media files uploaded to blubrry.com:</p>
 		</div>
-<!--		<ul class="media"> -->
 	<div id="media-items-container">
 		<div id="media-items">
 <?php
@@ -120,24 +191,15 @@ function SelectMedia(File)
 					$QuotaData = $data;
 					continue;
 				}
-				// old way:
-			/*
-?>	
-			
-			<li>
-				<a href="#" onclick="self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').value='<?php echo $data['name']; ?>'; self.parent.document.getElementById('powerpress_hosting_<?php echo $FeedSlug; ?>').value='1'; self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').readOnly='true'; self.parent.tb_remove(); return false;"><?php echo $data['name']; ?></a>
-				<cite><?php echo powerpress_byte_size($data['length']); ?></cite>
-			</li>
-<?php
-				*/
-				// new way:
+
 ?>
 <div class="media-item">
 	<strong class="media-name"><?php echo $data['name']; ?></strong>
 	<cite><?php echo powerpress_byte_size($data['length']); ?></cite>
-
 	<div class="media-item-links">
-		<a href="#" onclick="self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').value='<?php echo $data['name']; ?>'; self.parent.document.getElementById('powerpress_hosting_<?php echo $FeedSlug; ?>').value='1'; self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').readOnly='true'; self.parent.tb_remove(); return false;">Select</a>
+		<?php if (function_exists('curl_init')) { ?>
+		<a href="<?php echo admin_url() . wp_nonce_url("admin.php?action=powerpress-jquery-media-delete", 'powerpress-jquery-media-delete'); ?>&amp;podcast-feed=<?php echo $FeedSlug; ?>&amp;delete=<?php echo urlencode($data['name']); ?>" onclick="return DeleteMedia('<?php echo $data['name']; ?>');">Delete</a> | <?php } ?>
+		<a href="#" onclick="SelectMedia('<?php echo $data['name']; ?>'); return false;">Select</a>
 	</div> 
 </div>
 <?php				
@@ -147,7 +209,7 @@ function SelectMedia(File)
 		</div>
 	</div>
 	<div id="media-footer">
-		<div class="media-upload-link"><a href="<?php echo admin_url(); ?>?action=powerpress-jquery-upload&podcast-feed=<?php echo $FeedSlug; ?>&keepThis=true&TB_iframe=true&height=350&width=530&modal=true" class="thickbox" title="Upload Media File">Upload Media File</a></div>
+		<div class="media-upload-link"><a href="<?php echo admin_url() . wp_nonce_url("admin.php?action=powerpress-jquery-upload", 'powerpress-jquery-upload'); ?>&podcast-feed=<?php echo $FeedSlug; ?>&keepThis=true&TB_iframe=true&height=350&width=530&modal=true" class="thickbox" title="Upload Media File">Upload Media File</a></div>
 		<?php
 		if( $QuotaData ) { 
 			$NextDate = strtotime( $QuotaData['published']['next_date']);
@@ -156,14 +218,23 @@ function SelectMedia(File)
 			<p>You are hosting <em><?php echo powerpress_byte_size($QuotaData['published']['available']); ?></em> of your <em><?php echo powerpress_byte_size($QuotaData['published']['total']); ?></em>/month limit.</p>
 			<p>Your limit will adjust on <?php echo date('m/d/Y', $NextDate); ?> to <em><?php echo powerpress_byte_size($QuotaData['published']['next_available']); ?></em>.</p>
 		<?php } ?>
+		<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
 	</div>
-<!--	</ul> -->
 	
 <?php	
-			powerpress_admin_jquery_footer();
+			powerpress_admin_jquery_footer(true);
 			exit;
 		}; break;
 		case 'powerpress-jquery-account-save': {
+		
+			if( !current_user_can('manage_options') )
+			{
+				powerpress_admin_jquery_header('Blubrry Services Integration');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to manage options.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
 			
 			check_admin_referer('powerpress-jquery-account');
 			
@@ -174,13 +245,7 @@ function SelectMedia(File)
 			
 			$Save = false;
 			$Close = false;
-			
-			/*
-			$Settings['blubrry_hosting'] = 0;
-			if( $_POST['Services'] == 'stats_hosting')
-				$Settings['blubrry_hosting'] = 1;
-			*/
-			
+		
 			
 			if( $_POST['Remove'] )
 			{
@@ -250,6 +315,7 @@ function SelectMedia(File)
 							$Error = 'Please select your podcast program to continue.';
 							$Step = 2;
 							$Settings['blubrry_username'] = $SaveSettings['blubrry_username'];
+							$Settings['blubrry_hosting'] = $SaveSettings['blubrry_hosting'];
 						}
 					}
 					else
@@ -288,6 +354,17 @@ function SelectMedia(File)
 		} // no break here, let the next case catch it...
 		case 'powerpress-jquery-account':
 		{
+			if( !current_user_can('manage_options') )
+			{
+				powerpress_admin_jquery_header('Blubrry Services Integration');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to manage options.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			
+			check_admin_referer('powerpress-jquery-account');
+			
 			if( !$Settings )
 				$Settings = get_option('powerpress_general');
 			
@@ -351,6 +428,17 @@ while( list($value,$desc) = each($Programs) )
 		}; break;
 		case 'powerpress-jquery-upload': {
 			
+			if( !current_user_can('edit_posts') )
+			{
+				powerpress_admin_jquery_header('Uploader');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to upload media.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			
+			check_admin_referer('powerpress-jquery-upload');
+			
 			$RedirectURL = false;
 			$Error = false;
 			if( $Settings['blubrry_hosting'] == 0 )
@@ -362,15 +450,21 @@ while( list($value,$desc) = each($Programs) )
 			{
 				$api_url = sprintf('%s/media/%s/upload_session.json', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $Settings['blubrry_program_keyword'] );
 				$json_data = powerpress_remote_fopen($api_url, $Settings['blubrry_auth']);
+				
 				$results =  powerpress_json_decode($json_data);
+				
 				// We need to obtain an upload session for this user...
-				if( isset($results['error']) )
+				if( isset($results['error']) && strlen($results['error']) > 1 )
 				{
 					$Error = $results['error'];
 					if( strstr($Error, 'currently not available') )
 						$Error = 'Unable to find podcasts for this account.';
 				}
-				else if( !is_array($results) )
+				else if( $results === $json_data )
+				{
+					$Error = $json_data;
+				}
+				else if( !is_array($results) || $results == false )
 				{
 					$Error = $json_data;
 				}
@@ -385,7 +479,6 @@ while( list($value,$desc) = each($Programs) )
 			{
 				header("Location: $RedirectURL");
 				exit;
-				$Error = '<a href="'.$RedirectURL.'&amp;nocookie=true&amp;ReturnURL='. urlencode( admin_url() . '?action=powerpress-jquery-upload-complete') .'">Session initialized, click here to upload.</a>';
 			}
 			else if( $Error == false )
 			{
@@ -393,26 +486,44 @@ while( list($value,$desc) = each($Programs) )
 			}
 			
 			powerpress_admin_jquery_header('Uploader');
-			echo '<h2>Coming Soon</h2>';
+			echo '<h2>'. __('Uploader') .'</h2>';
 			echo '<p>';
 			echo $Error;
 			echo '</p>';
-			echo '<p><a href="#" onclick="self.parent.tb_remove();">close</a></p>';
+			?>
+			<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
+			<?php
 			powerpress_admin_jquery_footer();
 			exit;
 		}; break;
 		case 'powerpress-jquery-upload-complete': {
+		
+			if( !current_user_can('edit_posts') )
+			{
+				powerpress_admin_jquery_header('Uploader');
+				powerpress_page_message_add_notice( __('You do not have sufficient permission to upload media.') );
+				powerpress_page_message_print();
+				powerpress_admin_jquery_footer();
+				exit;
+			}
+			
 			$File = $_GET['File'];
 			$Message = $_GET['Message'];
 			
 			powerpress_admin_jquery_header('Upload Complete');
-			echo '<h2>Coming Soon</h2>';
-			echo '<p>File: ';
-			echo $File;
-			echo ' - ';
+			echo '<h2>'. __('Uploader') .'</h2>';
+			echo '<p>';
+			if( $File )
+			{
+				echo 'File: ';
+				echo $File;
+				echo ' - ';
+			}
 			echo $Message;
 			echo '</p>';
-			echo '<p><a href="#" onclick="self.parent.tb_remove();">close</a></p>';
+			?>
+			<p style="text-align: center;"><a href="#" onclick="self.parent.tb_remove();" title="<?php echo __('Close'); ?>"><?php echo __('Close'); ?></a></p>
+			<?php
 			
 			if( $Message == '' )
 			{
@@ -431,9 +542,10 @@ self.parent.tb_remove();
 	
 }
 
-function powerpress_admin_jquery_header($title, $other = false)
+function powerpress_admin_jquery_header($title, $jquery = false)
 {
-	add_thickbox(); // we use the thckbox for some settings
+	if( $jquery )
+		add_thickbox(); // we use the thckbox for some settings
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" <?php do_action('admin_xml_ns'); ?> <?php language_attributes(); ?>>
@@ -445,7 +557,8 @@ function powerpress_admin_jquery_header($title, $other = false)
 
 wp_admin_css( 'css/global' );
 wp_admin_css();
-wp_enqueue_script('utils');
+if( $jquery )
+	wp_enqueue_script('utils');
 
 do_action('admin_print_styles');
 do_action('admin_print_scripts');
@@ -463,9 +576,10 @@ echo '<!-- done adding extra stuff -->';
 }
 
 
-function powerpress_admin_jquery_footer()
+function powerpress_admin_jquery_footer($jquery = false)
 {
-	do_action('admin_print_footer_scripts');
+	if( $jquery )
+		do_action('admin_print_footer_scripts');
 	
 ?>
 </div><!-- end container -->
@@ -473,7 +587,6 @@ function powerpress_admin_jquery_footer()
 </html>
 <?php
 }
-	
 
 
 ?>

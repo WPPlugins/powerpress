@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 0.9.7
+Version: 0.9.8
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -28,8 +28,12 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 	This project uses source that is GPL licensed.
 */
 
+
+if( !function_exists('add_action') )
+	die("access denied.");
+	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.9.7' );
+define('POWERPRESS_VERSION', '0.9.8' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -100,12 +104,19 @@ function powerpress_content($content)
 	
 	// PowerPress settings:
 	$GeneralSettings = get_option('powerpress_general');
-	// Lets make the default feed the top most feed listed:
-	if( isset($GeneralSettings['custom_feeds']['podcast']) )
-		unset($GeneralSettings['custom_feeds']['podcast']);
-	else
-		$GeneralSettings['custom_feeds'] = array();
-	array_unshift($GeneralSettings['custom_feeds'], array('podcast'=>'Podcast Feed') ); // Fixes scenario where the user never configured the custom default podcast feed.
+	if( !isset($GeneralSettings['custom_feeds']) )
+    $GeneralSettings['custom_feeds'] = array('podcast'=>'Default Podcast Feed');
+	
+	// Re-order so the default podcast episode is the top most...
+	$Temp = $GeneralSettings['custom_feeds'];
+	$GeneralSettings['custom_feeds'] = array();
+	$GeneralSettings['custom_feeds']['podcast'] = 'Default Podcast Feed';
+	while( list($feed_slug, $feed_title) = each($Temp) )
+	{
+		if( $feed_slug == 'podcast' )
+			continue;
+		$GeneralSettings['custom_feeds'][ $feed_slug ] = $feed_title;
+	}
 	
 	if( !isset($GeneralSettings['display_player']) )
 			$GeneralSettings['display_player'] = 1;
@@ -151,9 +162,7 @@ function powerpress_content($content)
 		}
 	}
 	
-	
-	
-	// TODO: START LOOP HERE TO DISPLAY EACH MEDIA TYPE
+	// LOOP HERE TO DISPLAY EACH MEDIA TYPE
 	$new_content = '';
 	while( list($feed_slug,$feed_title) = each($GeneralSettings['custom_feeds']) )
 	{
@@ -170,8 +179,9 @@ function powerpress_content($content)
 		{
 			if( $GeneralSettings['process_podpress'] && $feed_slug == 'podcast' )
 			{
-				//$Settings = get_option('powerpress_general');
-				$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
+				//$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
+				$podPressMedia = powerpress_get_post_meta($post->ID, 'podPressMedia');
+				
 				if( $podPressMedia )
 				{
 					if( !is_array($podPressMedia) )
@@ -595,8 +605,9 @@ function powerpress_rss2_item()
 		$EnclosureURL = '';
 		if( $powerpress_feed['process_podpress'] )
 		{
-			//$Settings = get_option('powerpress_general');
-			$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
+			//$podPressMedia = get_post_meta($post->ID, 'podPressMedia', true);
+			$podPressMedia = powerpress_get_post_meta($post->ID, 'podPressMedia');
+			
 			if( !is_array($podPressMedia) )
 			{
 				// Sometimes the stored data gets messed up, we can fix it here:
@@ -863,7 +874,6 @@ function powerpress_rss_language($value)
 	if( powerpress_is_custom_podcast_feed() )
 	{
 		global $powerpress_feed;
-		return print_r($powerpress_feed, true);
 		if( $powerpress_feed && isset($powerpress_feed['rss_language']) && $powerpress_feed['rss_language'] != '' )
 			$value = $powerpress_feed['rss_language'];
 	}
@@ -1970,12 +1980,51 @@ function powerpress_repair_serialize($string)
 {
 	if( @unserialize($string) )
 		return $string; // Nothing to repair...
-	return preg_replace_callback('/(s:(\d+):"([^"]*)")/', 
+	$string = preg_replace_callback('/(s:(\d+):"([^"]*)")/', 
 			create_function(
 					'$matches',
 					'if( strlen($matches[3]) == $matches[2] ) return $matches[0]; return sprintf(\'s:%d:"%s"\', strlen($matches[3]), $matches[3]);'
 			), 
 			$string);
+	
+	if( substr($string, 0, 2) == 's:' ) // Sometimes the serialized data is double serialized, so we need to re-serialize the outside string
+	{
+		$string = preg_replace_callback('/(s:(\d+):"(.*)";)$/', 
+			create_function(
+					'$matches',
+					'if( strlen($matches[3]) == $matches[2] ) return $matches[0]; return sprintf(\'s:%d:"%s";\', strlen($matches[3]), $matches[3]);'
+			), 
+			$string);
+	}
+	
+	return $string;
+}
+
+/*
+	powerpress_get_post_meta()
+	Safe function to retrieve corrupted PodPress data from the database
+	@post_id - post id to retrieve post meta for
+	@key - key to retrieve post meta for
+*/
+function powerpress_get_post_meta($post_id, $key)
+{
+	$pp_meta_cache = wp_cache_get($post_id, 'post_meta');
+	if ( !$pp_meta_cache ) {
+		update_postmeta_cache($post_id);
+		$pp_meta_cache = wp_cache_get($post_id, 'post_meta');
+	}
+	
+	$meta = false;
+	if ( isset($pp_meta_cache[$key]) )
+		$meta = $pp_meta_cache[$key][0];
+	
+	if ( is_serialized( $meta ) ) // Logic used up but not including WordPress 2.8, new logic doesn't make sure if unserialized failed or not
+	{
+		if ( false !== ( $gm = @unserialize( $meta ) ) )
+			return $meta;
+	}
+	
+	return $meta;
 }
 
 function powerpress_get_enclosure($post_id, $feed_slug = 'podcast')
