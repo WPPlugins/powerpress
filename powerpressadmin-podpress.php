@@ -221,7 +221,13 @@ if( !function_exists('add_action') )
 	{
 		global $g_podpress_import_log, $g_podpress_import_count;
 		if( !$g_podpress_import_log )
+		{
+			echo '<div style="" class="updated powerpress-notice">';
+			echo '<p>If you are unsure about importing your PodPress data, try the option under Basic Settings titled \'PodPress Episodes\' and set to \'Include in posts and feeds\'.</p>';
+			echo '<p>Once you feel comfortable with PowerPress, you can use this screen to import your PodPress data.</p>';
+			echo '</div>';
 			return;
+		}
 		echo '<div style="" class="updated powerpress-notice">';
 		echo '<h3 style="margin-top: 2px; margin-bottom: 2px;">PodPress Import Log</h3>';
 		echo $g_podpress_import_log;
@@ -252,6 +258,18 @@ if( !function_exists('add_action') )
 	}
 	
 	add_filter('manage_powerpressadmin_importpodpress_columns', 'powerpressadmin_importpodpress_columns');
+	
+	function powerpressadmin_importpodpress_columns_print($include_ids=true)
+	{
+		$Columns = powerpressadmin_importpodpress_columns();
+		while( list($key,$title) = each($Columns) )
+		{
+			if( $include_ids )
+				echo  '<th scope="col" id="'. $key .'" class="manage-column column-'. $key .'" style="">'. $title .'</th>';
+			else
+				echo  '<th scope="col" class="manage-column column-'. $key .'" style="">'. $title .'</th>';
+		}
+	}
 	
 	function powerpress_admin_podpress()
 	{
@@ -349,13 +367,31 @@ function check_radio_selection(obj, PostID, FileIndex)
 <table class="widefat fixed" cellspacing="0">
 	<thead>
 	<tr>
-<?php print_column_headers('powerpressadmin_importpodpress'); ?>
+<?php 
+	if( function_exists('print_column_headers') )
+	{
+		print_column_headers('powerpressadmin_importpodpress');
+	}
+	else // WordPress 2.6 or older
+	{
+		powerpressadmin_importpodpress_columns_print();
+	}
+?>
 	</tr>
 	</thead>
 
 	<tfoot>
 	<tr>
-<?php print_column_headers('powerpressadmin_importpodpress', false); ?>
+<?php 
+	if( function_exists('print_column_headers') )
+	{
+		print_column_headers('powerpressadmin_importpodpress', false);
+	}
+	else // WordPress 2.6 or older
+	{
+		powerpressadmin_importpodpress_columns_print(false);
+	}
+?>
 	</tr>
 	</tfoot>
 	<tbody>

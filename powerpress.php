@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 0.9.8
+Version: 0.9.9
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -33,7 +33,7 @@ if( !function_exists('add_action') )
 	die("access denied.");
 	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '0.9.8' );
+define('POWERPRESS_VERSION', '0.9.9' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -191,10 +191,11 @@ function powerpress_content($content)
 						$podPressMedia = @unserialize($podPressMedia);
 					}
 					
-					if( is_array($podPressMedia) )
+					if( is_array($podPressMedia) && isset($podPressMedia[0]) && isset($podPressMedia[0]['URI']) )
 					{
 						$EnclosureURL = $podPressMedia[0]['URI'];
-						$EnclosureSize = $podPressMedia[0]['size'];
+						if( isset($podPressMedia[0]['size']) )
+							$EnclosureSize = $podPressMedia[0]['size'];
 						$EnclosureType = '';
 					}
 				}
@@ -615,13 +616,15 @@ function powerpress_rss2_item()
 				$podPressMedia = @unserialize($podPressMedia);
 			}
 			
-			if( $podPressMedia )
+			if( $podPressMedia && isset($podPressMedia[0]) && isset($podPressMedia[0]['URI']) )
 			{
 				$EnclosureURL = $podPressMedia[0]['URI'];
 				if( strpos($EnclosureURL, 'http://' ) !== 0 && strpos($EnclosureURL, 'https://' ) !== 0 )
 					$EnclosureURL = $powerpress_feed['default_url'] . $EnclosureURL;
-				$EnclosureSize = $podPressMedia[0]['size'];
-				$duration = $podPressMedia[0]['duration'];
+				if( isset($podPressMedia[0]['size']) )
+					$EnclosureSize = $podPressMedia[0]['size'];
+				if( isset($podPressMedia[0]['duration']) )
+					$duration = $podPressMedia[0]['duration'];
 				$EnclosureType = false;
 				$UrlParts = parse_url($EnclosureURL);
 				if( $UrlParts['path'] )
@@ -1269,7 +1272,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 			$content .= '<script type="text/javascript">'.PHP_EOL;
 			$content .= "pp_flashembed(\n";
 			$content .= "	'powerpress_player_{$g_powerpress_player_id}',\n";
-			$content .= "	{src: '". powerpress_get_root_url() ."FlowPlayerClassic.swf', width: {$player_width}, height: {$player_height} },\n";
+			$content .= "	{src: '". powerpress_get_root_url() ."FlowPlayerClassic.swf', width: {$player_width}, height: {$player_height}, wmode: 'transparent' },\n";
 			if( $cover_image ) // 
 				$content .= "	{config: { autoPlay: ". ($autoplay?'true':'false') .", autoBuffering: false, initialScale: 'scale', showFullScreenButton: false, showMenu: false, videoFile: '{$media_url}', splashImageFile: '{$cover_image}', scaleSplash: true, loop: false, autoRewind: true } }\n";
 			else

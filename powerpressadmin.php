@@ -271,6 +271,18 @@ function powerpress_admin_init()
 				powerpress_save_settings($Feed, 'powerpress_feed'.($FeedSlug?'_'.$FeedSlug:'') );
 		}
 		
+		if( isset($_POST['EpisodeBoxBGColor']) )
+		{
+			$GeneralSettingsTemp = get_option('powerpress_general');
+			$SaveEpisdoeBoxBGColor['episode_box_background_color'] = array();
+			if( isset($GeneralSettingsTemp['episode_box_background_color']) )
+				$SaveEpisdoeBoxBGColor['episode_box_background_color'] = $GeneralSettingsTemp['episode_box_background_color']; //  copy previous settings
+			
+			list($feed_slug_temp, $background_color) = each($_POST['EpisodeBoxBGColor']);
+			$SaveEpisdoeBoxBGColor['episode_box_background_color'][ $feed_slug_temp ] = $background_color;
+			powerpress_save_settings($SaveEpisdoeBoxBGColor);
+		}
+		
 		// Anytime settings are saved lets flush the rewrite rules
 		$wp_rewrite->flush_rules();
 		
@@ -1013,6 +1025,15 @@ function powerpress_changemode(Mode)
 .bpp_input_med {
 	width: 250px;
 }
+.powerpress_color_box {
+	float: left;
+	width: 16px;
+	height: 16px;
+	cursor: pointer;
+	margin: 4px 1px;
+	border: 1px solid #666666;
+	
+}
 </style>
 <?php
 	}
@@ -1492,6 +1513,10 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 
 		return $response['body'];
 	}
+	
+	// No sense going any further, we're not allowed to open remote URLs on this server
+	if( !ini_get( 'allow_url_fopen' ) )
+		return false;
 
 	if( count($post_args) > 0 )
 	{
@@ -1961,6 +1986,14 @@ function powerpress_get_media_info_local($media_file, $content_type='', $file_si
 		$Mp3Data = $Mp3Info->GetMp3Info($media_file);
 		if( $Mp3Data )
 		{
+			if( $Mp3Info->GetRedirectCount() > 5 )
+			{
+				// Add a warning that the redirect count exceeded 5, which may prevent some podcatchers from downloading the media.
+				powerpress_add_error( sprintf( __('Warning, the Media URL %s contains %d redirects.'), $media_file, $Mp3Info->GetRedirectCount() )
+					.' [<a href="http://help.blubrry.com/frequently-asked-questions/media-url-faq/" title="'. __('Help') .'" target="_blank">'. __('Help') .'</a>]'
+					);
+			}
+			
 			if( $file_size == 0 )
 				$file_size = $Mp3Info->GetContentLength();
 				
@@ -1990,14 +2023,10 @@ function powerpress_get_media_info_local($media_file, $content_type='', $file_si
 
 		$headers = wp_remote_retrieve_headers( $response );
 		
-		if( $headers && strstr($headers['content-type'], 'text') )
-		{
-			return array('error'=>'Invalid content type returned from server.' );
-		}
-		
-		//$headers = wp_get_http_headers($media_file);
 		if( $headers && $headers['content-length'] )
 			$file_size = (int) $headers['content-length'];
+		else
+			return array('error'=>'Unable to obtain file size of media file.' );
 	}
 	
 	if( $file_size == 0 )
