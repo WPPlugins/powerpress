@@ -63,9 +63,15 @@ function powerpress_admin_init()
 	if( isset($_POST[ 'Feed' ]) || isset($_POST[ 'General' ])  )
 	{
 		check_admin_referer('powerpress-edit');
+		
+		$upload_path = false;
+		$upload_url = false;
 		$UploadArray = wp_upload_dir();
-		$upload_path =  rtrim( substr($UploadArray['path'], 0, 0 - strlen($UploadArray['subdir']) ), '\\/').'/powerpress/';
-		$urlImages = rtrim( substr($UploadArray['url'], 0, 0 - strlen($UploadArray['subdir']) ), '/').'/powerpress/';
+		if( false === $UploadArray['error'] )
+		{
+			$upload_path =  $UploadArray['basedir'].'/powerpress/';
+			$upload_url =  $UploadArray['baseurl'].'/powerpress/';
+		}
 	
 		// Save the posted value in the database
 		$Feed = $_POST['Feed'];
@@ -93,7 +99,7 @@ function powerpress_admin_init()
 			if( $ImageData && ( $ImageData[2] == IMAGETYPE_JPEG || $ImageData[2] == IMAGETYPE_PNG ) && $ImageData[0] == $ImageData[1] ) // Just check that it is an image, the correct image type and that the image is square
 			{
 				move_uploaded_file($temp, $upload_path . $filename);
-				$Feed['itunes_image'] = $urlImages . $filename;
+				$Feed['itunes_image'] = $upload_url . $filename;
 			}
 			else
 			{
@@ -119,7 +125,7 @@ function powerpress_admin_init()
 			if( getimagesize($temp) )  // Just check that it is an image, we may add more to this later
 			{
 				move_uploaded_file($temp, $upload_path . $filename);
-				$Feed['rss2_image'] = $urlImages . $filename;
+				$Feed['rss2_image'] = $upload_url . $filename;
 			}
 			else
 			{
@@ -127,7 +133,7 @@ function powerpress_admin_init()
 			}
 		}
 		
-		// New RSS2 image
+		// New mp3 coverart image
 		if( @$_POST['coverart_image_checkbox'] == 1 )
 		{
 			$filename = str_replace(" ", "_", basename($_FILES['coverart_image_file']['name']) );
@@ -145,7 +151,7 @@ function powerpress_admin_init()
 			if( getimagesize($temp) )  // Just check that it is an image, we may add more to this later
 			{
 				move_uploaded_file($temp, $upload_path . $filename);
-				$_POST['TagValues']['tag_coverart'] = $urlImages . $filename;
+				$_POST['TagValues']['tag_coverart'] = $upload_url . $filename;
 			}
 			else
 			{
@@ -224,7 +230,7 @@ function powerpress_admin_init()
 				if( $TagValues['tag_coverart'] != '' )
 				{
 					$GeneralSettingsTemp = powerpress_get_settings('powerpress_general', false);
-					if( $GeneralSettingsTemp['blubrry_hosting'] )
+					if( isset($GeneralSettingsTemp['blubrry_hosting']) && $GeneralSettingsTemp['blubrry_hosting'] )
 					{
 						// Lets try to cache the image onto Blubrry's Server...
 						$api_url = sprintf('%s/media/%s/coverart.json?url=%s', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $GeneralSettingsTemp['blubrry_program_keyword'], urlencode($TagValues['tag_coverart']) );
@@ -565,9 +571,6 @@ function powerpress_admin_init()
 			}; break;
 		}
 	}
-		
-	if( defined('POWERPRESS_PLAYERS') && POWERPRESS_PLAYERS )
-		powerpress_admin_players_init();
 }
 
 add_action('init', 'powerpress_admin_init');
@@ -582,7 +585,7 @@ function powerpress_admin_notices()
 		while( list($null, $error) = each($errors) )
 		{
 ?>
-<div class="updated"><p><strong><?php echo $error; ?></strong></p></div>
+<div class="updated"><p style="line-height: 125%;"><strong><?php echo $error; ?></strong></p></div>
 <?php
 		}
 	}
@@ -696,14 +699,11 @@ function powerpress_admin_menu()
 			add_menu_page(__('PowerPress'), __('PowerPress'), 1, 'powerpress/powerpressadmin_basic.php', 'powerpress_admin_page_basic', powerpress_get_root_url() . 'powerpress_ico.png');
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Basic Settings'), __('Basic Settings'), 1, 'powerpress/powerpressadmin_basic.php', 'powerpress_admin_page_basic' );
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Appearance Settings'), __('Appearance'), 1, 'powerpress/powerpressadmin_appearance.php', 'powerpress_admin_page_appearance' );
-				if( defined('POWERPRESS_PLAYERS') && POWERPRESS_PLAYERS )
-					add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Flash Player'), __('Flash Player'), 1, 'powerpress/powerpressadmin_player.php', 'powerpress_admin_page_players');
-					
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress General Feed Settings'), __('Feeds General'), 1, 'powerpress/powerpressadmin_feedsettings.php', 'powerpress_admin_page_feedsettings');
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Custom Podcast Feeds'), __('Custom Feeds'), 1, 'powerpress/powerpressadmin_customfeeds.php', 'powerpress_admin_page_customfeeds');
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Category Podcast Feeds'), __('Category Feeds'), 1, 'powerpress/powerpressadmin_categoryfeeds.php', 'powerpress_admin_page_categoryfeeds');
-				
-				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress MP3 Tags'), __('MP3 Tags'), 1, 'powerpress/powerpressadmin_tags.php', 'powerpress_admin_page_tags');
+				if( isset($Powerpress['blubrry_hosting']) && $Powerpress['blubrry_hosting'] )
+					add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress MP3 Tags'), __('MP3 Tags'), 1, 'powerpress/powerpressadmin_tags.php', 'powerpress_admin_page_tags');
 				add_submenu_page('powerpress/powerpressadmin_basic.php', __('PowerPress Tools'), __('Tools'), 1, 'powerpress/powerpressadmin_tools.php', 'powerpress_admin_page_tools');
 		}
 		else
@@ -907,7 +907,7 @@ function powerpress_edit_post($post_ID, $post)
 	// Anytime the post is marked published, private or scheduled for the future we need to make sure we're making the media available for hosting
 	if( $post->post_status == 'publish' || $post->post_status == 'private' || $post->post_status == 'future' )
 	{
-		if( $GeneralSettings['blubrry_hosting'] )
+		if( isset($GeneralSettings['blubrry_hosting']) && $GeneralSettings['blubrry_hosting'] )
 			powerpress_process_hosting($post_ID, $post->post_title); // Call anytime blog post is in the published state
 	}
 		
@@ -915,6 +915,47 @@ function powerpress_edit_post($post_ID, $post)
 }
 
 add_action('edit_post', 'powerpress_edit_post', 10, 2);
+
+if( defined('POWERPRESS_DO_ENCLOSE_FIX') )
+{
+	function powerpress_insert_post_data($data, $postarr)
+	{
+		// If we added or modified a podcast episode, then we need to re-add/remove the embedded hidden link...
+		if( isset($_POST['Powerpress']['podcast']) && $postarr['post_type'] == 'post' )
+		{
+			// First, remove the previous comment if one exists in the post body.
+			$data['post_content'] = preg_replace('/\<!--.*added by PowerPress.*-->/im', '', $data['post_content']);
+			
+			$Powerpress = $_POST['Powerpress']['podcast'];
+			if( @$Powerpress['remove_podcast'] == 1 )
+			{
+				// Do nothing
+			}
+			else if( @$Powerpress['change_podcast'] == 1 || @$Powerpress['new_podcast'] == 1 )
+			{
+				$MediaURL = $Powerpress['url'];
+				if( strpos($MediaURL, 'http://') !== 0 && strpos($MediaURL, 'https://') !== 0 && $Powerpress['hosting'] != 1 ) // If the url entered does not start with a http:// or https://
+				{
+					// Only glitch here is if the media url had an error, and if that's the case then there are other issues the user needs to worry about.
+					$GeneralSettings = get_option('powerpress_general');
+					if( $GeneralSettings && isset($GeneralSettings['default_url']) )
+						$MediaURL = rtrim(@$GeneralSettings['default_url'], '/') .'/'. ltrim($MediaURL, '/');
+				}
+					
+				$data['post_content'] .= "<!-- DO NOT DELETE href=\"$MediaURL\" added by PowerPress to fix WordPress 2.8+ bug -->";
+			}
+			else
+			{
+				$EncloseData = powerpress_get_enclosure_data($postarr['ID']);
+				if( $EncloseData && $EncloseData['url'] )
+					$data['post_content'] .= "<!-- DO NOT DELETE href=\"{$EncloseData['url']}\" added by PowerPress to fix WordPress 2.8+ bug -->";
+			}
+		}
+		
+		return $data;
+	}
+	add_filter('wp_insert_post_data', 'powerpress_insert_post_data',1,2);
+}
 
 // Do the iTunes pinging here...
 function powerpress_publish_post($post_id)
@@ -1134,22 +1175,26 @@ function powerpress_check_url(url)
 add_action('admin_head', 'powerpress_admin_head');
 
 // Admin page, header
-function powerpress_admin_page_header($page=false, $nonce_field = 'powerpress-edit')
+function powerpress_admin_page_header($page=false, $nonce_field = 'powerpress-edit', $simple_mode=false)
 {
 	if( !$page )
 		$page = 'powerpress/powerpressadmin_basic.php';
 ?>
 <div class="wrap" id="powerpress_settings">
-<form enctype="multipart/form-data" method="post" action="<?php echo admin_url('admin.php?page='.$page) ?>">
 <?php
 	if( $nonce_field )
+	{
+?>
+<form enctype="multipart/form-data" method="post" action="<?php echo admin_url( ($simple_mode?'options-general':'admin') .'.php?page='.$page) ?>">
+<?php
 		wp_nonce_field($nonce_field);
+	}
 	
 	powerpress_page_message_print();
 }
 
 // Admin page, footer
-function powerpress_admin_page_footer($SaveButton=true)
+function powerpress_admin_page_footer($SaveButton=true, $form=true)
 {
 	if( $SaveButton ) { ?>
 <p class="submit">
@@ -1162,7 +1207,8 @@ function powerpress_admin_page_footer($SaveButton=true)
 	<a href="http://forum.blubrry.com/" target="_blank" title="Blubrry Forum">Forum</a> |
 	<a href="http://twitter.com/blubrry" target="_blank" title="Follow Blubrry on Twitter">Follow Blubrry on Twitter</a>
 </p>
-</form>
+<?php if( $form ) { ?>
+</form><?php } ?>
 </div>
 <?php 
 }
@@ -1275,11 +1321,17 @@ function powerpress_admin_page_tools()
 			powerpress_admin_ping_sites();
 			powerpress_admin_page_footer(false);
 		}; break;
+		case 'powerpress-diagnostics': {
+			powerpress_admin_page_header('powerpress/powerpressadmin_tools.php', false);
+			require_once( dirname(__FILE__).'/powerpressadmin-diagnostics.php');
+			powerpressadmin_diagnostics();
+			powerpress_admin_page_footer(false, false);
+		}; break;
 		default: {
-			powerpress_admin_page_header('powerpress/powerpressadmin_tools.php');
+			powerpress_admin_page_header('powerpress/powerpressadmin_tools.php', false);
 			require_once( dirname(__FILE__).'/powerpressadmin-tools.php');
 			powerpress_admin_tools();
-			powerpress_admin_page_footer(false);
+			powerpress_admin_page_footer(false, false);
 		};
 	}
 }
@@ -1300,27 +1352,39 @@ function powerpress_podpress_episodes_exist()
 // Admin page, simple mode
 function powerpress_admin_page()
 {
-	powerpress_admin_page_header();
+	
 	
 	$Settings = get_option('powerpress_general');
-	//print_r($Settings);
-	//exit;
+	
 	if( !isset($Settings['advanced_mode']) )
 	{
+		powerpress_admin_page_header(false,  'powerpress-edit', true);
 		require_once( dirname(__FILE__).'/powerpressadmin-mode.php');
 		powerpress_admin_mode();
 		powerpress_admin_page_footer(false);
 	}
 	else
 	{
-		// Simple mode:
-		require_once( dirname(__FILE__).'/powerpressadmin-basic.php');
-		powerpress_admin_basic();
+		if( $_GET['action'] == 'powerpress-diagnostics' )
+		{
+			powerpress_admin_page_header(false, false);
+			require_once( dirname(__FILE__).'/powerpressadmin-diagnostics.php');
+			powerpressadmin_diagnostics();
+			powerpress_admin_page_footer(false, false);
+		}
+		else
+		{
+			// Simple mode:
+			powerpress_admin_page_header(false,  'powerpress-edit', true);
+			require_once( dirname(__FILE__).'/powerpressadmin-basic.php');
+			powerpress_admin_basic();
 
-		require_once( dirname(__FILE__).'/powerpressadmin-editfeed.php');
-		powerpress_admin_editfeed();
-
-		powerpress_admin_page_footer(true);
+			require_once( dirname(__FILE__).'/powerpressadmin-editfeed.php');
+			powerpress_admin_editfeed();
+			
+			powerpress_admin_basic_diagnostics();
+			powerpress_admin_page_footer(true);
+		}
 	}
 }
 
@@ -1443,8 +1507,16 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 		curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
 		curl_setopt($curl, CURLOPT_HEADER, 0);
 		if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+		{
 			curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true); // Follow location redirection
-		curl_setopt($curl, CURLOPT_MAXREDIRS, 5); // Location redirection limit
+			curl_setopt($curl, CURLOPT_MAXREDIRS, 12); // Location redirection limit
+		}
+		else
+		{
+			curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+			curl_setopt($curl, CURLOPT_MAXREDIRS, 0 );
+		}
+
 		curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 2 ); // Connect time out
 		curl_setopt($curl, CURLOPT_TIMEOUT, $timeout); // The maximum number of seconds to execute.
 		curl_setopt($curl, CURLOPT_USERAGENT, 'Blubrry PowerPress/'.POWERPRESS_VERSION);
@@ -1990,7 +2062,7 @@ function powerpress_get_media_info_local($media_file, $content_type='', $file_si
 			{
 				// Add a warning that the redirect count exceeded 5, which may prevent some podcatchers from downloading the media.
 				powerpress_add_error( sprintf( __('Warning, the Media URL %s contains %d redirects.'), $media_file, $Mp3Info->GetRedirectCount() )
-					.' [<a href="http://help.blubrry.com/frequently-asked-questions/media-url-faq/" title="'. __('Help') .'" target="_blank">'. __('Help') .'</a>]'
+					.' [<a href="http://help.blubrry.com/blubrry-powerpress/errors-and-warnings/" title="'. __('Help') .'" target="_blank">'. __('Help') .'</a>]'
 					);
 			}
 			
@@ -1998,6 +2070,13 @@ function powerpress_get_media_info_local($media_file, $content_type='', $file_si
 				$file_size = $Mp3Info->GetContentLength();
 				
 			$duration = powerpress_readable_duration($Mp3Data['playtime_string'], true); // Fix so it looks better when viewed for editing
+			
+			if( count( $Mp3Info->GetWarnings() ) > 0 )
+			{
+				$Warnings = $Mp3Info->GetWarnings();
+				while( list($null, $warning) = each($Warnings) )
+					powerpress_add_error(  sprintf( __('Warning, Media URL %s:'), $media_file) .' '. $warning  .' [<a href="http://help.blubrry.com/blubrry-powerpress/errors-and-warnings/" title="'. __('Help') .'" target="_blank">'. __('Help') .'</a>]' );
+			}
 		}
 		else
 		{
@@ -2049,8 +2128,5 @@ function powerpress_add_error($error)
 require_once( dirname(__FILE__).'/powerpressadmin-jquery.php');
 // Only include the dashboard when appropriate.
 require_once(dirname(__FILE__).'/powerpressadmin-dashboard.php');
-if( defined('POWERPRESS_PLAYERS') && POWERPRESS_PLAYERS )
-	require_once(dirname(__FILE__).'/powerpressadmin-player.php');
-
 
 ?>

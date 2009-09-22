@@ -108,14 +108,17 @@ function powerpress_languages()
 // powerpressadmin_editfeed.php
 function powerpress_admin_editfeed($feed_slug=false, $cat_ID =false)
 {
+	$SupportUploads = false;
 	$UploadArray = wp_upload_dir();
-	$upload_path =  rtrim( substr($UploadArray['path'], 0, 0 - strlen($UploadArray['subdir']) ), '\\/').'/powerpress/';
-	
-	if( !file_exists($upload_path) )
-		$SupportUploads = @mkdir($upload_path, 0777);
-	else
-		$SupportUploads = true;
+	if( false === $UploadArray['error'] )
+	{
+		$upload_path =  $UploadArray['basedir'].'/powerpress/';
 		
+		if( !file_exists($upload_path) )
+			$SupportUploads = @wp_mkdir_p( rtrim($upload_path, '/') );
+		else
+			$SupportUploads = true;
+	}
 	$General = powerpress_get_settings('powerpress_general');
 	
 	
@@ -247,7 +250,7 @@ while( list($value,$desc) = each($applyoptions) )
 		
 	while( list($feed_slug, $feed_title) = each($Feeds) )
 	{
-		$edit_link = admin_url('admin.php?page=powerpress/powerpressadmin_customfeeds.php&amp;action=powerpress-editfeed&amp;feed_slug=') . $feed_slug;
+		$edit_link = admin_url(  ($AdvancedMode?'admin':'options-general') .'.php?page=powerpress/powerpressadmin_customfeeds.php&amp;action=powerpress-editfeed&amp;feed_slug=') . $feed_slug;
 ?>
 <p><?php echo $feed_title; ?>: <a href="<?php echo get_feed_link($feed_slug); ?>" title="<?php echo $feed_title; ?>" target="_blank"><?php echo get_feed_link($feed_slug); ?></a>
 | <a href="http://www.feedvalidator.org/check.cgi?url=<?php echo urlencode(get_feed_link($feed_slug)); ?>" title="Validate Feed" target="_blank">validate</a>
@@ -331,7 +334,7 @@ Once your podcast is listed on iTunes, enter your one-click subscription URL abo
 </p>
 <p>e.g. http://itunes.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=000000000</p>
 
-<p><input name="TestiTunesPing" type="checkbox" value="1" /> Test iTunes Ping (recommended)</p>
+<p><input name="TestiTunesPing" type="checkbox" value="1" /> Test Update iTunes Listing (recommended)</p>
 <?php if( $FeedSettings['itunes_url'] ) {
 
 		$ping_url = str_replace(
@@ -343,7 +346,7 @@ Once your podcast is listed on iTunes, enter your one-click subscription URL abo
 								'http://www.itunes.com/podcast?id='),
 			'https://phobos.apple.com/WebObjects/MZFinance.woa/wa/pingPodcast?id=', $FeedSettings['itunes_url']);
 ?>
-<p>You may also ping iTunes by using the following link: <a href="#" onclick="javascript: window.open('<?php echo $ping_url; ?>'); return false;" title="Ping iTunes in New Window">Ping iTunes in New Window</a></p>
+<p>You may also update your iTunes listing by using the following link: <a href="#" onclick="javascript: window.open('<?php echo $ping_url; ?>'); return false;" title="Update iTunes Listing in New Window">Update iTunes Listing in New Window</a></p>
 
 <?php
 		if( preg_match('/id=(\d+)/', $FeedSettings['itunes_url'], $matches) )
@@ -355,10 +358,10 @@ Once your podcast is listed on iTunes, enter your one-click subscription URL abo
 			{
 				$PingLog = $Logging['itunes_ping_'. $FEEDID ];
 ?>
-		<h3>Latest iTunes Ping Status: <?php if( $PingLog['success'] ) echo '<span style="color: #006505;">Successful</span>'; else echo '<span style="color: #f00;">Error</span>';  ?></h3>
+		<h3>Latest Update iTunes Listing Status: <?php if( $PingLog['success'] ) echo '<span style="color: #006505;">Successful</span>'; else echo '<span style="color: #f00;">Error</span>';  ?></h3>
 		<div style="font-size: 85%; margin-left: 20px;">
 			<p>
-				<?php echo sprintf( __('iTunes pinged on %s at %s'), date(get_option('date_format'), $PingLog['timestamp']), date(get_option('time_format'), $PingLog['timestamp'])); ?>
+				<?php echo sprintf( __('iTunes notified on %s at %s'), date(get_option('date_format'), $PingLog['timestamp']), date(get_option('time_format'), $PingLog['timestamp'])); ?>
 <?php
 					if( $PingLog['post_id'] )
 					{
@@ -467,7 +470,7 @@ else
 
 <textarea name="Feed[itunes_summary]" rows="5" style="width:80%;" ><?php echo $FeedSettings['itunes_summary']; ?></textarea>
 <?php if ( version_compare( '5', phpversion(), '>=' ) ) { ?>
-<div><input type="checkbox" name="Feed[enhance_itunes_summary]" value="1" <?php echo ($FeedSettings['enhance_itunes_summary']?'checked ':''); ?>/> Enhance iTunes Summary from Blog Posts (<a href="http://help.blubrry.com/blubrry-powerpress/settings/enhanced-itunes-summary/" target="_blank">What's this</a>)
+<div><input type="checkbox" name="Feed[enhance_itunes_summary]" value="1" <?php echo ($FeedSettings['enhance_itunes_summary']?'checked ':''); ?>/> Optimize iTunes Summary from Blog Posts (<a href="http://help.blubrry.com/blubrry-powerpress/settings/enhanced-itunes-summary/" target="_blank">What's this</a>)
 </div>
 <?php } ?>
 </td>

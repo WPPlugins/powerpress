@@ -12,6 +12,7 @@
 		var $m_RedirectLimit = 12; // Number of times to do the 302 redirect
 		var $m_UserAgent = 'Blubrry PowerPress/1.0';
 		var $m_error = '';
+		var $m_warnings = array();
 		var $m_ContentLength = false;
 		var $m_RedirectCount = 0;
 
@@ -61,6 +62,16 @@
 			$this->m_error = $msg;
 		}
 		
+		function GetWarnings()
+		{
+			return $this->m_warnings;
+		}
+		
+		function AddWarning($msg)
+		{
+			$this->m_warnings[] = $msg;
+		}
+		
 		/*
 		Get the length in bytes of the file to download.
 		*/
@@ -94,7 +105,7 @@
 			// The following code relies on fopen_url capability.
 			if( $RedirectCount > $this->m_RedirectLimit )
 			{
-				$this->SetError( 'Download exceeded redirect limit of '.$this->m_RedirectLimit .'.' );
+				$this->SetError( 'Download exceeded redirect limit of '.$this->m_RedirectLimit .' (fopen).' );
 				return false;
 			}
 			
@@ -102,6 +113,14 @@
 			$this->m_RedirectCount = $RedirectCount;
 			
 			$urlParts = parse_url($url);
+			if( !isset( $urlParts['host']) )
+			{
+				if( empty($url) )
+					$this->SetError( 'Unable to obtain host name from URL.' );
+				else
+					$this->SetError( 'Unable to obtain  host name from the URL: '.$url );
+				return false;
+			}
 			if( !isset( $urlParts['path']) )
 				$urlParts['path'] = '/';
 			if( !isset( $urlParts['port']) )
@@ -124,6 +143,7 @@
 				$ContentLength = false;
 				$ContentType = false;
 				$ReturnCode = 0;
+				$headers = '';
 				// Loop through the headers
 				while( !feof($fp) )
 				{
@@ -133,24 +153,26 @@
 					if ($line == "\r\n")
 						break; // Okay we're ending the headers, now onto the content
 					
+					$headers .= $line;
 					$line = rtrim($line); // Clean out the new line characters
 
 					list($key, $value) = explode(':', $line, 2);
 					$key = trim($key);
 					$value = trim($value);
 					
-					if( preg_match('/^HTTPS?\/\d\.\d (\d{3})(.*)/i', $line, $matches) )
+					if( stristr($line, '301 Moved Permanently') || stristr($line, '302 Found') || stristr($line, '307 Temporary Redirect') )
+					{
+						$Redirect = true; // We are dealing with a redirect, lets handle it
+					}
+					else if( preg_match('/^HTTPS?\/\d\.\d (\d{3})(.*)/i', $line, $matches) )
 					{
 						$ReturnCode = $matches[1];
-						if( $ReturnCode < 200 || $ReturnCode > 250 )
+						if( $ReturnCode < 200 || $ReturnCode > 206 )
 						{
+							fclose($fp);
 							$this->SetError('HTTP '.$ReturnCode.$matches[2]);
 							return false;
 						}
-					}
-					else if( stristr($line, '301 Moved Permanently') || stristr($line, '302 Found') || stristr($line, '307 Temporary Redirect') )
-					{
-						$Redirect = true; // We are dealing with a redirect, lets handle it
 					}
 					else
 					{
@@ -215,8 +237,19 @@
 		/*
 		Alternative method (curl) for downloading portion of a media file
 		*/
-		function DownloadCurl($url)
+		function DownloadCurl($url, $RedirectCount = 0)
 		{
+			// In case we are dealing with a restriction with a server that does not allow cURL to do redirects itself...
+			if ( ini_get('safe_mode') || ini_get('open_basedir') )
+			{
+				if( $RedirectCount > $this->m_RedirectLimit )
+				{
+					$this->SetError( 'Download exceeded redirect limit of '.$this->m_RedirectLimit .' (cURL in safe mode).' );
+					return false;
+				}
+				$this->m_RedirectCount = $RedirectCount;
+			}
+			
 			$curl = curl_init();
 			// First, get the content-length...
 			curl_setopt($curl, CURLOPT_USERAGENT, 'Blubrry PowerPress/'.POWERPRESS_VERSION);
@@ -227,15 +260,22 @@
 			curl_setopt($curl, CURLOPT_NOBODY, true );
 			curl_setopt($curl, CURLOPT_FAILONERROR, true);
 			if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+			{
 				curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-			curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
+				curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
+			}
+			else
+			{
+				curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+				curl_setopt($curl, CURLOPT_MAXREDIRS, 0 ); // We will attempt to handle redirects ourself
+			}
 			$Headers = curl_exec($curl);
-			
 			$ContentLength = curl_getinfo($curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
 			$HttpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 			$ContentType = curl_getinfo($curl, CURLINFO_CONTENT_TYPE);
 			$ErrorMsg = curl_error($curl);
-			$this->m_RedirectCount = curl_getinfo($curl, CURLINFO_REDIRECT_COUNT);
+			if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+				$this->m_RedirectCount = curl_getinfo($curl, CURLINFO_REDIRECT_COUNT);
 			
 			if( $HttpCode < 200 || $HttpCode > 250 )
 			{
@@ -244,7 +284,21 @@
 					case 301:
 					case 302:
 					case 307: {
-						$this->SetError( 'Download exceeded redirect limit of '.$this->m_RedirectLimit .'.' );
+						if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+						{
+							$this->SetError( 'Download exceeded redirect limit of '.$this->m_RedirectLimit .' (cURL).' );
+						}
+						else
+						{
+							$redirect_url = false;
+							if( preg_match('/^location:(.*)$/im', $Headers, $matches) )
+								$redirect_url = trim($matches[1]);
+							
+							if( $redirect_url )
+								return $this->DownloadCurl($redirect_url, $RedirectCount +1);
+							else
+								$this->SetError( sprintf(__('Unable to obtain HTTP %d redirect URL.'), $HttpCode) );
+						}
 					}; break;
 					default: {
 						$this->SetError( curl_error($curl) );
@@ -280,8 +334,15 @@
 				curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'GET'); // HTTP request 
 				curl_setopt($curl, CURLOPT_NOBODY, false );
 				if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+				{
 					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-				curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
+					curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
+				}
+				else
+				{
+					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+					curl_setopt($curl, CURLOPT_MAXREDIRS, 0 );
+				}
 				curl_setopt($curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
 				curl_setopt($curl, CURLOPT_HTTPHEADER,array('Range: bytes=0-'.($this->m_DownloadBytesLimit - 1) ));
 				//curl_setopt($curl, CURLINFO_HEADER_OUT, true); // For debugging
@@ -350,7 +411,7 @@
 			if( $FileInfo )
 			{
 				// Remove extra data that is not necessary for us to return...
-				unset($FileInfo['mpeg']);
+				//unset($FileInfo['mpeg']);
 				unset($FileInfo['audio']);
 				if( isset($FileInfo['id3v2']) )
 					unset($FileInfo['id3v2']);
@@ -358,6 +419,23 @@
 					unset($FileInfo['id3v1']);
 					
 				$FileInfo['playtime_seconds'] = round($FileInfo['playtime_seconds']);
+				
+				if( isset($FileInfo['mpeg']['audio']) && $FileInfo['mpeg']['audio'] )
+				{
+					$Audio = $FileInfo['mpeg']['audio'];
+					if( $Audio['sample_rate'] != 22050 && $Audio['sample_rate'] != 44100 )
+					{
+						// Add warning here
+						$this->AddWarning( sprintf(__('Sample Rate %dKhz may cause playback issues, we recommend 22Khz or 44Khz for maximum player compatibility.'), $Audio['sample_rate']/1000  ) );
+					}
+					
+					if( stristr($Audio['channelmode'], 'stereo' ) === false )
+					{
+						// Add warning here
+						$this->AddWarning( sprintf(__('Channel Mode \'%s\' may cause playback issues, we recommend \'joint stereo\' for maximum player compatibility.'), trim($Audio['channelmode']) ) );
+					}
+				}
+				
 				return $FileInfo;
 			}
 			
