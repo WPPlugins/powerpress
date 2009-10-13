@@ -1,26 +1,27 @@
 <?php
 /*
 Plugin Name: Blubrry PowerPress
-Plugin URI: http://create.blubrry.com/resources/powerpress/
-Description: <a href="https://create.blubrry.com/resources/powerpress/" target="_blank">Blubrry PowerPress</a> is the No. 1 Podcasting plugin for WordPress. Developed by podcasters for podcasters; features include Simple and Advanced modes, multiple audio/video player options, subscribe to podcast tools, podcast SEO features, and more! Fully supports Apple Podcasts (previously iTunes), Google Podcasts, Spotify, Stitcher, and Blubrry Podcasting directories, as well as all podcast applications and clients.
-Version: 11.0.11
+Plugin URI: http://www.blubrry.com/powerpress/
+Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
+Version: 1.0.2
 Author: Blubrry
-Author URI: https://blubrry.com/
-Requires at least: 3.6
-Tested up to: 6.3
-Text Domain: powerpress
+Author URI: http://www.blubrry.com/
 Change Log:
 	Please see readme.txt for detailed change log.
 
 Contributors:
-	Angelo Mandato, CIO Blubrry - Plugin founder, architect and lead developer
-	See readme.txt for full list of contributors.
-
+	Angelo Mandato, CIO RawVoice - Plugin founder, architect and lead developer
+	Pat McSweeny, Developer for RawVoice - Developed initial version (v0.1.0) of plugin
+	Jerry Stephens, Way of the Geek (http://wayofthegeek.org/) - Contributed initial code fix for excerpt bug resolved in v0.6.1
+	
 Credits:
 	getID3(), License: GPL 2.0+ by James Heinrich <info [at] getid3.org> http://www.getid3.org
 		Note: getid3.php analyze() function modified to prevent redundant filesize() function call.
-
-Copyright 2008-2019 Blubrry (https://blubrry.com)
+	FlowPlayer, License: GPL 3.0+ http://flowplayer.org/; source: http://flowplayer.org/download.html
+	flashembed(), License: MIT by Tero Piirainen (tipiirai [at] gmail.com)
+		Note: code found at bottom of player.js
+	
+Copyright 2008-2009 RawVoice Inc. (http://www.rawvoice.com)
 
 License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 
@@ -28,20 +29,11 @@ License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 */
 
 
-if( !function_exists('add_action') ) {
-	header( 'Status: 403 Forbidden' );
-	header( 'HTTP/1.1 403 Forbidden' );
-	exit();
-}
-
+if( !function_exists('add_action') )
+	die("access denied.");
+	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '11.0.11' );
-
-// Translation support:
-if ( !defined('POWERPRESS_ABSPATH') )
-	define('POWERPRESS_ABSPATH', dirname(__FILE__) );
-
-
+define('POWERPRESS_VERSION', '1.0.2' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -49,123 +41,70 @@ if ( !defined('POWERPRESS_ABSPATH') )
 // you upgrade the plugin.
 /////////////////////////////////////////////////////
 
+// Set specific play and download labels for your installation of PowerPress
+if( !defined('POWERPRESS_LINKS_TEXT') )
+	define('POWERPRESS_LINKS_TEXT', __('Podcast') );
+if( !defined('POWERPRESS_DURATION_TEXT') )
+	define('POWERPRESS_DURATION_TEXT', __('Duration') );
+if( !defined('POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT') )
+	define('POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT', __('Play in new window') );	
+if( !defined('POWERPRESS_DOWNLOAD_TEXT') )
+	define('POWERPRESS_DOWNLOAD_TEXT', __('Download') );	
+if( !defined('POWERPRESS_PLAY_TEXT') )
+	define('POWERPRESS_PLAY_TEXT', __('Play') );	
+
 if( !defined('POWERPRESS_BLUBRRY_API_URL') )
 	define('POWERPRESS_BLUBRRY_API_URL', 'http://api.blubrry.com/');
-
-// Replace validator service with one that is more reliable here:
-define('POWERPRESS_FEEDVALIDATOR_URL', 'https://castfeedvalidator.com/?url=');
-
+	
 // Display custom play image for quicktime media. Applies to on page player only.
 //define('POWERPRESS_PLAY_IMAGE', 'http://www.blubrry.com/themes/blubrry/images/player/PlayerBadge150x50NoBorder.jpg');
 
 if( !defined('POWERPRESS_CONTENT_ACTION_PRIORITY') )
 	define('POWERPRESS_CONTENT_ACTION_PRIORITY', 10 );
 
-// Added so administrators can customize what capability is needed for PowerPress
-if( !defined('POWERPRESS_CAPABILITY_MANAGE_OPTIONS') )
-	define('POWERPRESS_CAPABILITY_MANAGE_OPTIONS', 'manage_options');
-if( !defined('POWERPRESS_CAPABILITY_EDIT_PAGES') )
-	define('POWERPRESS_CAPABILITY_EDIT_PAGES', 'edit_pages');
+//define('POWERPRESS_ENABLE_HTTPS_MEDIA', true); // Add this define to your wp-config.php if you wnat to allow media URLs that begin with https://
 
 // Define variables, advanced users could define these in their own wp-config.php so lets not try to re-define
 if( !defined('POWERPRESS_LINK_SEPARATOR') )
 	define('POWERPRESS_LINK_SEPARATOR', '|');
-if( !defined('POWERPRESS_TEXT_SEPARATOR') )
-	define('POWERPRESS_TEXT_SEPARATOR', ':');
 if( !defined('POWERPRESS_PLAY_IMAGE') )
 	define('POWERPRESS_PLAY_IMAGE', 'play_video_default.jpg');
 if( !defined('PHP_EOL') )
 	define('PHP_EOL', "\n"); // We need this variable defined for new lines.
-if( defined('POWERPRESS_DEBUG') ) {
-	if( !defined('PHP_EOL_WEB') ) {
-		define('PHP_EOL_WEB', "\n"); // Helps with readability
-	}
-} else {
-	if( !defined('PHP_EOL_WEB') ) {
-		define('PHP_EOL_WEB', ''); // We don't necessarily need new lines for web output
-	}
-}
-
-if( !defined('POWERPRESS_SUBSCRIBE') )
-	define('POWERPRESS_SUBSCRIBE', true);
-if(!defined('POWERPRESS_NEW_APPLE_CATEGORIES')) {
-    define('POWERPRESS_NEW_APPLE_CATEGORIES', true);
-}
-// Set regular expression values for determining mobile devices
-if( !defined('POWERPRESS_MOBILE_REGEX') )
-	define('POWERPRESS_MOBILE_REGEX', 'iphone|ipod|ipad|aspen|android|blackberry|opera mini|webos|incognito|webmate|silk');
-
+	
 $powerpress_feed = NULL; // DO NOT CHANGE
 
 function powerpress_content($content)
 {
 	global $post, $g_powerpress_excerpt_post_id;
-
+	
 	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
 		return $content;
-
-	if( empty($post->ID) || !is_object($post) )
-		return $content;
-
+		
 	if( defined('POWERPRESS_DO_ENCLOSE_FIX') )
 		$content = preg_replace('/\<!--.*added by PowerPress.*-->/im', '', $content );
-
+	
 	if( is_feed() )
 		return $content; // We don't want to do anything to the feed
-
+		
 	if( function_exists('post_password_required') )
 	{
 		if( post_password_required($post) )
 			return $content;
 	}
-
+	
 	// PowerPress settings:
-	$GeneralSettings = get_option('powerpress_general', array());
-
-	// No player or links to add to content...
-	if( !empty($GeneralSettings['disable_appearance']) )
-		return $content;
-
-	// check for themes/plugins where we know we need to do this...
-	if( empty($GeneralSettings['player_aggressive']) )
+	$GeneralSettings = get_option('powerpress_general');
+	
+	if( @$GeneralSettings['player_aggressive'] )
 	{
-		if( !empty($GLOBALS['fb_ver']) && version_compare($GLOBALS['fb_ver'], '1.0',  '<=')	) {
-			$GeneralSettings['player_aggressive'] = 1;
-		}
-		if( defined('JETPACK__VERSION') && version_compare(JETPACK__VERSION, '2.0',  '>=')	) {
-			$GeneralSettings['player_aggressive'] = 1; // Jet pack still doesn't behave with PowerPress the_content
-		}
-		if( defined('WPSEO_VERSION') ) {
-			$GeneralSettings['player_aggressive'] = 4;
-		}
+		if( strstr($content, '<!--powerpress_player-->') !== false )
+			return $content; // The players were already added to the content
+		
+		if( $g_powerpress_excerpt_post_id > 0 )
+			$g_powerpress_excerpt_post_id = 0; // Hack, set this to zero so it always goes past...
 	}
-
-	if( !empty($GeneralSettings['player_aggressive']) )
-	{
-		if( $GeneralSettings['player_aggressive'] == 4 )
-		{
-			$in_http_head = powerpress_in_wp_head();
-			if( $in_http_head === true )
-				return $content;
-		}
-		else if( $GeneralSettings['player_aggressive'] == 2 ) // If we do not have theme issues then lets keep this logic clean. and only display playes after the wp_head only
-		{
-			if( empty($GLOBALS['powerpress_wp_head_completed']) )
-				return $content;
-		}
-		else // method 1 or 3...
-		{
-			if( strstr($content, '<!--powerpress_player-->') !== false )
-				return $content; // The players were already added to the content
-
-			if( $GeneralSettings['player_aggressive'] != 3 && $g_powerpress_excerpt_post_id > 0 )
-				$g_powerpress_excerpt_post_id = 0; // Hack, set this to zero so it always goes past...
-
-			if( $GeneralSettings['player_aggressive'] == 3 )
-				$GeneralSettings['player_aggressive'] = 1; // remainder of the system will function as normal
-		}
-	}
-
+	
 	// Problem: If the_excerpt is used instead of the_content, both the_exerpt and the_content will be called here.
 	// Important to note, get_the_excerpt will be called before the_content is called, so we add a simple little hack
 	if( current_filter() == 'get_the_excerpt' )
@@ -177,876 +116,413 @@ function powerpress_content($content)
 	{
 		return $content; // We don't want to do anything to this excerpt content in this call either...
 	}
-	else if( class_exists('custom_post_widget') && powerpress_in_custom_post_widget() )
-	{
-		return $content; // Custom Post Widget compatibility
-	}
-
-
+	
+	
 	if( !isset($GeneralSettings['custom_feeds']) )
     $GeneralSettings['custom_feeds'] = array('podcast'=>'Default Podcast Feed');
-	if( empty($GeneralSettings['custom_feeds']['podcast']) )
-		$GeneralSettings['custom_feeds']['podcast'] = 'Default Podcast Feed';
-
+	
 	// Re-order so the default podcast episode is the top most...
 	$Temp = $GeneralSettings['custom_feeds'];
 	$GeneralSettings['custom_feeds'] = array();
 	$GeneralSettings['custom_feeds']['podcast'] = 'Default Podcast Feed';
-	foreach( $Temp as $feed_slug=> $feed_title )
+	while( list($feed_slug, $feed_title) = each($Temp) )
 	{
 		if( $feed_slug == 'podcast' )
 			continue;
 		$GeneralSettings['custom_feeds'][ $feed_slug ] = $feed_title;
 	}
-
-	// Handle post type feeds....
-	if( !empty($GeneralSettings['posttype_podcasting']) )
-	{
-		$post_type = get_query_var('post_type');
-		if ( is_array( $post_type ) ) {
-			$post_type = reset( $post_type ); // get first element in array
-		}
-
-		// Get the feed slugs and titles for this post type
-		$PostTypeSettingsArray = get_option('powerpress_posttype_'.$post_type, array());
-		// Loop through this array of post type settings...
-		if( !empty($PostTypeSettingsArray) )
-		{
-			switch($post_type)
-			{
-				case 'post':
-				case 'page': {
-					// Do nothing!, we want the default podcast to appear in these post types
-				}; break;
-				default: {
-					if( !empty($post_type) && empty($PostTypeSettingsArray['podcast']) )
-						unset($GeneralSettings['custom_feeds']['podcast']); // special case, we do not want an accidental podcast episode to appear in a custom post type if the feature is enabled
-				}; break;
-			}
-
-			if (is_array($PostTypeSettingsArray)) {
-                foreach ($PostTypeSettingsArray as $feed_slug => $postTypeSettings) {
-                    if (!empty($postTypeSettings['title']))
-                        $GeneralSettings['custom_feeds'][$feed_slug] = $postTypeSettings['title'];
-                    else
-                        $GeneralSettings['custom_feeds'][$feed_slug] = $feed_slug;
-                }
-            }
-		}
-	}
-
+	
 	if( !isset($GeneralSettings['display_player']) )
 			$GeneralSettings['display_player'] = 1;
 	if( !isset($GeneralSettings['player_function']) )
 		$GeneralSettings['player_function'] = 1;
 	if( !isset($GeneralSettings['podcast_link']) )
 		$GeneralSettings['podcast_link'] = 1;
-
+	
 	// The blog owner doesn't want anything displayed, so don't bother wasting anymore CPU cycles
 	if( $GeneralSettings['display_player'] == 0 )
 		return $content;
-
-	if( current_filter() == 'the_excerpt' && empty($GeneralSettings['display_player_excerpt']) )
+		
+	if( current_filter() == 'the_excerpt' && !$GeneralSettings['display_player_excerpt'] )
 		return $content; // We didn't want to modify this since the user didn't enable it for excerpts
-
-	if( !empty($GeneralSettings['hide_player_more']) && strstr($content, 'class="more-link"') )
-		return $content; // We do not want to add players and links if the read-more class found
-
+		
 	// Figure out which players are alerady in the body of the page...
 	$ExcludePlayers = array();
 	if( isset($GeneralSettings['disable_player']) )
 		$ExcludePlayers = $GeneralSettings['disable_player']; // automatically disable the players configured
-
-	if( !empty($GeneralSettings['process_podpress']) && strstr($content, '[display_podcast]') )
+		
+	if( @$GeneralSettings['process_podpress'] && strstr($content, '[display_podcast]') )
 		return $content;
-
+	
 	if( preg_match_all('/(.?)\[(powerpress)\b(.*?)(?:(\/))?\](?:(.+?)\[\/\2\])?(.?)/s', $content, $matches) )
 	{
-		if( isset($matches[3]) && is_array($matches[3]) )
+		if( isset($matches[3]) )
 		{
-		    foreach ($matches[3] as $key => $row) {
-                $attributes = shortcode_parse_atts($row);
-                if (isset($attributes['url'])) {
-                    // not a problem...
-                } else if (isset($attributes['feed'])) {
-                    // we want to exclude this feed from the links aera...
-                    $ExcludePlayers[$attributes['feed']] = true;
-                } else {
-                    // we don't want to include any players below...
-                    $ExcludePlayers = $GeneralSettings['custom_feeds'];
-                }
-            }
+			while( list($key,$row) = each($matches[3]) )
+			{
+				$attributes = shortcode_parse_atts($row);
+				if( isset($attributes['url']) )
+				{
+					// not a problem...
+				}
+				else if( isset($attributes['feed']) )
+				{
+					// we want to exclude this feed from the links aera...
+					$ExcludePlayers[ $attributes['feed'] ] = true;
+				}
+				else
+				{
+					// we don't want to include any players below...
+					$ExcludePlayers = $GeneralSettings['custom_feeds'];
+				}
+			}
 		}
 	}
-
+	
+	// LOOP HERE TO DISPLAY EACH MEDIA TYPE
 	$new_content = '';
-    if ( is_array($GeneralSettings['custom_feeds']) ) {
-        // LOOP HERE TO DISPLAY EACH MEDIA TYPE
-        foreach ($GeneralSettings['custom_feeds'] as $feed_slug => $feed_title) {
-            // Get the enclosure data
-            $EpisodeData = powerpress_get_enclosure_data($post->ID, $feed_slug);
-
-            if (!$EpisodeData && !empty($GeneralSettings['process_podpress']) && $feed_slug == 'podcast')
-                $EpisodeData = powerpress_get_enclosure_data_podpress($post->ID);
-
-            if (!$EpisodeData || !$EpisodeData['url'])
-                continue;
-
-            // Just in case, if there's no URL lets escape!
-            if (!$EpisodeData['url'])
-                continue;
-
-            // If the player is not already inserted in the body of the post using the shortcode...
-            //if( preg_match('/\[powerpress(.*)\]/is', $content) == 0 )
-            if (!isset($ExcludePlayers[$feed_slug])) // If the player is not in our exclude list because it's already in the post body somewhere...
-            {
-                if (isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed_slug)) {
-                    $new_content .= powerpress_premium_content_message($post->ID, $feed_slug, $EpisodeData);
-                } else {
-                    if ($GeneralSettings['player_function'] != 3 && $GeneralSettings['player_function'] != 0) // Play in new window only or disabled
-                    {
-                        do_action('wp_powerpress_player_scripts');
-                        $AddDefaultPlayer = empty($EpisodeData['no_player']);
-
-                        if ($EpisodeData && !empty($EpisodeData['embed'])) {
-                            $new_content .= trim($EpisodeData['embed']);
-                            if (!empty($GeneralSettings['embed_replace_player']))
-                                $AddDefaultPlayer = false;
-                        }
-
-                        if ($AddDefaultPlayer) {
-                            $image = '';
-                            if (isset($EpisodeData['image']) && $EpisodeData['image'] != '')
-                                $image = $EpisodeData['image'];
-
-                            $new_content .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData);
-                        }
-                    }
-
-                    if (!isset($EpisodeData['no_links'])) {
-                        do_action('wp_powerpress_player_scripts');
-                        $new_content .= apply_filters('powerpress_player_links', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData);
-                        $new_content .= apply_filters('powerpress_player_subscribe_links', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData);
-                    }
-                }
-            }
-        }
-    }
-
+	while( list($feed_slug,$feed_title) = each($GeneralSettings['custom_feeds']) )
+	{
+		// Get the enclosure data
+		$EpisodeData = powerpress_get_enclosure_data($post->ID, $feed_slug);
+		
+		if( !$EpisodeData && $GeneralSettings['process_podpress'] && $feed_slug == 'podcast' )
+			$EpisodeData = powerpress_get_enclosure_data_podpress($post->ID);
+		
+		if( !$EpisodeData || !$EpisodeData['url'] )
+			continue;
+	
+		// Just in case, if there's no URL lets escape!
+		if( !$EpisodeData['url'] )
+			continue;
+		
+		// If the player is not already inserted in the body of the post using the shortcode...
+		//if( preg_match('/\[powerpress(.*)\]/is', $content) == 0 )
+		if( !isset($ExcludePlayers[ $feed_slug ]) ) // If the player is not in our exclude list because it's already in the post body somewhere...
+		{
+			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed_slug) )
+			{
+				$new_content .=  powerpress_premium_content_message($post->ID, $feed_slug, $EpisodeData);
+			}
+			else
+			{
+				if( $GeneralSettings['player_function'] != 3 && $GeneralSettings['player_function'] != 0 ) // Play in new window only or disabled
+				{
+					if( $EpisodeData && isset($EpisodeData['embed']) )
+						$new_content .=  $EpisodeData['embed'];
+					if( !isset($EpisodeData['no_player']) )
+						$new_content .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'type'=>$EpisodeData['type']) );
+				}
+				
+				$new_content .= powerpress_get_player_links($post->ID, $feed_slug, $EpisodeData);
+			}
+		}
+	}
+	
 	if( $new_content == '' )
 		return $content;
-
+		
 	switch( $GeneralSettings['display_player'] )
 	{
 		case 1: { // Below posts
-			return $content.$new_content.( !empty($GeneralSettings['player_aggressive']) && $GeneralSettings['player_aggressive'] == 1 ?'<!--powerpress_player-->':'');
+			return $content.$new_content.(@$GeneralSettings['player_aggressive']?'<!--powerpress_player-->':'');
 		}; break;
 		case 2: { // Above posts
-			return ( !empty($GeneralSettings['player_aggressive']) && $GeneralSettings['player_aggressive'] == 1 ?'<!--powerpress_player-->':'').$new_content.$content;
+			return (@$GeneralSettings['player_aggressive']?'<!--powerpress_player-->':'').$new_content.$content;
 		}; break;
 	}
 	return $content;
 }//end function
 
-
 add_filter('get_the_excerpt', 'powerpress_content', (POWERPRESS_CONTENT_ACTION_PRIORITY - 1) );
 add_filter('the_content', 'powerpress_content', POWERPRESS_CONTENT_ACTION_PRIORITY);
-if( !defined('POWERPRESS_NO_THE_EXCERPT') )
-	add_filter('the_excerpt', 'powerpress_content', POWERPRESS_CONTENT_ACTION_PRIORITY);
-
-/* Specail case fix Yoast bug which messes up the HTML */
-function powerpress_yoast_gawp_fix($content)
-{
-	$content= preg_replace(
-		array('/return powerpress\_pinw\(\"/', '/return powerpress\_embed\_winplayer\(\"/', '/return powerpress\_show\_embed\(\"/', '/return powerpress\_embed\_html5v\(\"/', '/return powerpress\_embed\_html5a\(\"/',  ),
-		array('return powerpress_pinw(\'', 'return powerpress_embed_winplayer(\'', 'return powerpress_show_embed(\'', 'return powerpress_embed_html5v(\'', 'return powerpress_embed_html5a(\'' ),
-		$content);
-
-	return $content;
-}
+add_filter('the_excerpt', 'powerpress_content', POWERPRESS_CONTENT_ACTION_PRIORITY);
 
 function powerpress_header()
 {
 	// PowerPress settings:
-	$Powerpress = get_option('powerpress_general', array());
-	if( !isset($Powerpress['custom_feeds']) )
-    $Powerpress['custom_feeds'] = array('podcast'=>'Default Podcast Feed');
-
-	if( empty($Powerpress['disable_appearance']) || $Powerpress['disable_appearance'] == false )
+	$Powerpress = get_option('powerpress_general');
+	
+	if( !isset($Powerpress['player_function']) || $Powerpress['player_function'] > 0 ) // Don't include the player in the header if it is not needed...
 	{
-		if( !isset($Powerpress['player_function']) || $Powerpress['player_function'] > 0 ) // Don't include the player in the header if it is not needed...
-		{
-			$PowerpressPluginURL = powerpress_get_root_url();
+		$PowerpressPluginURL = powerpress_get_root_url();
 ?>
-<script type="text/javascript"><!--
+<script type="text/javascript" src="<?php echo powerpress_get_root_url(); ?>player.js"></script>
+<script type="text/javascript">
 <?php
-		$new_window_width = 420;
+		$new_window_width = 320;
 		$new_window_height = 240;
 
-		if( isset($Powerpress['new_window_width']) && $Powerpress['new_window_width'] > 0 )
+		if( isset($Powerpress['new_window_width']) && $Powerpress['new_window_width'] > 100 )
 			$new_window_width = $Powerpress['new_window_width'];
-		else if( isset($Powerpress['new_window_width']) )
-			$new_window_width = 420;
-
-		if( isset($Powerpress['new_window_height']) && $Powerpress['new_window_height'] > 0 )
+		if( isset($Powerpress['new_window_height']) && $Powerpress['new_window_height'] > 40 )
 			$new_window_height = $Powerpress['new_window_height'];
-		else if( isset($Powerpress['new_window_height']) )
-			$new_window_height = 240;
-
-		if( empty($Powerpress['new_window_nofactor']) )
-		{
-			$new_window_width  += 40;
-			$new_window_height += 80;
-		}
-
 ?>
-function powerpress_pinw(pinw_url){window.open(pinw_url, 'PowerPressPlayer','toolbar=0,status=0,resizable=1,width=<?php echo ($new_window_width); ?>,height=<?php echo ($new_window_height); ?>');	return false;}
-//-->
+function powerpress_pinw(pinw){window.open('<?php echo get_bloginfo('url'); ?>/?powerpress_pinw='+pinw, 'PowerPressPlayer','toolbar=0,status=0,resizable=1,width=<?php echo ($new_window_width + 40); ?>,height=<?php echo ($new_window_height + 80); ?>');	return false;}
 </script>
 <?php
-		}
-	}
-
-	if( !empty($Powerpress['feed_links']) )
-	{
-		if( is_home() ) {
-			$feed_slug = 'podcast';
-			$href = get_feed_link($feed_slug);
-			// Podcast default and channel feed settings
-			$Settings = get_option('powerpress_feed_'. $feed_slug, array());
-
-			if( empty($Settings) && $feed_slug == 'podcast' )
-				$Settings = get_option('powerpress_feed', array()); // Get the main feed settings
-
-			if( empty($Settings['title']) )
-				$Settings['title'] = get_bloginfo_rss('name'); // Get blog title
-
-			// Get the default podcast feed...
-			echo '<link rel="alternate" type="' . feed_content_type() . '" title="' . esc_attr( $Settings['title'] ) . '" href="' . esc_url( $href ) . '" />' . "\n";
-		} else if( is_category() ) {
-
-			$category_id = get_query_var('cat');
-			if( $category_id ) {
-				$Settings = get_option('powerpress_cat_feed_'.$category_id, array() );
-				if( empty($Settings['title']) ) {
-					$Settings['title'] = get_cat_name( $category_id ); // Get category title
-					$Settings['title'] .= ' '. apply_filters( 'document_title_separator', '-' ) .' ';
-					$Settings['title'] .= get_bloginfo_rss('name');
-				}
-				if( empty($Settings['title']) )	{
-					$Settings['title'] = get_bloginfo_rss('name'); // Get blog title, best we can do
-				}
-
-				if( !empty($Settings['feed_redirect_url']) )
-					$Settings['feed_url'] = $Settings['feed_redirect_url'];
-				else if( !empty($General['cat_casting_podcast_feeds']) )
-					$Settings['feed_url'] = get_category_feed_link($category_id, 'podcast');
-				else
-					$Settings['feed_url'] = get_category_feed_link( $category_id ); // Get category feed URL
-
-				// Get the category podcast feed...
-				echo '<link rel="alternate" type="' . feed_content_type() . '" title="' . esc_attr( $Settings['title'] ) . '" href="' . esc_url( $Settings['feed_url'] ) . '" />' . "\n";
-			}
-		}
 	}
 }
 
 add_action('wp_head', 'powerpress_header');
 
-function powerpress_wp_head_completed()
-{
-	$GLOBALS['powerpress_wp_head_completed'] = true;
-}
-
-add_action('wp_head', 'powerpress_wp_head_completed', 100000);
-
-function powerpress_exit_on_http_head($return)
-{
-	if( is_feed() )
-	{
-		// Set the content type for HTTP headers...
-		header('Content-Type: ' . feed_content_type('rss-http') . '; charset=' . get_option('blog_charset'), true);
-
-		// Needs authentication?
-		$GeneralSettings = get_option('powerpress_general', array());
-		if( !empty($GeneralSettings['premium_caps']) )
-		{
-		  $feed_slug = get_query_var('feed');
-		  $FeedSettings = get_option('powerpress_feed_'.$feed_slug, array());
-		  if( !empty($FeedSettings['premium']) )
-		  {
-			return false; // Let the logic further into PowerPress authenticate this HEAD request
-		  }
-		}
-	}
-	return $return;
-}
-
-add_filter('exit_on_http_head', 'powerpress_exit_on_http_head' );
-
 function powerpress_rss2_ns()
 {
 	if( !powerpress_is_podcast_feed() )
 		return;
-
+	
 	// Okay, lets add the namespace
 	echo 'xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"'.PHP_EOL;
-
-	// Add the Podcast Index namespace
-    echo 'xmlns:podcast="https://podcastindex.org/namespace/1.0"'.PHP_EOL;
-
-	if( !defined('POWERPRESS_RAWVOICE_RSS') || POWERPRESS_RAWVOICE_RSS != false )
-	{
-		echo 'xmlns:rawvoice="http://www.rawvoice.com/rawvoiceRssModule/"'.PHP_EOL;
-	}
-	if( !defined('POWERPRESS_GOOGLEPLAY_RSS') || POWERPRESS_GOOGLEPLAY_RSS != false )
-	{
-		echo 'xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0"'.PHP_EOL;
-		//echo 'xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0/play-podcasts.xsd"'.PHP_EOL;
-	}
 }
 
 add_action('rss2_ns', 'powerpress_rss2_ns');
-add_action('rss2_ns_powerpress', 'powerpress_rss2_ns');
 
 function powerpress_rss2_head()
 {
-    // disable php notices inside feeds
-    error_reporting(0);
 	global $powerpress_feed;
-
+	
 	if( !powerpress_is_podcast_feed() )
 		return; // Not a feed we manage
-
+	
 	$feed_slug = get_query_var( 'feed' );
 	$cat_ID = get_query_var('cat');
-
-	$Feed = get_option('powerpress_feed', array()); // Get the main feed settings
-    $General = get_option('powerpress_general', array());
-
-    $feed_url = "";
-    if( !empty($powerpress_feed['category']) )
+	
+	$Feed = get_option('powerpress_feed'); // Get the main feed settings
+	if( is_category() )
 	{
-		$CustomFeed = get_option('powerpress_cat_feed_'.$powerpress_feed['category'], array()); // Get the custom podcast feed settings saved in the database
-		if( !empty($CustomFeed) )
+		$CustomFeed = get_option('powerpress_cat_feed_'.$cat_ID); // Get the custom podcast feed settings saved in the database
+		if( $CustomFeed )
 			$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed);
-
-        if( !empty($General['cat_casting_podcast_feeds']) )
-            $feed_url = get_category_feed_link($powerpress_feed['category'], 'podcast');
-        else // Use the old link
-            $feed_url = get_category_feed_link($powerpress_feed['category']);
 	}
-	else if( !empty($powerpress_feed['term_taxonomy_id']) )
-	{
-		$CustomFeed = get_option('powerpress_taxonomy_'.$powerpress_feed['term_taxonomy_id'], array()); // Get the taxonomy podcast settings saved in the database
-		if( !empty($CustomFeed) )
-			$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed);
-
-        global $wpdb;
-        $term_info = $wpdb->get_results("SELECT term_id, taxonomy FROM $wpdb->term_taxonomy WHERE term_taxonomy_id = " . $powerpress_feed['term_taxonomy_id'],  ARRAY_A);
-        $taxonomy_type = $term_info[0]['taxonomy'];
-        $feed_url = get_term_feed_link($powerpress_feed['term_taxonomy_id'], $taxonomy_type, 'rss2');
-	}
-	else if( !empty($powerpress_feed['post_type']) )
-	{
-		$PostTypeSettingsArray = get_option('powerpress_posttype_'.$powerpress_feed['post_type'], array()); // Get the post type podcast feed settings saved in the database
-		if( !empty($PostTypeSettingsArray[ $feed_slug ]) )
-		{
-			$CustomFeed = $PostTypeSettingsArray[ $feed_slug ];
-			$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed, ($feed_slug == 'podcast') );
-		}
-
-        $feed_url = get_post_type_archive_feed_link($powerpress_feed['post_type'], $feed_slug);
-    }
 	else if( powerpress_is_custom_podcast_feed() ) // If we're handling a custom podcast feed...
 	{
-		$CustomFeed = get_option('powerpress_feed_'.$feed_slug, array()); // Get the custom podcast feed settings saved in the database
-		$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed, ($feed_slug == 'podcast') );
-        $feed_url = get_feed_link($feed_slug);
+		$CustomFeed = get_option('powerpress_feed_'.$feed_slug); // Get the custom podcast feed settings saved in the database
+		$Feed = powerpress_merge_empty_feed_settings($CustomFeed, $Feed);
 	}
-
+	
 	if( !isset($Feed['url']) || trim($Feed['url']) == '' )
 	{
 		if( is_category() )
 			$Feed['url'] = get_category_link($cat_ID);
-		else {
-
-			$blogHomepage = get_option('page_for_posts');
-			if( !empty($blogHomepage) ) {
-				$Feed['url'] = get_permalink( $blogHomepage );
-			}
-
-			if( empty($Feed['url']) )
-				$Feed['url'] = get_bloginfo('url');
-		}
+		else
+			$Feed['url'] = get_bloginfo('url');
 	}
-
-	$General = get_option('powerpress_general', array());
-
-	$feedComment = apply_filters('powerpress_feed_comment', '');
-	$feedComment = trim($feedComment);
-	if( !empty($feedComment) )
-		echo $feedComment.' ';
-
-
-	// Websub!
-	if(!(defined('POWERPRESS_DISABLE_WEBSUB') && POWERPRESS_DISABLE_WEBSUB )) {
-        echo "\t<atom:link rel=\"hub\" href=\"https://pubsubhubbub.appspot.com/\" />" . PHP_EOL;
-    }
-
-	// Podcast Index Locked Tag
-    if (!empty($Feed['pp_enable_feed_lock'])) {
-        echo "\t<podcast:locked>";
-        if (!empty($Feed['unlock_podcast'])) {
-            echo "no";
-        } else {
-            echo "yes";
-        }
-        echo "</podcast:locked>" . PHP_EOL;
-    }
-
+	
+	$General = get_option('powerpress_general');
+	
+	// We made it this far, lets write stuff to the feed!
+	echo '<!-- podcast_generator="Blubrry PowerPress/'. POWERPRESS_VERSION .'" ';
+	if( $General['advanced_mode'] == 0 )
+		echo 'mode="simple" ';
+	else
+		echo 'mode="advanced" ';
+	
+	if( $General['episode_box_mode'] == 0 )
+		echo 'entry="normal" ';
+	else if( $General['episode_box_mode'] == 1)
+		echo 'entry="simple" ';
+	else
+		echo 'entry="advanced" ';
+	
+	echo '-->'.PHP_EOL;
+		
 	// add the itunes:new-feed-url tag to feed
 	if( powerpress_is_custom_podcast_feed() )
 	{
-		if( !empty($Feed['itunes_new_feed_url']) )
-		{
-			$Feed['itunes_new_feed_url'] = str_replace('&amp;', '&', $Feed['itunes_new_feed_url']);
-			echo "\t<itunes:new-feed-url>". htmlspecialchars(trim($Feed['itunes_new_feed_url'])) .'</itunes:new-feed-url>'.PHP_EOL;
-		}
+		if( trim($Feed['itunes_new_feed_url']) )
+			echo "\t<itunes:new-feed-url>". trim($Feed['itunes_new_feed_url']) .'</itunes:new-feed-url>'.PHP_EOL;
 	}
-	else if( !empty($Feed['itunes_new_feed_url']) && ($feed_slug == 'feed' || $feed_slug == 'rss2') ) // If it is the default feed (We don't wnat to apply this to category or tag feeds
+	else if( trim($Feed['itunes_new_feed_url']) && ($feed_slug == 'feed' || $feed_slug == 'rss2') ) // If it is the default feed (We don't wnat to apply this to category or tag feeds
 	{
-		$Feed['itunes_new_feed_url'] = str_replace('&amp;', '&', $Feed['itunes_new_feed_url']);
-		echo "\t<itunes:new-feed-url>". htmlspecialchars(trim($Feed['itunes_new_feed_url'])) .'</itunes:new-feed-url>'.PHP_EOL;
+		echo "\t<itunes:new-feed-url>". $Feed['itunes_new_feed_url'] .'</itunes:new-feed-url>'.PHP_EOL;
 	}
-
-	if( !empty($General['itunes_cdata']) ) {
-		if( !empty($Feed['itunes_summary']) )
-			echo "\t".'<itunes:summary><![CDATA['. powerpress_format_itunes_value( $Feed['itunes_summary'], 'summary', true ) .']]></itunes:summary>'.PHP_EOL;
-		else
-			echo "\t".'<itunes:summary><![CDATA['. powerpress_format_itunes_value( get_bloginfo('description'), 'summary', true ) .']]></itunes:summary>'.PHP_EOL;
-	} else {
-		if( !empty($Feed['itunes_summary']) )
-			echo "\t".'<itunes:summary>'. powerpress_format_itunes_value( $Feed['itunes_summary'], 'summary' ) .'</itunes:summary>'.PHP_EOL;
-		else
-			echo "\t".'<itunes:summary>'.  powerpress_format_itunes_value( get_bloginfo('description'), 'summary' ) .'</itunes:summary>'.PHP_EOL;
-	}
-
-	if( !empty($powerpress_feed['itunes_talent_name']) )
-		echo "\t<itunes:author>" . esc_html($powerpress_feed['itunes_talent_name']) . '</itunes:author>'.PHP_EOL;
-
-	if( !empty($powerpress_feed['explicit']) && $powerpress_feed['explicit'] != 'no' )
+	
+	if( $Feed['itunes_summary'] )
+		echo "\t".'<itunes:summary>'. powerpress_format_itunes_value( $Feed['itunes_summary'], 'summary' ) .'</itunes:summary>'.PHP_EOL;
+	else
+		echo "\t".'<itunes:summary>'.  powerpress_format_itunes_value( get_bloginfo('description'), 'summary' ) .'</itunes:summary>'.PHP_EOL;
+	
+	if( $powerpress_feed['itunes_talent_name'] )
+		echo "\t<itunes:author>" . wp_specialchars($powerpress_feed['itunes_talent_name']) . '</itunes:author>'.PHP_EOL;
+	
+	if( $powerpress_feed['explicit'] )
 		echo "\t".'<itunes:explicit>' . $powerpress_feed['explicit'] . '</itunes:explicit>'.PHP_EOL;
-
-	if( !empty($Feed['itunes_block']) )
-		echo "\t<itunes:block>yes</itunes:block>".PHP_EOL;
-
-	if( !empty($Feed['itunes_complete']) )
-		echo "\t<itunes:complete>yes</itunes:complete>".PHP_EOL;
-
-	if( !empty($Feed['itunes_image']) )
+		
+	if( $powerpress_feed['block'] && $powerpress_feed['block'] == 'yes' )
+		echo "\t\t<itunes:block>yes</itunes:block>\n";
+		
+	if( $Feed['itunes_image'] )
 	{
-		echo "\t".'<itunes:image href="' . esc_html( powerpress_url_in_feed(str_replace(' ', '+', $Feed['itunes_image'])), 'double') . '" />'.PHP_EOL;
+		echo "\t".'<itunes:image href="' . wp_specialchars($Feed['itunes_image'], 'double') . '" />'.PHP_EOL;
 	}
 	else
 	{
-		echo "\t".'<itunes:image href="' . powerpress_url_in_feed(powerpress_get_root_url()) . 'itunes_default.jpg" />'.PHP_EOL;
+		echo "\t".'<itunes:image href="' . powerpress_get_root_url() . 'itunes_default.jpg" />'.PHP_EOL;
 	}
-
-	if( !empty($Feed['itunes_type']) ) {
-		echo "\t".'<itunes:type>'. esc_html($Feed['itunes_type']) .'</itunes:type>'.PHP_EOL;
-	}
-
-    echo "\t".'<itunes:owner>'.PHP_EOL;
-    echo "\t\t".'<itunes:name>' . esc_html($powerpress_feed['itunes_talent_name']) . '</itunes:name>'.PHP_EOL;
-	if( !empty($Feed['email']) && !empty($Feed['pp_enable_email']) && $Feed['pp_enable_email'] == 1)
+	
+	if( $Feed['email'] )
 	{
-		echo "\t\t".'<itunes:email>' . esc_html($Feed['email']) . '</itunes:email>'.PHP_EOL;
+		echo "\t".'<itunes:owner>'.PHP_EOL;
+		echo "\t\t".'<itunes:name>' . wp_specialchars($powerpress_feed['itunes_talent_name']) . '</itunes:name>'.PHP_EOL;
+		echo "\t\t".'<itunes:email>' . wp_specialchars($Feed['email']) . '</itunes:email>'.PHP_EOL;
+		echo "\t".'</itunes:owner>'.PHP_EOL;
+		echo "\t".'<managingEditor>'. wp_specialchars($Feed['email'] .' ('. $powerpress_feed['itunes_talent_name'] .')') .'</managingEditor>'.PHP_EOL;
 	}
-    echo "\t".'</itunes:owner>'.PHP_EOL;
-
-	if( !empty($Feed['copyright']) )
+	
+	if( $Feed['copyright'] )
 	{
 		// In case the user entered the copyright html version or the copyright UTF-8 or ASCII symbol or just (c)
 		$Feed['copyright'] = str_replace(array('&copy;', '(c)', '(C)', chr(194) . chr(169), chr(169) ), '&#xA9;', $Feed['copyright']);
-		echo "\t".'<copyright>'. esc_html($Feed['copyright']) . '</copyright>'.PHP_EOL;
-        echo "\t".'<podcast:license>'. esc_html($Feed['copyright']) . '</podcast:license>'.PHP_EOL;
+		echo "\t".'<copyright>'. wp_specialchars($Feed['copyright']) . '</copyright>'.PHP_EOL;
 	}
-
-    if ( !empty($Feed['txt_tag']) )
-    {
-        echo "\t".'<podcast:txt>'. esc_html($Feed['txt_tag']) . '</podcast:txt>'.PHP_EOL;
-    }
-
-    echo "\t".'<podcast:medium>'. esc_html($Feed['medium'] ?? 'podcast') . '</podcast:medium>'.PHP_EOL;
-
-    if( !empty($Feed['itunes_subtitle']) )
-		echo "\t".'<itunes:subtitle>' . powerpress_format_itunes_value($Feed['itunes_subtitle'], 'subtitle') . '</itunes:subtitle>'.PHP_EOL;
+	
+	if( trim($Feed['itunes_subtitle']) )
+		echo "\t".'<itunes:subtitle>' . powerpress_format_itunes_value($Feed['itunes_subtitle'], 'subtitle', true) . '</itunes:subtitle>'.PHP_EOL;
 	else
-		echo "\t".'<itunes:subtitle>'.  powerpress_format_itunes_value( get_bloginfo('description'), 'subtitle') .'</itunes:subtitle>'.PHP_EOL;
-	$podcast_title_safe = '';
-	if( version_compare($GLOBALS['wp_version'], 4.4, '<' ) ) {
-		$podcast_title_safe .= get_bloginfo_rss('name');
-	}
-	$podcast_title_safe .= get_wp_title_rss();
-	if( empty($General['disable_rss_image']) )
+		echo "\t".'<itunes:subtitle>'.  powerpress_format_itunes_value( get_bloginfo('description'), 'subtitle', true) .'</itunes:subtitle>'.PHP_EOL;
+	
+	if( trim($Feed['itunes_keywords']) )
+		echo "\t".'<itunes:keywords>' . powerpress_format_itunes_value($Feed['itunes_keywords'], 'keywords') . '</itunes:keywords>'.PHP_EOL;
+		
+	if( $Feed['rss2_image'] )
 	{
-		if(!empty($Feed['itunes_image']) )
-		{
-			$rss_image = $Feed['itunes_image'];
-
-			echo "\t". '<image>' .PHP_EOL;
-			echo "\t\t".'<title>' . $podcast_title_safe . '</title>'.PHP_EOL;
-			echo "\t\t".'<url>' . esc_html( str_replace(' ', '+', $rss_image)) . '</url>'.PHP_EOL;
-			echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
-			echo "\t".'</image>' . PHP_EOL;
-		}
-		else // Use the default image
-		{
-			echo "\t". '<image>' .PHP_EOL;
-			echo "\t\t".'<title>' . $podcast_title_safe . '</title>'.PHP_EOL;
-			echo "\t\t".'<url>' . powerpress_get_root_url() . 'rss_default.jpg</url>'.PHP_EOL;
-			echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
-			echo "\t".'</image>' . PHP_EOL;
-		}
+		echo"\t". '<image>' .PHP_EOL;
+		if( is_category() )
+			echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') ) . '</title>'.PHP_EOL;
+		else
+			echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') . get_wp_title_rss() ) . '</title>'.PHP_EOL;
+		echo "\t\t".'<url>' . wp_specialchars($Feed['rss2_image']) . '</url>'.PHP_EOL;
+		echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
+		echo "\t".'</image>' . PHP_EOL;
 	}
-
+	else // Use the default image
+	{
+		echo"\t". '<image>' .PHP_EOL;
+		if( is_category() )
+			echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') ) . '</title>'.PHP_EOL;
+		else
+			echo "\t\t".'<title>' . wp_specialchars( get_bloginfo_rss('name') . get_wp_title_rss() ) . '</title>'.PHP_EOL;
+		echo "\t\t".'<url>' . powerpress_get_root_url() . 'rss_default.jpg</url>'.PHP_EOL;
+		echo "\t\t".'<link>'. $Feed['url'] . '</link>' . PHP_EOL;
+		echo "\t".'</image>' . PHP_EOL;
+	}
+	
 	// Handle iTunes categories
-	$Cat1 = false; $Cat2 = false; $Cat3 = false; $SubCat1 = false; $SubCat2 = false; $SubCat3 = false;
-	if(defined('POWERPRESS_NEW_APPLE_CATEGORIES') && POWERPRESS_NEW_APPLE_CATEGORIES == true) {
-	    $Categories = powerpress_apple_categories();
-        for ($i = 1; $i <= 3; $i++) {
-            if(!empty($Feed['itunes_cat_'.$i]) && empty($Feed['apple_cat_'.$i])) {
-                $mappings = array('01-00' => '01-00', '01-01' => '01-02', '01-02' => '01-03', '01-03' => '01-04', '01-04' => '01-01',
-                    '01-05' => '01-05', '01-06' => '01-06', '02-00' => '02-00', '02-01' => '12-01', '02-02' => '02-01', '02-03' => '02-03',
-                    '02-04' => '02-00', '02-05' => '02-00', '03-00' => '03-00', '04-00' => '04-00', '04-01' => '04-00', '04-02' => '04-00',
-                    '04-03' => '09-01', '04-04' => '04-03', '04-05' => '04-00', '05-00' => '10-00', '05-01' => '10-02', '05-02' => '10-03',
-                    '05-03' => '10-06', '05-04' => '10-05', '05-05' => '10-05', '06-00' => '06-00', '06-01' => '06-00', '06-02' => '06-00',
-                    '06-03' => '06-00', '06-04' => '06-00', '07-00' => '07-00', '07-01' => '07-01', '07-02' => '07-00', '07-03' => '04-04',
-                    '07-04' => '07-06', '08-00' => '09-00', '09-00' => '11-00', '11-00' => '13-00', '11-01' => '13-01', '11-02' => '13-02',
-                    '11-03' => '13-03', '11-04' => '13-04', '11-05' => '13-05', '11-06' => '13-06', '11-07' => '13-07', '12-00' => '14-00',
-                    '12-01' => '07-03', '12-02' => '14-06', '12-03' => '14-09', '13-00' => '15-00', '13-01' => '08-00', '13-02' => '15-02',
-                    '13-03' => '15-03', '13-04' => '15-04', '14-00' => '16-00', '14-01' => '16-00', '14-02' => '16-00', '14-03' => '16-15',
-                    '14-04' => '16-00', '15-00' => '17-00', '15-01' => '17-00', '15-02' => '12-07', '15-03' => '17-00', '15-04' => '17-00', '16-00' => '19-00');
-                $Feed['apple_cat_'. $i] = $mappings[$Feed['itunes_cat_'.$i]];
-
-            }
-        }
-        if (!empty($Feed['apple_cat_1']))
-            list($Cat1, $SubCat1) = explode('-', $Feed['apple_cat_1']);
-        if (!empty($Feed['apple_cat_2']))
-            list($Cat2, $SubCat2) = explode('-', $Feed['apple_cat_2']);
-        if (!empty($Feed['apple_cat_3']))
-            list($Cat3, $SubCat3) = explode('-', $Feed['apple_cat_3']);
-        $googleplay_category_mapping = array(
-            '01-00'   => '01-00',
-            '02-00'   => '02-00',
-            '03-00'   => '03-00',
-            '04-00'   => '04-00',
-            '05-00'   => '13-00',
-            '06-00'   => '06-00',
-            '07-00'   => '07-00',
-            '08-00'   => '13-00',
-            '09-00'   => '08-00',
-            '10-00'   => '05-00',
-            '11-00'   => '09-00',
-            '12-00'   => '10-00',
-            '13-00'   => '11-00',
-            '14-00'   => '12-00',
-            '15-00'   => '13-00',
-            '16-00'   => '14-00',
-            '17-00'   => '15-00',
-            '18-00'   => '13-00',
-            '19-00'   => '16-00',
-        );
-    }
-	else {
-        $Categories = powerpress_itunes_categories();
-        if (!empty($Feed['itunes_cat_1']))
-            list($Cat1, $SubCat1) = explode('-', $Feed['itunes_cat_1']);
-        if (!empty($Feed['itunes_cat_2']))
-            list($Cat2, $SubCat2) = explode('-', $Feed['itunes_cat_2']);
-        if (!empty($Feed['itunes_cat_3']))
-            list($Cat3, $SubCat3) = explode('-', $Feed['itunes_cat_3']);
-        $googleplay_category_mapping = array(
-            '01-00'   => '01-00',
-            '02-00'   => '02-00',
-            '03-00'   => '03-00',
-            '04-00'   => '04-00',
-            '05-00'   => '05-00',
-            '06-00'   => '06-00',
-            '07-00'   => '07-00',
-            '08-00'   => '08-00',
-            '09-00'   => '09-00',
-            '10-00'   => '10-00',
-            '11-00'   => '11-00',
-            '12-00'   => '12-00',
-            '13-00'   => '13-00',
-            '14-00'   => '14-00',
-            '15-00'   => '15-00',
-            '16-00'   => '16-00',
-        );
-    }
-
-    $googleplay_categories = powerpress_googleplay_categories();
-
+	$Categories = powerpress_itunes_categories();
+	$Cat1 = false; $Cat2 = false; $Cat3 = false;
+	if( $Feed['itunes_cat_1'] != '' )
+			list($Cat1, $SubCat1) = split('-', $Feed['itunes_cat_1']);
+	if( $Feed['itunes_cat_2'] != '' )
+			list($Cat2, $SubCat2) = split('-', $Feed['itunes_cat_2']);
+	if( $Feed['itunes_cat_3'] != '' )
+			list($Cat3, $SubCat3) = split('-', $Feed['itunes_cat_3']);
+ 
 	if( $Cat1 )
 	{
 		$CatDesc = $Categories[$Cat1.'-00'];
 		$SubCatDesc = $Categories[$Cat1.'-'.$SubCat1];
-		echo "\t".'<itunes:category text="'. esc_attr($CatDesc);
-		if( $SubCat1 != '00' ) {
-            echo '">' . PHP_EOL . "\t\t" . '<itunes:category text="' . esc_attr($SubCatDesc) . '" />' . PHP_EOL;
-            // End this category set
-            echo "\t".'</itunes:category>'.PHP_EOL;
-        } else {
-            echo '" />'.PHP_EOL;
-        }
-
-
-        //Get the googleplay category and put it in the feed
-        $gplay_category = $googleplay_categories[$googleplay_category_mapping[$Cat1.'-00']];
-        echo "\t",'<googleplay:category text="'. esc_attr($gplay_category). '"/>'.PHP_EOL;
+		if( $Cat1 != $Cat2 && $SubCat1 == '00' )
+		{
+			echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'" />'.PHP_EOL;
+		}
+		else
+		{
+			echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'">'.PHP_EOL;
+			if( $SubCat1 != '00' )
+				echo "\t\t".'<itunes:category text="'. wp_specialchars($SubCatDesc) .'" />'.PHP_EOL;
+			
+			// End this category set
+			if( $Cat1 != $Cat2 )
+				echo "\t".'</itunes:category>'.PHP_EOL;
+		}
 	}
-
+ 
 	if( $Cat2 )
 	{
 		$CatDesc = $Categories[$Cat2.'-00'];
 		$SubCatDesc = $Categories[$Cat2.'-'.$SubCat2];
-
-        echo "\t".'<itunes:category text="'. esc_attr($CatDesc);
-        if( $SubCat2 != '00' ) {
-            echo '">' . PHP_EOL . "\t\t" . '<itunes:category text="' . esc_attr($SubCatDesc) . '" />' . PHP_EOL;
-            // End this category set
-            echo "\t".'</itunes:category>'.PHP_EOL;
-        } else {
-            echo '" />'.PHP_EOL;
-        }
-    }
-
+	 
+		// It's a continuation of the last category...
+		if( $Cat1 == $Cat2 )
+		{
+			if( $SubCat2 != '00' )
+				echo "\t\t".'<itunes:category text="'. wp_specialchars($SubCatDesc) .'" />'.PHP_EOL;
+			
+			// End this category set
+			if( $Cat2 != $Cat3 )
+				echo "\t".'</itunes:category>'.PHP_EOL;
+		}
+		else // This is not a continuation, lets start a new category set
+		{
+			if( $Cat2 != $Cat3 && $SubCat2 == '00' )
+			{
+				echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'" />'.PHP_EOL;
+			}
+			else // We have nested values
+			{
+				if( $Cat1 != $Cat2 ) // Start a new category set
+					echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'">'.PHP_EOL;
+				if( $SubCat2 != '00' )
+				echo "\t\t".'<itunes:category text="'. wp_specialchars($SubCatDesc) .'" />'.PHP_EOL;
+				if( $Cat2 != $Cat3 ) // End this category set
+					echo "\t".'</itunes:category>'.PHP_EOL;
+			}
+		}
+	}
+ 
 	if( $Cat3 )
 	{
 		$CatDesc = $Categories[$Cat3.'-00'];
 		$SubCatDesc = $Categories[$Cat3.'-'.$SubCat3];
-
-        echo "\t".'<itunes:category text="'. esc_attr($CatDesc);
-        if( $SubCat3 != '00' ) {
-            echo '">' . PHP_EOL . "\t\t" . '<itunes:category text="' . esc_attr($SubCatDesc) . '" />' . PHP_EOL;
-            // End this category set
-            echo "\t".'</itunes:category>'.PHP_EOL;
-        } else {
-            echo '" />'.PHP_EOL;
-        }
-	}
-	// End Handle iTunes categories
-
-	// RawVoice RSS Tags
-	if( !defined('POWERPRESS_RAWVOICE_RSS') || POWERPRESS_RAWVOICE_RSS != false )
-	{
-		if( !empty($Feed['parental_rating']) )
-			echo "\t<rawvoice:rating>". $Feed['parental_rating'] ."</rawvoice:rating>".PHP_EOL;
-		if( !empty($Feed['location']) ) {
-            echo "\t<rawvoice:location>" . htmlspecialchars($Feed['location']) . "</rawvoice:location>" . PHP_EOL;
-            echo "\t<podcast:location";
-            if( !empty($Feed['pci_geo']) ) {
-                echo " geo=\"" . htmlspecialchars($Feed['pci_geo']) . "\"";
-            }
-            if( !empty($Feed['pci_osm']) ) {
-                echo " osm=\"" . htmlspecialchars($Feed['pci_osm']) . "\"";
-            }
-            echo ">" . htmlspecialchars($Feed['location']) . "</podcast:location>" . PHP_EOL;
-        }
-        if (!empty($Feed['value_pubkey']) && !empty($Feed['value_split'])) {
-            echo "\t".'<podcast:value type="lightning" method="keysend" suggested="0.00000005000">'."\n";
-            for ($i=0; $i < count($Feed['value_pubkey']); $i++) {
-                if ($Feed['value_pubkey'][$i] == "")
-                    continue;
-
-                $attrStr = 'type="node" split="'.$Feed['value_split'][$i].'" address="'.$Feed['value_pubkey'][$i].'"';
-
-                if ($Feed['value_lightning'][$i] != "")
-                    $attrStr .= ' name="'.$Feed['value_lightning'][$i].'"';
-
-                if ($Feed['value_custom_key'][$i] != "")
-                    $attrStr .= ' customKey="'.$Feed['value_custom_key'][$i].'"';
-
-                if ($Feed['value_custom_value'][$i] != "")
-                    $attrStr .= ' customValue="'.$Feed['value_custom_value'][$i].'"';
-
-                echo "\t\t"."<podcast:valueRecipient $attrStr/>\n";
-            }
-
-            $blubrryAttrs = array(
-                "name" =>  "blubrry@getalby.com",
-                "type" => "node",
-                "split" => 3,
-                "address" => "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3",
-                "customKey" => "696969",
-                "customValue" => "qAHJuqKLmMhTNFualcIj",
-                "fee" => "true"
-            );
-
-            $blubrryAttrStr = "";
-            foreach ($blubrryAttrs as $key => $value) {
-                $blubrryAttrStr .= ' '.$key.'="'.$value.'"';
-            }
-            echo "\t\t"."<podcast:valueRecipient $blubrryAttrStr/>\n";
-
-            echo "\t".'</podcast:value>'."\n";
-        }
-		if( !empty($Feed['frequency']) )
-			echo "\t<rawvoice:frequency>". htmlspecialchars($Feed['frequency']) ."</rawvoice:frequency>".PHP_EOL;
-		if( !empty($Feed['donate_link']) && !empty($Feed['donate_url']) ) {
-            echo "\t<rawvoice:donate href=\"" . htmlspecialchars($Feed['donate_url']) . "\">" . htmlspecialchars((empty($Feed['donate_label']) ? '' : $Feed['donate_label'])) . "</rawvoice:donate>" . PHP_EOL;
-            echo "\t<podcast:funding url=\"" . htmlspecialchars($Feed['donate_url']) . "\">" . htmlspecialchars((empty($Feed['donate_label']) ? '' : $Feed['donate_label'])) . "</podcast:funding>" . PHP_EOL;
-        }
-        if ( !empty($Feed['person_names']) ) {
-            $personNames = $Feed['person_names'];
-            $personRoles = $Feed['person_roles'];
-            $personURLs = $Feed['person_urls'];
-            $linkURLs = $Feed['link_urls'];
-
-            for ($i=0; $i < count($personNames); $i++) {
-                $name = $personNames[$i];
-                if ($name == "")
-                    continue;
-
-                $attrStr = '';
-                if ($personRoles[$i] != "")
-                    $attrStr = ' role="' . $personRoles[$i] . '"';
-
-                if ($personURLs[$i] != "")
-                    $attrStr .= ' img="' . htmlspecialchars($personURLs[$i]) . '"';
-
-                if ($linkURLs[$i] != "")
-                    $attrStr .= ' href="' . htmlspecialchars($linkURLs[$i]) . '"';
-
-                echo "\t<podcast:person$attrStr>$name</podcast:person>" . PHP_EOL;
-            }
-        }
-
-        echo "\t<podcast:podping usesPodping=\"true\" />" . PHP_EOL;
-
-        require_once('uuid5.class.php');
-        // This will be the same every time, but moved this logic into here to expedite removal of duplicate GUIDs
-        $guidFeedURL = str_replace("http://", "", str_replace("https://", "", $feed_url));
-        $guidFeedURL = rtrim($guidFeedURL,"/");
-        $guid = UUID::v5('ead4c236-bf58-58c6-a2c6-a6b28d128cb6', $guidFeedURL);
-        if (UUID::is_valid($guid)) {
-            $Feed['podcast_guid'] = $guid;
-        }
-        if (!empty($Feed['guid_override_check']) && !empty($Feed['guid_override']))
-            echo "\t<podcast:guid>".$Feed['guid_override']."</podcast:guid>" . PHP_EOL;
-        elseif (isset($Feed['podcast_guid']) && UUID::is_valid($Feed['podcast_guid']))
-            echo "\t<podcast:guid>".$Feed['podcast_guid']."</podcast:guid>" . PHP_EOL;
-
-        if (isset($Feed['live_item']) && $Feed['live_item']['enabled'] == '1' && UUID::is_valid($Feed['live_item']['guid'])) {
-            $liveItem = $Feed['live_item'];
-            $status = strtolower($liveItem['status']);
-            $startArr = explode('T', $liveItem['start_date_time']);
-            $startDate = new DateTime($startArr[0] . ' ' . $startArr[1], new DateTimeZone($liveItem['timezone']));
-            $start = $startDate->format('c');
-
-            $endArr = explode('T', $liveItem['end_date_time']);
-            $endDate = new DateTime($endArr[0] . ' ' . $endArr[1], new DateTimeZone($liveItem['timezone']));
-            $end = $endDate->format('c');
-            echo "\t<podcast:liveItem status=\"$status\" start=\"$start\" end=\"$end\">" . PHP_EOL;
-            echo "\t\t<title>".$liveItem['title']."</title>" . PHP_EOL;
-            echo "\t\t<guid>".$liveItem['guid']."</guid>" . PHP_EOL;
-
-            if ($liveItem['description'] != "")
-                echo "\t\t<description>".$liveItem['description']."</description>" . PHP_EOL;
-
-            if ($liveItem['coverart_link'] != "")
-                echo "\t\t<podcast:images srcset=\"".$liveItem['cover_art']." 1400w\" />" . PHP_EOL;
-
-
-            $EnclosureAttr = 'url="'.$liveItem['stream_link'].'" ';
-            $EnclosureAttr .= 'length="5242880" ';
-            $EnclosureAttr .= 'type="'.$liveItem['stream_type'].'"';
-
-            echo "\t\t<enclosure $EnclosureAttr />" . PHP_EOL;
-            echo "\t\t<podcast:alternateEnclosure type=\"".$liveItem['stream_type']."\" length=\"5242880\">" . PHP_EOL;
-            echo "\t\t\t<podcast:source uri=\"".$liveItem['stream_link']."\" />" . PHP_EOL;
-            echo "\t\t</podcast:alternateEnclosure>" . PHP_EOL;
-
-
-            if ($liveItem['episode_link'] != "")
-                echo "\t\t<link>".$liveItem['episode_link']."</link>" . PHP_EOL;
-
-            echo "\t\t<podcast:contentLink href=\"".$liveItem['fallback_link']."\">Listen Live!</podcast:contentLink>" . PHP_EOL;
-            echo "\t</podcast:liveItem>" . PHP_EOL;
-        }
-
-		if( !empty($Feed['itunes_url']) || !empty($Feed['blubrry_url']) || !empty($Feed['stitcher_url']) || !empty($Feed['tunein_url']) || !empty($Feed['spotify_url']) ) {
-			echo "\t<rawvoice:subscribe feed=\"";
-			self_link();
-			echo '"';
-
-			// Subscribe page // empty($FeedSettings['subscribe_page_link_href']) && empty($FeedSettings['subscribe_page_link_id'])
-			if( !empty($Feed['subscribe_page_link_id']) ) {
-				$link = get_page_link($Feed['subscribe_page_link_id']);
-				if( !empty($link) ) {
-					echo " html=\"". htmlspecialchars( $link ) .'"';
-				}
-			} else if( !empty($Feed['subscribe_page_link_href']) ) {
-				echo " html=\"". htmlspecialchars( $Feed['subscribe_page_link_href'] ) .'"';
+	 
+		// It's a continuation of the last category...
+		if( $Cat2 == $Cat3 )
+		{
+			if( $SubCat3 != '00' )
+				echo "\t\t".'<itunes:category text="'. wp_specialchars($SubCatDesc) .'" />'.PHP_EOL;
+			
+			// End this category set
+			echo "\t".'</itunes:category>'.PHP_EOL;
+		}
+		else // This is not a continuation, lets start a new category set
+		{
+			if( $Cat2 != $Cat3 && $SubCat3 == '00' )
+			{
+				echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'" />'.PHP_EOL;
 			}
-
-			if( !empty($Feed['itunes_url']) )
-				echo " itunes=\"". htmlspecialchars( $Feed['itunes_url'] ) .'"';
-			if( !empty($Feed['blubrry_url']) )
-				echo " blubrry=\"". htmlspecialchars( $Feed['blubrry_url'] ) .'"';
-			if( !empty($Feed['stitcher_url']) )
-				echo " stitcher=\"". htmlspecialchars( $Feed['stitcher_url'] ) .'"';
-			if( !empty($Feed['tunein_url']) )
-				echo " tunein=\"". htmlspecialchars( $Feed['tunein_url'] ) .'"';
-			if( !empty($Feed['spotify_url']) )
-				echo " spotify=\"". htmlspecialchars( $Feed['spotify_url'] ) .'"';
-            if( !empty($Feed['amazon_url']) )
-                echo " amazon=\"". htmlspecialchars( $Feed['amazon_url'] ) .'"';
-            if( !empty($Feed['pcindex_url']) )
-                echo " pcindex=\"". htmlspecialchars( $Feed['pcindex_url'] ) .'"';
-            if( !empty($Feed['iheart_url']) )
-                echo " iheart=\"". htmlspecialchars( $Feed['iheart_url'] ) .'"';
-            if( !empty($Feed['pandora_url']) )
-                echo " pandora=\"". htmlspecialchars( $Feed['pandora_url'] ) .'"';
-            if( !empty($Feed['deezer_url']) )
-                echo " deezer=\"". htmlspecialchars( $Feed['deezer_url'] ) .'"';
-            if( !empty($Feed['jiosaavn_url']) )
-                echo " jiosaavn=\"". htmlspecialchars( $Feed['jiosaavn_url'] ) .'"';
-            if( !empty($Feed['podchaser_url']) )
-                echo " podchaser=\"". htmlspecialchars( $Feed['podchaser_url'] ) .'"';
-            if( !empty($Feed['gaana_url']) )
-                echo " gaana=\"". htmlspecialchars( $Feed['gaana_url'] ) .'"';
-			echo "></rawvoice:subscribe>".PHP_EOL;
+			else // We have nested values
+			{
+				if( $Cat2 != $Cat3 ) // Start a new category set
+					echo "\t".'<itunes:category text="'. wp_specialchars($CatDesc) .'">'.PHP_EOL;
+				if( $SubCat3 != '00' )
+					echo "\t\t".'<itunes:category text="'. wp_specialchars($SubCatDesc) .'" />'.PHP_EOL;
+				// End this category set
+				echo "\t".'</itunes:category>'.PHP_EOL;
+			}
 		}
 	}
+	// End Handle iTunes categories
 }
 
 add_action('rss2_head', 'powerpress_rss2_head');
-add_action('rss2_head_powerpress', 'powerpress_rss2_head');
 
 function powerpress_rss2_item()
 {
 	global $post, $powerpress_feed;
-
-	// disable php notices inside feeds
-    error_reporting(0);
-
+	
 	// are we processing a feed that powerpress should handle
 	if( !powerpress_is_podcast_feed() )
 		return;
-
+	
 	if( function_exists('post_password_required') )
 	{
 		if( post_password_required($post) )
-			return;
+			return $content;
 	}
-
+		
 	// Check and see if we're working with a podcast episode
 	$custom_enclosure = false;
-	if( powerpress_is_custom_podcast_feed() && get_query_var('feed') !== 'podcast' && !is_category() && !is_tax() && !is_tag() )
+	if( powerpress_is_custom_podcast_feed() && get_query_var('feed') != 'podcast' && !is_category() )
 	{
 		$EpisodeData = powerpress_get_enclosure_data($post->ID, get_query_var('feed') );
 		$custom_enclosure = true;
@@ -1054,388 +530,148 @@ function powerpress_rss2_item()
 	else
 	{
 		$EpisodeData = powerpress_get_enclosure_data($post->ID, 'podcast');
-		if( !$EpisodeData && !empty($powerpress_feed['process_podpress']) )
+		if( !$EpisodeData && isset($powerpress_feed['process_podpress']) && $powerpress_feed['process_podpress'] )
 		{
 			$EpisodeData = powerpress_get_enclosure_data_podpress($post->ID);
 			$custom_enclosure = true;
 		}
 	}
-
-	// No episode data to include
-	if( empty($EpisodeData) || empty($EpisodeData['url']) || $EpisodeData['url'] == 'no' )
+	
+	if( !$EpisodeData || !$EpisodeData['url'] )
 		return;
-
-	// If enclosure not added, check to see why...
-	if( defined('POWERPRESS_ENCLOSURE_FIX') && POWERPRESS_ENCLOSURE_FIX && !$custom_enclosure && $GLOBALS['powerpress_rss_enclosure_post_id'] != $post->ID )
-	{
-		$enclosure_in_wp = apply_filters('rss_enclosure', '<enclosure url="' . trim(htmlspecialchars($EpisodeData['url']) . '" length="' . $EpisodeData['size'] . '" type="' . $EpisodeData['type'] . '" />' . "\n") );
-		if( !$enclosure_in_wp )
-			$custom_enclosure = true;
-	}
-
-	// Lets print the enclosure tag
-	if( $custom_enclosure ) // We need to add the enclosure tag here...
-	{
-		if( empty($EpisodeData['size']) )
-			$EpisodeData['size'] = 5242880; // Use the dummy 5MB size since we don't have a size to quote
-
-        // encode htmlspecialchars if necessary
-        $decoded = htmlspecialchars_decode($EpisodeData['url']);
-        if (strlen($decoded) != strlen($EpisodeData['url'])) {
-            // already encoded
-            $media_url = $EpisodeData['url'];
-        } else {
-            // might need encoded/no risk of double encoding
-            $media_url = htmlspecialchars($EpisodeData['url']);
-        }
-
-		echo "\t". sprintf('<enclosure url="%s" length="%d" type="%s" />%s',
-			powerpress_url_in_feed(trim($media_url)),
-			trim($EpisodeData['size']),
-			trim($EpisodeData['type']),
-			PHP_EOL);
-	}
-
+	
 	$author = $powerpress_feed['itunes_talent_name'];
 	if( isset($powerpress_feed['itunes_author_post']) )
 		$author = get_the_author();
-
+	
 	$explicit = $powerpress_feed['explicit'];
-	$summary = '';
-	$subtitle = '';
-	$block = false;
-	$cc = false;
-
-    if( isset( $EpisodeData['summary'] )  && strlen($EpisodeData['summary']) > 1 )
-		$summary = $EpisodeData['summary'];
-	if( isset( $EpisodeData['subtitle'] )  && strlen($EpisodeData['subtitle']) > 1 )
-		$subtitle = $EpisodeData['subtitle'];
-	if( isset( $EpisodeData['explicit'] ) && is_numeric($EpisodeData['explicit']) )
+	$summary = false;
+	$subtitle = false;
+	$keywords = false;
+	$block = $powerpress_feed['block'];
+	
+	if( $powerpress_feed['itunes_custom'] )
 	{
-        // switching from 'not set' 'yes' 'clean' to 'true' 'false'--for backwards compatibility, 'not set' will now be 'false'
-        $explicit_array = array("false", "true", "false");
-		$explicit = $explicit_array[$EpisodeData['explicit']];
-	}
-
-	if( !empty( $EpisodeData['author'] ) )
-		$author = $EpisodeData['author'];
-	if( !empty( $EpisodeData['block'] ) )
-		$block = 'yes';
-	if( !empty( $EpisodeData['cc'] ) )
-		$cc = 'yes';
-
-	$General = get_option('powerpress_general', array());
-	$summary_cdata = ( !empty( $General['itunes_cdata'] ) ? true : false );
-
-	if ( empty ($General['suppress_unused_item_tags']) || !$General['suppress_unused_item_tags']) {
-        if (empty($subtitle)) {
-            $subtitle = powerpress_get_the_exerpt(false, !empty($General['feed_action_hook']));
-        }
-
-        // If no summary specified and we have enhanced summary enabled...
-        if (empty($summary) && !empty($powerpress_feed['enhance_itunes_summary'])) {
-            $summary = powerpress_enhanced_itunes_summary(!empty($General['feed_action_hook']));
-            if (!empty($summary)) {
-                $summary_cdata = true; // Always use CDATA for enhanced iTunes summary
-            }
-        }
-
-        if (empty($summary)) { // Backwards compatibility with PodPress, the excerpt is used as the itunes summary if set
-            $summary = powerpress_get_the_exerpt(true, !empty($General['feed_action_hook'])); // Will call powerpress_get_the_content(true) if the excerpt does not exist
-        }
-
-        if (!empty($subtitle)) {
-            echo "\t<itunes:subtitle>" . powerpress_format_itunes_value($subtitle, 'subtitle') . '</itunes:subtitle>' . PHP_EOL;
-        }
-
-        if (!empty($summary)) {
-            if ($summary_cdata) {
-                echo "\t\t<itunes:summary><![CDATA[" . powerpress_format_itunes_value($summary, 'summary', true) . ']]></itunes:summary>' . PHP_EOL;
-            } else {
-                echo "\t\t<itunes:summary>" . powerpress_format_itunes_value($summary, 'summary') . '</itunes:summary>' . PHP_EOL;
-            }
-        }
-
-        if( !empty($author) ) {
-            echo "\t\t<itunes:author>" . esc_html($author) . '</itunes:author>'.PHP_EOL;
-        }
-    }
-
-    // itunes episode image
-	if( !empty( $EpisodeData['itunes_image']) ) {
-		echo "\t\t".'<itunes:image href="' . esc_attr( powerpress_url_in_feed(str_replace(' ', '+', $EpisodeData['itunes_image'])), 'double') . '" />'.PHP_EOL;
-	} else if( !empty($powerpress_feed['itunes_image']) ) {
-		echo "\t\t".'<itunes:image href="' . esc_attr( powerpress_url_in_feed(str_replace(' ', '+', $powerpress_feed['itunes_image'])), 'double') . '" />'.PHP_EOL;
-	}
-
-	if( !empty($EpisodeData['season']) ) {
-		echo "\t\t".'<itunes:season>'. esc_html($EpisodeData['season']) .'</itunes:season>'.PHP_EOL;
-        echo "\t\t".'<podcast:season>'. esc_html($EpisodeData['season']) .'</podcast:season>'.PHP_EOL;
-    }
-
-	if( !empty($EpisodeData['episode_no']) ) {
-		echo "\t\t".'<itunes:episode>'. esc_html(floor($EpisodeData['episode_no'])) .'</itunes:episode>'.PHP_EOL;
-        echo "\t\t".'<podcast:episode>'. esc_html(floor($EpisodeData['episode_no'])) .'</podcast:episode>'.PHP_EOL;
-    }
-
-	if( !empty($EpisodeData['episode_title']) ) {
-		echo "\t\t".'<itunes:title>'. esc_html($EpisodeData['episode_title']) .'</itunes:title>'.PHP_EOL;
-	}
-
-	if(empty($EpisodeData['episode_type'])) {
-        $EpisodeData['episode_type'] = 'full';
-	}
-    echo "\t\t".'<itunes:episodeType>'. esc_html($EpisodeData['episode_type']) .'</itunes:episodeType>'.PHP_EOL;
-
-    if( !empty($explicit) && $explicit != 'no' ) {
-		echo "\t\t<itunes:explicit>" . $explicit . '</itunes:explicit>'.PHP_EOL;
-	}
-
-	if( !empty($EpisodeData['duration']) && preg_match('/^(\d{1,2}:){0,2}\d{1,2}$/i', ltrim($EpisodeData['duration'], '0:') ) ) { // Include duration if it is valid
-		echo "\t\t<itunes:duration>" . ltrim($EpisodeData['duration'], '0:') . '</itunes:duration>'.PHP_EOL;
-	}
-
-	if( $block && $block == 'yes' ) {
-		echo "\t\t<itunes:block>yes</itunes:block>".PHP_EOL;
-	}
-
-    if ( empty ($General['suppress_unused_item_tags']) || !$General['suppress_unused_item_tags']) {
-        if ($cc && $cc == 'yes') {
-            echo "\t\t<itunes:isClosedCaptioned>yes</itunes:isClosedCaptioned>" . PHP_EOL;
-        }
-    }
-
-	if( !empty($powerpress_feed['itunes_feature']) ) { // We are using the itunes:order option to feature a specific episode.
-		// Skip inserting the order tag
-	} else {
-		if( isset( $EpisodeData['order'] ) && is_numeric( $EpisodeData['order'] ) )
-			echo "\t\t<itunes:order>". $EpisodeData['order'] ."</itunes:order>".PHP_EOL;
-	}
-
-	// Podcast index tags:
-    if (!empty($EpisodeData['pci_transcript']) && !empty($EpisodeData['pci_transcript_url'])) {
-        echo "\t\t<podcast:transcript url=\"" . $EpisodeData['pci_transcript_url'] . "\"";
-        $transcript_type = powerpress_get_contenttype($EpisodeData['pci_transcript_url']);
-        if (!empty($EpisodeData['pci_transcript_language'])) {
-            echo " language=\"" . $EpisodeData['pci_transcript_language'] . "\"";
-        }
-        if (!empty($transcript_type)) {
-            echo " type=\"" . $transcript_type . "\" rel=\"captions\" />".PHP_EOL;
-        } else {
-            echo " type=\"text/plain\" rel=\"captions\" />".PHP_EOL;
-        }
-    }
-    if (!empty($EpisodeData['pci_chapters']) && !empty($EpisodeData['pci_chapters_url'])) {
-        echo "\t\t<podcast:chapters url=\"" . $EpisodeData['pci_chapters_url'] . "\" type=\"application/json+chapters\" />".PHP_EOL;
-    }
-    if (!empty($EpisodeData['social_interact_uri'])) {
-        if (!empty($EpisodeData['social_interact_accountid']))
-            echo "\t\t<podcast:socialInteract uri=\"" . esc_attr($EpisodeData['social_interact_uri']) . "\" protocol=\"".$EpisodeData['social_interact_protocol']."\" accountId=\"".esc_attr($EpisodeData['social_interact_accountid'])."\" />".PHP_EOL;
-        else
-            echo "\t\t<podcast:socialInteract uri=\"" . esc_attr($EpisodeData['social_interact_uri']) . "\" protocol=\"".$EpisodeData['social_interact_protocol']."\" />".PHP_EOL;
-    }
-    if( isset( $EpisodeData['copyright'] ) && strlen($EpisodeData['copyright']) > 1 )
-        echo "\t\t".'<podcast:license>'. esc_html($EpisodeData['copyright']) . '</podcast:license>'.PHP_EOL;
-
-	// Google Play tags:
-	if( empty($powerpress_feed['feed_maximizer_on']) ) { // These tags for the most part replicate what is in the itunes tags, so lets not include them when we want to maximize the feed
-		if( !empty( $EpisodeData['gp_desc'] ) ) {
-			echo "\t\t<googleplay:description>". powerpress_format_itunes_value($EpisodeData['gp_desc'], 'summary') ."</googleplay:description>".PHP_EOL;
-		}
-
-		if( !empty( $EpisodeData['gp_explicit'] ) ) {
-			echo "\t\t<googleplay:explicit>yes</googleplay:explicit>".PHP_EOL;
-		}
-	}
-
-	if( !empty( $EpisodeData['gp_block'] ) ) {
-		echo "\t\t<googleplay:block>yes</googleplay:block>".PHP_EOL;
-	}
-
-    if ( !empty($EpisodeData['person_names']) ) {
-        $personNames = $EpisodeData['person_names'];
-        $personRoles = $EpisodeData['person_roles'];
-        $personURLs = $EpisodeData['person_urls'];
-        $linkURLs = $EpisodeData['link_urls'];
-
-        for ($i=0; $i < count($personNames); $i++) {
-            $name = $personNames[$i];
-            if ($name == "")
-                continue;
-
-            $attrStr = '';
-            if ($personRoles[$i] != "")
-                $attrStr = ' role="' . $personRoles[$i] . '"';
-
-            if ($personURLs[$i] != "")
-                $attrStr .= ' img="' . htmlspecialchars($personURLs[$i]) . '"';
-
-            if ($linkURLs[$i] != "")
-                $attrStr .= ' href="' . htmlspecialchars($linkURLs[$i]) . '"';
-
-            echo "\t\t<podcast:person$attrStr>$name</podcast:person>" . PHP_EOL;
-        }
-    }
-
-    if ( !empty($EpisodeData['soundbite_starts']) ) {
-        $soundbiteStarts = $EpisodeData['soundbite_starts'];
-        $soundbiteDurations = $EpisodeData['soundbite_durations'];
-        $soundbiteTitles = $EpisodeData['soundbite_titles'];
-
-        for ($i=0; $i < count($soundbiteStarts); $i++) {
-            $start = $soundbiteStarts[$i];
-            $float_start = (float) $start;
-            $is_string_float = ( strval($float_start) == $start );
-
-            if ($start == "" || !$is_string_float)
-                continue;
-
-            $duration = $soundbiteDurations[$i];
-            $float_duration = (float) $duration;
-            $is_string_float = ( strval($float_duration) == $duration );
-            if ($duration == "" || !$is_string_float)
-                continue;
-
-            $attrStr = '';
-            $attrStr = ' startTime="' . $start . '"';
-            $attrStr .= ' duration="' . $duration . '"';
-            $title = $soundbiteTitles[$i];
-            echo "\t\t<podcast:soundbite$attrStr>".esc_html($title)."</podcast:soundbite>" . PHP_EOL;
-        }
-    }
-
-    if( !empty($EpisodeData['location']) ) {
-        echo "\t\t<podcast:location";
-        if( !empty($EpisodeData['pci_geo']) ) {
-            echo " geo=\"" . htmlspecialchars($EpisodeData['pci_geo']) . "\"";
-        }
-        if( !empty($EpisodeData['pci_osm']) ) {
-            echo " osm=\"" . htmlspecialchars($EpisodeData['pci_osm']) . "\"";
-        }
-        echo ">" . htmlspecialchars($EpisodeData['location']) . "</podcast:location>" . PHP_EOL;
-    }
-
-    if (!empty($EpisodeData['value_pubkey']) && !empty($EpisodeData['value_split'])) {
-        $lightning = $EpisodeData['value_lightning'];
-        $splits = $EpisodeData['value_split'];
-        $pubKeys = $EpisodeData['value_pubkey'];
-        $customKeys = $EpisodeData['value_custom_key'];
-        $customValues = $EpisodeData['value_custom_value'];
-
-        echo "\t\t".'<podcast:value type="lightning" method="keysend" suggested="0.00000005000">'.PHP_EOL;
-        for ($i=0; $i < count($pubKeys); $i++) {
-            if ($pubKeys[$i] == "")
-                continue;
-
-            $attrStr = 'type="node" split="'.$splits[$i].'" address="'.$pubKeys[$i].'"';
-
-            if ($lightning[$i] != "")
-                $attrStr .= ' name="'.$lightning[$i].'"';
-
-            if ($customKeys[$i] != "")
-                $attrStr .= ' customKey="'.$customKeys[$i].'"';
-
-            if ($customValues[$i] != "")
-                $attrStr .= ' customValue="'.$customValues[$i].'"';
-
-            echo "\t\t\t"."<podcast:valueRecipient $attrStr/>\n";
-        }
-
-        $blubrryAttrs = array(
-            "name" =>  "blubrry@getalby.com",
-            "type" => "node",
-            "split" => 3,
-            "address" => "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3",
-            "customKey" => "696969",
-            "customValue" => "qAHJuqKLmMhTNFualcIj",
-            "fee" => "true"
-        );
-
-        $blubrryAttrStr = "";
-        foreach ($blubrryAttrs as $key => $value) {
-            $blubrryAttrStr .= ' '.$key.'="'.$value.'"';
-        }
-        echo "\t\t\t"."<podcast:valueRecipient $blubrryAttrStr/>\n";
-
-        echo "\t\t".'</podcast:value>'.PHP_EOL;
-    }
-
-	// RawVoice RSS Tags
-	if( empty($powerpress_feed['feed_maximizer_on']) )
-	{
-		if( !defined('POWERPRESS_RAWVOICE_RSS') || POWERPRESS_RAWVOICE_RSS != false )
+		if( isset( $EpisodeData['summary'] )  && strlen($EpisodeData['summary']) > 1 )
+			$summary = $EpisodeData['summary'];
+		if( isset( $EpisodeData['subtitle'] )  && strlen($EpisodeData['subtitle']) > 1 )
+			$subtitle = $EpisodeData['subtitle'];
+		if( isset( $EpisodeData['keywords'] ) && strlen($EpisodeData['keywords']) > 1 )
+			$keywords = $EpisodeData['keywords'];
+		if( isset( $EpisodeData['explicit'] ) && is_numeric($EpisodeData['explicit']) )
 		{
-			if( !empty($EpisodeData['ishd']) )
-				echo "\t\t<rawvoice:isHD>yes</rawvoice:isHD>".PHP_EOL;;
-			if( !empty($EpisodeData['image']) )
-				echo "\t\t<rawvoice:poster url=\"". $EpisodeData['image'] ."\" />".PHP_EOL;
-			if( !empty($EpisodeData['embed']) )
-				echo "\t\t<rawvoice:embed>". htmlspecialchars($EpisodeData['embed']) ."</rawvoice:embed>".PHP_EOL;
-			else if( !empty($powerpress_feed['podcast_embed_in_feed']) && function_exists('powerpress_generate_embed') )
-			{
-				$player = powerpressplayer_embedable($EpisodeData['url'], $EpisodeData);
-				$embed_content = '';
-
-				if( $player )
-					$embed_content = powerpress_generate_embed($player, $EpisodeData);
-				if( $embed_content )
-					echo "\t\t<rawvoice:embed>". htmlspecialchars( $embed_content ) ."</rawvoice:embed>".PHP_EOL;
-			}
-
-			if( !empty($EpisodeData['webm_src']) )
-			{
-				echo "\t\t<rawvoice:webm src=\"". $EpisodeData['webm_src'] ."\"";
-				if( $EpisodeData['webm_length'] )
-					echo " length=\"". $EpisodeData['webm_length'] ."\"";
-				echo " type=\"video/webm\" />".PHP_EOL;
-			}
-
-			$GeneralSettings = get_option('powerpress_general', array());
-
-            require_once(POWERPRESS_ABSPATH .'/powerpress-metamarks.php');
-            powerpress_metamarks_print_rss2($EpisodeData);
+			$explicit_array = array("no", "yes", "clean");
+			$explicit = $explicit_array[$EpisodeData['explicit']];
+		}
+		
+		// Code for future use:
+		if( isset( $EpisodeData['author'] ) && strlen($EpisodeData['author']) > 1 )
+			$author = $EpisodeData['author'];
+		if( isset( $EpisodeData['block'] ) )
+			$block = $EpisodeData['block'];
+	}
+		
+	if( $custom_enclosure ) // We need to add the enclosure tag here...
+	{
+		echo "\t". sprintf('<enclosure url="%s" length="%d" type="%s" />%s',
+			$EpisodeData['url'],
+			$EpisodeData['size'],
+			$EpisodeData['type'],
+			PHP_EOL);
+	}
+		
+	// Get the post tags:
+	if( !$keywords )
+	{
+		// Lets try to use the page tags...
+		$tagobject = wp_get_post_tags( $post->ID );
+		if( count($tagobject) )
+		{
+			$tags = array();
+			for($c = 0; $c < count($tagobject) && $c < 12; $c++) // iTunes only accepts up to 12 keywords
+				$tags[] = $tagobject[$c]->name;
+			
+			if( count($tags) > 0 )
+				$keywords = implode(",", $tags);
 		}
 	}
+	
+	if( $keywords )
+		echo "\t\t<itunes:keywords>" . powerpress_format_itunes_value($keywords, 'keywords') . '</itunes:keywords>'.PHP_EOL;
+	
+	$excerpt_no_html = '';
+	$content_no_html = '';
+	if( !$subtitle || !$summary )
+		$excerpt_no_html = strip_tags($post->post_excerpt);
+	if( (!$subtitle && !$excerpt_no_html) || (!$summary && !$powerpress_feed['enhance_itunes_summary'] && !$excerpt_no_html ) )
+	{
+		// Strip and format the wordpress way, but don't apply any other filters for these itunes tags
+		$content_no_html = $post->post_content;
+		$content_no_html = strip_shortcodes( $content_no_html ); 
+		$content_no_html = str_replace(']]>', ']]&gt;', $content_no_html);
+		$content_no_html = strip_tags($content_no_html);
+	}
+	
+	if( $subtitle )
+		echo "\t\t<itunes:subtitle>". powerpress_format_itunes_value($subtitle, 'subtitle', true) .'</itunes:subtitle>'.PHP_EOL;
+	else if( $excerpt_no_html )
+		echo "\t\t<itunes:subtitle>". powerpress_format_itunes_value($excerpt_no_html, 'subtitle', true) .'</itunes:subtitle>'.PHP_EOL;
+	else	
+		echo "\t\t<itunes:subtitle>". powerpress_format_itunes_value($content_no_html, 'subtitle', true) .'</itunes:subtitle>'.PHP_EOL;
+	
+	if( $summary )
+		echo "\t\t<itunes:summary>". powerpress_format_itunes_value($summary, 'summary') .'</itunes:summary>'.PHP_EOL;
+	else if( $powerpress_feed['enhance_itunes_summary'] )
+		echo "\t\t<itunes:summary>". powerpress_itunes_summary($post->post_content) .'</itunes:summary>'.PHP_EOL;
+	else if( $excerpt_no_html )
+		echo "\t\t<itunes:summary>". powerpress_format_itunes_value($excerpt_no_html, 'summary') .'</itunes:summary>'.PHP_EOL;
+	else
+		echo "\t\t<itunes:summary>". powerpress_format_itunes_value($content_no_html, 'summary') .'</itunes:summary>'.PHP_EOL;
+	
+	if( $author )
+		echo "\t\t<itunes:author>" . wp_specialchars($author) . '</itunes:author>'.PHP_EOL;
+	else
+		echo "\t\t<itunes:author>".'NO AUTHOR</itunes:author>'.PHP_EOL;
+	
+	if( $explicit )
+		echo "\t\t<itunes:explicit>" . $explicit . '</itunes:explicit>'.PHP_EOL;
+	
+	if( $EpisodeData['duration'] && preg_match('/^(\d{1,2}:){0,2}\d{1,2}$/i', ltrim($EpisodeData['duration'], '0:') ) ) // Include duration if it is valid
+		echo "\t\t<itunes:duration>" . ltrim($EpisodeData['duration'], '0:') . '</itunes:duration>'.PHP_EOL;
+		
+	if( $block && $block == 'yes' )
+		echo "\t\t<itunes:block>yes</itunes:block>\n";
 }
 
-add_filter('rss2_item', 'powerpress_rss2_item');
-add_filter('rss2_item_powerpress', 'powerpress_rss2_item');
+add_action('rss2_item', 'powerpress_rss2_item');
 
-/*
-This filter is only necessary for feeds that are not specifically for podcasting, e.g. a category feed that did not have category podcasting added to it
-*/
 function powerpress_filter_rss_enclosure($content)
 {
-	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') ) {
+	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
 		return $content; // Another podcasting plugin is enabled...
-	}
-
-	if( powerpress_is_custom_podcast_feed() && get_query_var('feed') !== 'podcast' && !is_category() && !is_tag() && !is_tax() )
+		
+		
+	if( powerpress_is_custom_podcast_feed() && get_query_var('feed') != 'podcast' && !is_category() )
 		return ''; // We will handle this enclosure in the powerpress_rss2_item() function
 
-	$match_count = preg_match('/\surl="([^"]*)"/', $content, $matches); // No URL found, weird
+	$match_count = preg_match('/\surl="([^"]*)"/', $content, $matches);
 	if( count($matches) != 2)
 		return $content;
-
+		
 	// Original Media URL
 	$OrigURL = $matches[1];
-
+	
 	if( substr($OrigURL, 0, 5) != 'http:' && substr($OrigURL, 0, 6) != 'https:' )
 		return ''; // The URL value is invalid
-
+		
 	global $post, $powerpress_rss_enclosure_post_id;
-	if( empty($powerpress_rss_enclosure_post_id) )
-		$powerpress_rss_enclosure_post_id = -1;
-
-	if( $powerpress_rss_enclosure_post_id == $post->ID )
+	if( @$powerpress_rss_enclosure_post_id == $post->ID )
 		return ''; // we've already included one enclosure, lets not allow anymore
 	$powerpress_rss_enclosure_post_id = $post->ID;
-
-	$EpisodeData = powerpress_get_enclosure_data($post->ID);
-
+	
 	// Modified Media URL
-	$ModifiedURL = powerpress_url_in_feed($EpisodeData['url']); // powerpress_add_redirect_url($OrigURL);
-
+	$ModifiedURL = powerpress_add_redirect_url($OrigURL);
+	
 	// Check that the content type is a valid one...
 	$match_count = preg_match('/\stype="([^"]*)"/', $content, $matches);
 	if( count($matches) > 1 && strstr($matches[1], '/') == false )
@@ -1443,21 +679,7 @@ function powerpress_filter_rss_enclosure($content)
 		$ContentType = powerpress_get_contenttype($ModifiedURL);
 		$content = str_replace("type=\"{$matches[1]}\"", "type=\"$ContentType\"", $content);
 	}
-
-	// Check that the content length is a digit greater that zero
-	$match_count = preg_match('/\slength="([^"]*)"/', $content, $matches);
-	if( count($matches) > 1 && empty($matches[1]) )
-	{
-		$content = str_replace("length=\"{$matches[1]}\"", "length=\"5242880\"", $content);
-	}
-
-    // encode htmlspecialchars if necessary
-    $decoded = htmlspecialchars_decode($ModifiedURL);
-    if (strlen($decoded) == strlen($EpisodeData['url'])) {
-        // might need encoded/no risk of double encoding
-        $ModifiedURL = htmlspecialchars($ModifiedURL);
-    }
-
+	
 	// Replace the original url with the modified one...
 	if( $OrigURL != $ModifiedURL )
 		return str_replace($OrigURL, $ModifiedURL, $content);
@@ -1465,101 +687,47 @@ function powerpress_filter_rss_enclosure($content)
 }
 
 
-add_filter('rss_enclosure', 'powerpress_filter_rss_enclosure', 11);
+add_filter('rss_enclosure', 'powerpress_filter_rss_enclosure');
 
 function powerpress_bloginfo_rss($content, $field = '')
 {
-	$new_value = '';
 	if( powerpress_is_custom_podcast_feed() )
 	{
-		if( is_category() ) {
-			$Feed = get_option('powerpress_cat_feed_'.get_query_var('cat'), array() );
-		}
-		else if( is_tax() || is_tag() ) {
-			global $powerpress_feed;
-			if( !empty($powerpress_feed['term_taxonomy_id']) )
-				$Feed = get_option('powerpress_taxonomy_'.$powerpress_feed['term_taxonomy_id'], array() );
-		}
+		if( is_category() )
+			$Feed = get_option('powerpress_cat_feed_'.get_query_var('cat') );
 		else
-		{
-			global $powerpress_feed;
-
-			if( !empty($powerpress_feed['post_type']) )
-			{
-				$feed_slug = get_query_var('feed');
-				$PostTypeSettingsArray = get_option('powerpress_posttype_'.$powerpress_feed['post_type'], array() );
-				if( !empty($PostTypeSettingsArray[ $feed_slug ]) )
-					$Feed = $PostTypeSettingsArray[ $feed_slug ];
-			}
-			else
-			{
-				$Feed = get_option('powerpress_feed_'.get_query_var('feed'), array() );
-				if( empty($Feed) && get_query_var('feed') === 'podcast' )
-					$Feed = get_option('powerpress_feed', array());
-			}
-		}
-
-		if( !empty($Feed) )
+			$Feed = get_option('powerpress_feed_'.get_query_var('feed') );
+		//$Feed = true;
+		if( $Feed )
 		{
 			switch( $field )
 			{
 				case 'description': {
-					if( !empty($Feed['description']) )
-						$new_value = $Feed['description'];
+					if( isset($Feed['description']) && $Feed['description'] != '' )
+						return $Feed['description'];
 					else if( is_category() )
 					{
 						$category = get_category( get_query_var('cat') );
 						if( $category->description )
-							$new_value = $category->description;
+							return $category->description;
 					}
 				}; break;
 				case 'url': {
-					// If the website URL is set for this podcast then lets use it...
-					if( !empty($Feed['url']) )
+					if( isset($Feed['url']) && $Feed['url'] != '' )
 						return trim($Feed['url']);
-
-					if( is_category() ) {
+					else if( is_category() )
 						return get_category_link( get_query_var('cat') );
-					} else {
-						$urlTemp = '';
-						$blogHomepage = get_option('page_for_posts');
-						if( !empty($blogHomepage) ) {
-							$urlTemp = get_permalink( $blogHomepage );
-						}
-
-						if( empty($urlTemp) )
-							$urlTemp = get_bloginfo('url');
-						if( !empty($urlTemp) )
-							return $urlTemp;
-					}
 				}; break;
-				case 'name': { // As of wp 4.4+ title is handled by get_the_title_rss completely.
-					if( !empty($Feed['title']) )
-						$new_value = $Feed['title'];
+				case 'name':
+				default: {
+					if( isset($Feed['title']) && $Feed['title'] != '' )
+						return $Feed['title'];
 				}; break;
-				case 'language': {
-					// Get the feed language
-					$lang = '';
-					if( isset($Feed['rss_language']) && $Feed['rss_language'] != '' )
-						$lang = $Feed['rss_language'];
-					if( strlen($lang) == 5 )
-						$lang = substr($lang,0,3) .  strtoupper( substr($lang, 3) ); // Format example: en-US for English, United States
-					if( !empty($lang) )
-						return $lang;
-				}; break;
+			
 			}
 		}
 	}
-
-	if( !empty($new_value) )
-	{
-		$new_value = wptexturize($new_value);
-		$new_value = convert_chars($new_value);
-		$new_value = esc_html($new_value);
-		//$new_value = convert_chars($new_value);
-		return $new_value;
-	}
-
+	
 	return $content;
 }
 
@@ -1568,269 +736,75 @@ add_filter('get_bloginfo_rss', 'powerpress_bloginfo_rss', 10, 2);
 
 function powerpress_wp_title_rss($title)
 {
-	if( version_compare($GLOBALS['wp_version'], 4.4, '>=' ) )
+	if( powerpress_is_custom_podcast_feed() )
 	{
-		if( powerpress_is_custom_podcast_feed() )
+		if( is_category() )
 		{
-			if( is_category() ) {
-				$Feed = get_option('powerpress_cat_feed_'.get_query_var('cat'), array() );
-			}
-			else if( is_tax() || is_tag() ) {
-				global $powerpress_feed;
-				if( !empty($powerpress_feed['term_taxonomy_id']) )
-					$Feed = get_option('powerpress_taxonomy_'.$powerpress_feed['term_taxonomy_id'], array() );
-			}
-			else
-			{
-				global $powerpress_feed;
-
-				if( !empty($powerpress_feed['post_type']) )
-				{
-					$feed_slug = get_query_var('feed');
-					if( !empty($feed_slug) ) {
-						$PostTypeSettingsArray = get_option('powerpress_posttype_'.$powerpress_feed['post_type'], array() );
-						if( !empty($PostTypeSettingsArray[ $feed_slug ]) )
-							$Feed = $PostTypeSettingsArray[ $feed_slug ];
-					}
-				}
-				else
-				{
-					$feed_slug = get_query_var('feed');
-					$Feed = false;
-					if( !empty($feed_slug) ) {
-						$Feed = get_option('powerpress_feed_'.get_query_var('feed') );
-					}
-					if( empty($Feed) && get_query_var('feed') === 'podcast' )
-						$Feed = get_option('powerpress_feed');
-				}
-			}
-
-			if( !empty($Feed) )
-			{
-				if( !empty($Feed['title']) )
-					return esc_html( $Feed['title'] );
-			}
+			$Feed = get_option('powerpress_cat_feed_'.get_query_var('cat') );
+			if( $Feed && isset($Feed['title']) && $Feed['title'] != '' )
+				return ''; // We alrady did a custom title, lets not add the category to it...
+		}
+		else
+		{
+			return ''; // It is not a category, lets not mess with our beautiful title then
 		}
 	}
-	else
-	{
-		if( powerpress_is_custom_podcast_feed() )
-		{
-			if( is_category() )
-			{
-				$Feed = get_option('powerpress_cat_feed_'.get_query_var('cat') );
-				if( $Feed && isset($Feed['title']) && $Feed['title'] != '' )
-					return ''; // We alrady did a custom title, lets not add the category to it...
-			}
-			else
-			{
-				return ''; // It is not a category, lets not mess with our beautiful title then
-			}
-		}
-	}
-
 	return $title;
 }
 
-add_filter('get_wp_title_rss', 'powerpress_wp_title_rss');
+add_filter('wp_title_rss', 'powerpress_wp_title_rss');
 
-function powerpress_the_title_rss($title)
+function powerpress_rss_language($value)
 {
-	$new_title = $title;
-	$GeneralSettings = get_option('powerpress_general');
-	// If it is a custom podcast channel...
-	if( !empty($GeneralSettings['seo_feed_title']) )
+	if( powerpress_is_custom_podcast_feed() )
 	{
-		$feed_slug = 'podcast';
-		// IF custom post type or channel, use that feed slug...
-		if( get_query_var('feed') !== 'podcast' && !is_category() && !is_tax() && !is_tag() )
-			$feed_slug = get_query_var('feed');
-
-		// Get the episode specific title...
-		$EpisodeData = powerpress_get_enclosure_data(get_the_ID(), $feed_slug);
-		if( !empty($EpisodeData['feed_title']) )
-		{
-			$feed_title = ent2ncr( $EpisodeData['feed_title'] );
-			$feed_title = strip_tags( $feed_title );
-			$feed_title = esc_html( $feed_title );
-
-			//switch( $GeneralSettings['custom_feed_title'] )
-			switch( $GeneralSettings['seo_feed_title'] )
-			{
-				case 1: { // Replaces title
-					$new_title = $feed_title;
-				}; break;
-				case 2: { // Prefixes title
-					$new_title = $feed_title . ' ' . $title;
-				}; break;
-				case 3: { // Postfixes title
-					$new_title = $title . ' ' . $feed_title;
-				}; break;
-			}
-		}
+		global $powerpress_feed;
+		if( $powerpress_feed && isset($powerpress_feed['rss_language']) && $powerpress_feed['rss_language'] != '' )
+			$value = $powerpress_feed['rss_language'];
 	}
-
-	return $new_title;
+	return $value;
 }
 
-add_filter('the_title_rss', 'powerpress_the_title_rss', 11);
+add_filter('option_rss_language', 'powerpress_rss_language');
 
-
-function powerpress_feed_content_type($content_type = '', $feedslug = '')
-{
-	switch( $feedslug )
-	{
-		case 'rss':
-		case 'rss2':
-		case 'atom':
-		case 'rdf': {
-			// Do nothing, let WordPress take care of these
-		}; break;
-		case 'podcast': {
-			// This one is ours!
-			$content_type = 'application/rss+xml';
-		}; break;
-		default: { // Check for the custom podcast feeds
-			$GeneralSettings = get_option('powerpress_general');
-			if( !empty($GeneralSettings['custom_feeds'][ $feedslug ]) )
-			{
-				$content_type = 'application/rss+xml';
-			}
-			else if( !empty($GeneralSettings['posttype_podcasting']) )
-			{
-				// We need to look up these settings...
-				$FeedSlugPostTypesArray = get_option('powerpress_posttype-podcasting');
-				if( is_array($FeedSlugPostTypesArray) && !empty($FeedSlugPostTypesArray[ $feedslug ]) )
-				{
-					$content_type = 'application/rss+xml';
-				}
-			}
-		}
-	}
-
-	return $content_type;
-}
-
-add_filter( 'feed_content_type', 'powerpress_feed_content_type', 10, 2 );
-
-function wpse_152316_wp_audio_extensions( $ext )
-{
-    remove_filter( current_filter(), __FUNCTION__ );
-    $ext[] = '';
-    return $ext;
-}
-
-/**
- * Allow unrecognized audio sources hosted on trusted hosts that use query strings on their podcast media.
- *
- * @see http://wordpress.stackexchange.com/a/152352/26350
- */
-
-add_filter( 'wp_audio_shortcode_override',
-    function( $html, $atts )
-    {
-        if (isset($atts['src'])) {
-            $trusted_hosts_use_qstrings = array('traffic.libsyn.com', 'cdn.simplecast.com', 'buzzsprout.com', 'audioboom.com', 'mc.blubrry.com');
-            foreach ($trusted_hosts_use_qstrings as $host) {
-                if (strpos($atts['src'], $host) !== false) {
-                    add_filter('wp_audio_extensions', 'wpse_152316_wp_audio_extensions');
-                }
-            }
-        }
-        return $html;
-    }
-    , PHP_INT_MAX, 2 );
-
-// Following code only works for WP 3.3 or older. WP 3.4+ now uses the get_locale setting, so we have to override directly in the get_bloginfo_rss functoin.
-if( version_compare($GLOBALS['wp_version'], '3.4', '<') )
-{
-	function powerpress_rss_language($value)
-	{
-		if( powerpress_is_custom_podcast_feed() )
-		{
-			global $powerpress_feed;
-			if( $powerpress_feed && isset($powerpress_feed['rss_language']) && $powerpress_feed['rss_language'] != '' )
-				$value = $powerpress_feed['rss_language'];
-		}
-		return $value;
-	}
-
-	add_filter('option_rss_language', 'powerpress_rss_language');
-}
-
-//filter to ensure that guid doesn't come up blank
-function powerpress_the_guid($guid) {
-    global $post;
-	
-	// Simple case, what is in the DB is better than an empty value
-	if( empty($guid) && !empty($post->guid) ) {
-		return $post->guid;
-	}
-	
-	if( !empty($post->guid) ) {
-		if( preg_match('/^https?:\/\//i', $post->guid, $matches) == false ) {
-			$powerpressGuid = get_post_meta($post->ID, '_powerpress_guid', true);
-			if( !empty($powerpressGuid) )
-				return $powerpressGuid;
-		}
-	}
-    
-    return $guid;
-}
 
 function powerpress_do_podcast_feed($for_comments=false)
 {
-	global $wp_query, $powerpress_feed;
-
-	powerpress_is_podcast_feed(); // Loads the feed settings if not already loaded...
-
+	global $wp_query;
+	
 	$GeneralSettings = get_option('powerpress_general');
 	if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] )
 	{
 		$feed_slug = get_query_var('feed');
-
+		
 		if( $feed_slug != 'podcast' )
 		{
 			$FeedSettings = get_option('powerpress_feed_'.$feed_slug);
-			if( !empty($FeedSettings['premium']) )
+			if( @$FeedSettings['premium'] )
 			{
-				require_once( POWERPRESS_ABSPATH.'/powerpress-feed-auth.php');
+				require_once( dirname(__FILE__).'/powerpress-feed-auth.php');
 				powerpress_feed_auth( $feed_slug );
 			}
 		}
 	}
-
-	// Use the template to gurantee future WordPress behavior
-	if( defined('POWERPRESS_FEED_TEMPLATE') ) {
-		load_template( POWERPRESS_FEED_TEMPLATE );
-	} else {
-		load_template( POWERPRESS_ABSPATH . '/feed-podcast.php' );
-	}
+	
+	$wp_query->get_posts();
+	do_feed_rss2($for_comments);
 }
 
 function powerpress_template_redirect()
 {
 	if( is_feed() && powerpress_is_custom_podcast_feed() )
 	{
-		if ( defined('WPSEO_VERSION') && version_compare(WPSEO_VERSION, '7.7',  '>=') && class_exists( 'WPSEO_Frontend' ) ) {
-			$wpseo_frontend = WPSEO_Frontend::get_instance();
-			if( !empty($wpseo_frontend) ) {
-				remove_action( 'template_redirect', array( $wpseo_frontend, 'noindex_feed' ) );
-			}
-		}
-
-		remove_action('template_redirect', 'ol_feed_redirect'); // Remove this action so feedsmith doesn't redirect
+		remove_action('template_redirect', 'ol_feed_redirect'); // Remove this action
 		global $powerpress_feed;
-		if( !isset($powerpress_feed['feed_redirect_url']) )
-			$powerpress_feed['feed_redirect_url'] = '';
-		$redirect_value = ( !empty($_GET['redirect'])? $_GET['redirect'] : false );
-        $user_agent = !empty($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : "";
-		if( is_array($powerpress_feed) && trim($powerpress_feed['feed_redirect_url']) != '' && !preg_match("/feedburner|feedsqueezer|feedvalidator/i", $user_agent ) && $redirect_value != 'no' )
+		
+		if( is_array($powerpress_feed) && trim(@$powerpress_feed['feed_redirect_url']) != '' && !preg_match("/feedburner|feedsqueezer|feedvalidator/i", $_SERVER['HTTP_USER_AGENT'] ) && @$_GET['redirect'] != 'no' )
 		{
 			if (function_exists('status_header'))
-				status_header( 301 );
+				status_header( 302 );
 			header("Location: " . trim($powerpress_feed['feed_redirect_url']));
-			header("HTTP/1.1 301 Moved Permanently");
+			header("HTTP/1.1 302 Temporary Redirect");
 			exit();
 		}
 	}
@@ -1838,655 +812,144 @@ function powerpress_template_redirect()
 
 add_action('template_redirect', 'powerpress_template_redirect', 0);
 
-
-function powerpress_rewrite_rules_array($array)
-{
-	global $wp_rewrite;
-	$settings = get_option('powerpress_general');
-
-	$podcast_feeds = array('podcast'=>true);
-	if( isset($settings['custom_feeds']) && is_array($settings['custom_feeds']) )
-		$podcast_feeds = array_merge($settings['custom_feeds'], $podcast_feeds );
-
-	$merged_slugs = '';
-	foreach( $podcast_feeds as $feed_slug=> $feed_title )
-	{
-		if( $merged_slugs != '' )
-			$merged_slugs .= '|';
-		$merged_slugs .= $feed_slug;
-	}
-
-	// $wp_rewrite->index most likely index.php
-	$new_array[ 'feed/('.$merged_slugs.')/?$' ] = $wp_rewrite->index. '?feed='. $wp_rewrite->preg_index(1);
-
-	// If feature is not enabled, use the default permalinks
-	if( empty($settings['permalink_feeds_only']) )
-		return array_merge($new_array, $array);
-
-	global $wpdb;
-	reset($podcast_feeds);
-	foreach( $podcast_feeds as $feed_slug=> $feed_title )
-	{
-		$page_name_id = $wpdb->get_var("SELECT ID FROM {$wpdb->posts} WHERE post_name = '".$feed_slug."'");
-		if( $page_name_id )
-		{
-			$new_array[ $feed_slug.'/?$' ] = $wp_rewrite->index. '?pagename='. $feed_slug.'&page_id='.$page_name_id;
-			unset($podcast_feeds[ $feed_slug ]);
-			continue;
-		}
-
-		$category = get_category_by_slug($feed_slug);
-		if( $category )
-		{
-			$new_array[ $feed_slug.'/?$' ] = $wp_rewrite->index. '?cat='. $category->term_id; // category_name='. $feed_slug .'&
-			unset($podcast_feeds[ $feed_slug ]);
-		}
-	}
-
-	if( count($podcast_feeds) > 0 )
-	{
-		reset($podcast_feeds);
-		$remaining_slugs = '';
-		foreach( $podcast_feeds as $feed_slug=> $feed_title )
-		{
-			if( $remaining_slugs != '' )
-				$remaining_slugs .= '|';
-			$remaining_slugs .= $feed_slug;
-		}
-
-		$new_array[ '('.$remaining_slugs.')/?$' ] = $wp_rewrite->index. '?pagename='. $wp_rewrite->preg_index(1);
-	}
-
-	return array_merge($new_array, $array);
-}
-
-add_filter('rewrite_rules_array', 'powerpress_rewrite_rules_array');
-
-
-function powerpress_pre_transient_rewrite_rules($return_rules)
-{
-	global $wp_rewrite;
-	$GeneralSettings = get_option('powerpress_general');
-	if( !in_array('podcast', $wp_rewrite->feeds) )
-		$wp_rewrite->feeds[] = 'podcast';
-
-	if( $GeneralSettings && isset($GeneralSettings['custom_feeds']) && is_array($GeneralSettings['custom_feeds']) )
-	{
-		foreach( $GeneralSettings['custom_feeds'] as $feed_slug=> $null )
-		{
-			if( !in_array($feed_slug, $wp_rewrite->feeds) )
-				$wp_rewrite->feeds[] = $feed_slug;
-		}
-	}
-
-	return $return_rules;
-}
-
-add_filter('pre_transient_rewrite_rules', 'powerpress_pre_transient_rewrite_rules');
-
 function powerpress_init()
 {
 	$GeneralSettings = get_option('powerpress_general');
-
-
-    if( empty($GeneralSettings['disable_appearance']) || $GeneralSettings['disable_appearance'] == false )
-	{
-		require_once( POWERPRESS_ABSPATH.'/powerpress-player.php');
-		powerpressplayer_init($GeneralSettings);
-	}
-
-	// Enable the playlist feature for PowerPress
-	if( !empty($GeneralSettings['playlist_player']) ) // Either not set or set on
-	{
-		require_once(POWERPRESS_ABSPATH.'/powerpress-playlist.php');
-	}
-
+	
+	// Translation support loaded:
+	// load_plugin_textdomain('powerpress', false, dirname(plugin_basename(__FILE__)));
+	
+	if( isset($_GET['powerpress_pinw']) )
+		powerpress_do_pinw($_GET['powerpress_pinw'], @$GeneralSettings['process_podpress']);
+	
+	if( @$GeneralSettings['player_options'] )
+		require_once( dirname(__FILE__).'/powerpress-player.php');
+	
 	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
 		return false; // Another podcasting plugin is enabled...
-
+	
 	// If we are to process podpress data..
-	if( !empty($GeneralSettings['process_podpress']) )
+	if( isset($GeneralSettings['process_podpress']) && $GeneralSettings['process_podpress'] )
 	{
 		powerpress_podpress_redirect_check();
+		add_shortcode('display_podcast', 'powerpress_shortcode_handler');
 	}
-
+	
 	// Add the podcast feeds;
-	if( !defined('POWERPRESS_NO_PODCAST_FEED') )
-	{
-		add_feed('podcast', 'powerpress_do_podcast_feed');
-	}
-
+	add_feed('podcast', 'powerpress_do_podcast_feed');
 	if( $GeneralSettings && isset($GeneralSettings['custom_feeds']) && is_array($GeneralSettings['custom_feeds']) )
 	{
-		foreach( $GeneralSettings['custom_feeds'] as $feed_slug=> $feed_title )
+		while( list($feed_slug,$feed_title) = each($GeneralSettings['custom_feeds']) )
 		{
 			if( $feed_slug != 'podcast' )
 				add_feed($feed_slug, 'powerpress_do_podcast_feed');
 		}
-	}
-
-	if( !empty($GeneralSettings['posttype_podcasting']) )
-	{
-		// Loop through the posttype podcasting settings and set the feeds for the custom post type slugs...
-		global $wp_rewrite;
-
-
-		$FeedSlugPostTypesArray = get_option('powerpress_posttype-podcasting'); // Changed field slightly so it does not conflict with a post type "podcasting"
-		if( $FeedSlugPostTypesArray === false )
+		
+		// FeedSmith support...
+		if( isset($_GET['feed']) )
 		{
-			// Simple one-time fix...
-			$FeedSlugPostTypesArray = get_option('powerpress_posttype_podcasting');
-			if( empty($FeedSlugPostTypesArray) )
-				$FeedSlugPostTypesArray = array();
-			update_option('powerpress_posttype-podcasting', $FeedSlugPostTypesArray);
-			if( !array_key_exists('title', $FeedSlugPostTypesArray) ) // AS long as it doesn't have post type specific settings...
-				delete_option('powerpress_posttype_podcasting');
-		}
-
-		if( empty($FeedSlugPostTypesArray) )
-		{
-			$FeedSlugPostTypesArray = array();
-		}
-		foreach( $FeedSlugPostTypesArray as $feed_slug=> $FeedSlugPostTypes )
-		{
-			if ( !in_array($feed_slug, $wp_rewrite->feeds) ) // we need to add this feed name
+			switch($_GET['feed'])
 			{
-				add_feed($feed_slug, 'powerpress_do_podcast_feed');
-				foreach( $FeedSlugPostTypes as $post_type_slug=> $title )
-				{
-					add_rewrite_rule( '/'. $post_type_slug .'/feed/'. $feed_slug .'/?$', 'index.php?post_type='. $post_type_slug .'&feed='.$feed_slug, 'top' ); // capture the post type feeds
-					add_rewrite_rule( '/'. $post_type_slug .'/feed/'. $feed_slug .'/?$', 'index.php?post_type='. $post_type_slug .'&feed='.$feed_slug, 'bottom' ); // capture the post type feeds
+				case '':
+				case 'feed':
+				case 'atom':
+				case 'rss':
+				case 'comments-rss2':
+				case 'rss2': break; // Let FeedSmith redirect these feeds if it wants
+				default: { // Otherwise lets remove FeedSmith
+					if( has_action('init', 'ol_check_url') !== false )
+						remove_action('init', 'ol_check_url');
 				}
 			}
 		}
 	}
-
-	if( defined('GAWP_VERSION') )
-	{
-		add_filter('the_content', 'powerpress_yoast_gawp_fix', 120 );
-	}
-
-	if( !empty($GeneralSettings['subscribe_links']) )
-	{
-		// 2 Subscribe page shortocde [powerpress_subscribe feedslug="podcast"]
-		// 3 Subscribe sidebar widget: iTunes, RSS
-		add_filter('powerpress_player_subscribe_links', 'powerpressplayer_link_subscribe_pre', 1, 3);
-		add_filter('powerpress_player_subscribe_links', 'powerpressplayer_link_subscribe_post', 1000, 3);
-	}
-	wp_register_style(
-			'powerpress-subscribe-style',
-			powerpress_get_root_url() . 'css/subscribe.css',
-			array(),
-			'20141021',
-			'all' );
-
-	if( !empty($GeneralSettings['rss_emoji']) ) {
-		if( has_filter('the_content_feed',   'wp_staticize_emoji') ) {
-			remove_filter( 'the_content_feed', 'wp_staticize_emoji' ); // Remove the emoji images
-			remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
-			//add_filter( 'the_content_feed', 'wp_encode_emoji' ); // Convert an emoji to &#x1Fxxx;
-			//add_filter( 'get_wp_title_rss', 'wp_encode_emoji' );
-		}
-	}
-
-    if( !defined('POWERPRESS_NO_REMOVE_WP_HEAD') ) {
-        remove_action('wp_head', 'feed_links', 2);
-        remove_action('wp_head', 'feed_links_extra', 3);
-    }
-
-    add_filter( 'the_guid', 'powerpress_the_guid', 11 );
-
-
-
-    if (!isset($GeneralSettings)) {
-        $GeneralSettings = get_option('powerpress_general');
-    }
-
-    if (!empty($GeneralSettings['powerpress_network'])) {
-        require_once( POWERPRESS_ABSPATH .'/powerpress-network.php');
-        if (class_exists('PowerPressNetwork')) {
-            $GLOBALS['ppn_object'] = new PowerPressNetwork('powerpressadmin_basic');
-            $GLOBALS['ppn_object']->setDisplay();
-
-            if (is_admin()) {
-                if (defined('WP_DEBUG')) {
-                    if (WP_DEBUG) {
-                        wp_register_style('powerpress-network', powerpress_get_root_url() . 'css/style.css', array(), POWERPRESS_VERSION);
-                    } else {
-                        wp_register_style('powerpress-network', powerpress_get_root_url() . 'css/style.min.css', array(), POWERPRESS_VERSION);
-                    }
-                }
-                else {
-                    wp_register_style('powerpress-network', powerpress_get_root_url() . 'css/style.min.css', array(), POWERPRESS_VERSION);
-                }
-
-                wp_enqueue_style('powerpress-network');
-                //wp_enqueue_script('powerpress-network', $this::powerpress_network_plugin_url() . 'js/admin.js', array('jquery'));
-            }
-
-            $plugin_url = plugin_dir_url(__FILE__);
-            //wp_enqueue_style('style', $plugin_url . 'css/stylesheet.css');
-
-            if (defined('WP_DEBUG')) {
-                if (WP_DEBUG) {
-                    wp_enqueue_style('style', $plugin_url . 'css/blueprint.css', array(), POWERPRESS_VERSION);
-                } else {
-                    wp_enqueue_style('style', $plugin_url . 'css/blueprint.min.css', array(), POWERPRESS_VERSION);
-                }
-            } else {
-                wp_enqueue_style('style', $plugin_url . 'css/blueprint.min.css', array(), POWERPRESS_VERSION);
-            }
-        }
-    }
-
 }
 
-add_action('init', 'powerpress_init', -100); // We need to add the feeds before other plugins start screwing with them
-
-function powerpress_init_block() {
-    if (function_exists('register_block_type')) {
-        // register block(s)
-        register_block_type(__DIR__ . '/blocks/player-block/build', array('render_callback' => function ($attributes, $content, $block) {
-            $return = '';
-            $GeneralSettings = get_option('powerpress_general');
-
-            // first, dropdown to select feed if necessary
-            $is_backend = defined('REST_REQUEST') && REST_REQUEST == true && filter_input(INPUT_GET, 'context', FILTER_SANITIZE_SPECIAL_CHARS) == 'edit';
-            if ($is_backend && !empty($GeneralSettings['custom_feeds']) && !empty($attributes['id'])) {
-                $return .= "<select id='select-feed-{$attributes['id']}' disabled>";
-                if (empty($attributes['feed_slug'])) {
-                    $return .= '<option value="" class="pp-block-select">Channel: No selection</option>';
-                } else {
-                    $return .= '<option value="" class="pp-block-select">Channel: No selection</option>';
-                }
-                if ($attributes['feed_slug'] == 'podcast') {
-                    $return .= '<option value="podcast" class="pp-block-select" selected>Channel: Main Feed</option>';
-                } else {
-                    $return .= '<option value="podcast" class="pp-block-select">Channel: Main Feed</option>';
-                }
-                foreach ($GeneralSettings['custom_feeds'] as $slug => $title) {
-                    if (!empty($attributes['feed_slug']) && $attributes['feed_slug'] == $slug) {
-                        $return .= '<option value="' . $slug . '" class="pp-block-select" selected>' . 'Channel: ' . $title . '</p>';
-                    } else {
-                        $return .= '<option value="' . $slug . '" class="pp-block-select">' . 'Channel: ' . $title . '</p>';
-                    }
-                }
-                $return .= "</select>";
-            }
-
-            // print shortcode on public side
-            if (!$is_backend) {
-                if (!empty($attributes['feed_slug'])) {
-                    return '[powerpress channel="' . $attributes['feed_slug'] . '"]';
-                }
-                return '';
-            }
-
-            if (!empty($attributes['feed_slug'])) {
-                // for editor, generate html from the shortcode and send it
-                $return .= "<div>";
-                $return .= "<p class='pp-block-error-{$attributes['id']}'></p><div class='pp-block-sample'>";
-                $return .= do_shortcode('[powerpress sample="1" channel="' . $attributes['feed_slug'] . '"]');
-                $return .= "</div></div>";
-            }
-
-            // randomly, sometimes, when we add the clientId on the frontend, the block does not re-render and just returns empty
-            if (empty($return)) {
-                $return = "<p class='alert alert-danger'>" . __("Something went wrong. Please delete this block and restart it.", "powerpress") . "</p>";
-            }
-            return $return;
-        }, 'attributes' => array(
-            'updated' => array(
-                'type' => 'boolean',
-                'default' => false,
-            ),
-            'feed_slug' => array(
-                'type' => 'string',
-                'default' => empty($GeneralSettings['custom_feeds']) ? 'podcast' : '',
-            ),
-            'id' => array(
-                'type' => 'string',
-                'default' => '',
-            ),
-        )));
-    }
-}
-
-add_action('init', 'powerpress_init_block', 100); // We need to add this AFTER everything initializes
-
-
-function powerpress_wp_print_styles()
-{
-	$Settings = get_option('powerpress_general');
-
-	if( !empty($Settings['audio_player_max_width']) )
-	{
-		echo '<style type="text/css">'."\n";
-		if( is_numeric($Settings['audio_player_max_width']) )
-			$Settings['audio_player_max_width'] .= 'px';
-		echo '.powerpress_player .wp-audio-shortcode { max-width: '.$Settings['audio_player_max_width'].'; }'."\n";
-		echo '</style>'."\n";
-	}
-}
-
-add_action('wp_print_styles', 'powerpress_wp_print_styles');
-
-function powerpress_request($qv)
-{
-	if( !empty($qv['feed']) )
-	{
-		$podcast_feed_slug = false;
-		if( $qv['feed'] == 'podcast' ) {
-			$GeneralSettings = get_option('powerpress_general');
-			if( empty($GeneralSettings['posttype_podcasting']) )
-				$podcast_feed_slug = 'podcast';
-		} else if( $qv['feed'] == 'rss' || $qv['feed'] == 'rss2' || $qv['feed'] == 'atom' || $qv['feed'] == 'rdf' || $qv['feed'] == 'feed' ) { //  'feed', 'rdf', 'rss', 'rss2', 'atom'
-			// Skip
-		} else {
-			$GeneralSettings = get_option('powerpress_general');
-			if( empty($GeneralSettings['posttype_podcasting']) && isset($GeneralSettings['custom_feeds']) && is_array($GeneralSettings['custom_feeds']) && !empty($GeneralSettings['custom_feeds'][ $qv['feed'] ] ) )
-				$podcast_feed_slug = $qv['feed'];
-
-
-		}
-
-		if( $podcast_feed_slug )
-		{
-			if( !defined('POWERPRESS_POSTTYPE_MIXING') && $qv['feed'] == 'podcast' ) {
-				$qv['post_type'] = 'post';
-			} else {
-				$qv['post_type'] = get_post_types( array('public'=> true, 'capability_type'=>'post') );
-				if( !empty($qv['post_type']['attachment']) )
-					unset($qv['post_type']['attachment']);
-			}
-
-			$FeedCustom = get_option('powerpress_feed_'.$podcast_feed_slug); // Get custom feed specific settings
-			// See if the user set a custom post type only...
-			if( !empty($FeedCustom) && !empty( $FeedCustom['custom_post_type']) )
-				$qv['post_type'] = $FeedCustom['custom_post_type'];
-		}
-	}
-	return $qv;
-}
-
-add_filter('request', 'powerpress_request');
-
-
-function powerpress_plugins_loaded()
-{
-	// Translation support loaded:
-	load_plugin_textdomain('powerpress', // domain / keyword name of plugin
-		POWERPRESS_ABSPATH .'/languages', // Absolute path
-		basename(POWERPRESS_ABSPATH).'/languages' ); // relative path in plugins folder
-
-/*
-####
-# Defines that effect translation defined now:
-####
-*/
-	// Set specific play and download labels for your installation of PowerPress
-	if( !defined('POWERPRESS_LINKS_TEXT') )
-		define('POWERPRESS_LINKS_TEXT', __('Podcast', 'powerpress') );
-	if( !defined('POWERPRESS_DURATION_TEXT') )
-		define('POWERPRESS_DURATION_TEXT', __('Duration', 'powerpress') );
-	if( !defined('POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT') )
-		define('POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT', __('Play in new window', 'powerpress') );
-	if( !defined('POWERPRESS_DOWNLOAD_TEXT') )
-		define('POWERPRESS_DOWNLOAD_TEXT', __('Download', 'powerpress') );
-	if( !defined('POWERPRESS_PLAY_TEXT') )
-		define('POWERPRESS_PLAY_TEXT', __('Play', 'powerpress') );
-	if( !defined('POWERPRESS_EMBED_TEXT') )
-		define('POWERPRESS_EMBED_TEXT', __('Embed', 'powerpress') );
-	if( !defined('POWERPRESS_READ_TEXT') )
-		define('POWERPRESS_READ_TEXT', __('Read', 'powerpress') );
-}
-add_action('plugins_loaded', 'powerpress_plugins_loaded');
-
-
-function powerpress_w3tc_can_print_comment($settings)
-{
-	 return false;
-}
-
-// Disable minifying if W3TC is enabled
-function powerpress_w3tc_minify_enable($enable)
-{
-	if( is_feed() )
-		return false;
-	return $enable;
-}
+add_action('init', 'powerpress_init', 9);
 
 // Load the general feed settings for feeds handled by powerpress
 function powerpress_load_general_feed_settings()
 {
 	global $wp_query;
 	global $powerpress_feed;
-
+	
 	if( $powerpress_feed !== false ) // If it is not false (either NULL or an array) then we already looked these settings up
 	{
 		$powerpress_feed = false;
-
+		
 		// Get the powerpress settings
 		$GeneralSettings = get_option('powerpress_general');
 		if( !isset($GeneralSettings['custom_feeds']['podcast']) )
 			$GeneralSettings['custom_feeds']['podcast'] = 'Podcast Feed'; // Fixes scenario where the user never configured the custom default podcast feed.
-		if( empty($GeneralSettings['default_url']) )
-			$GeneralSettings['default_url'] = '';
-
+		
 		if( $GeneralSettings )
 		{
 			$FeedSettingsBasic = get_option('powerpress_feed'); // Get overall feed settings
-			if( is_feed() && defined( 'WPCACHEHOME' ) && empty($GeneralSettings['allow_feed_comments']) )
-			{
-				global $wp_super_cache_comments;
-				$wp_super_cache_comments = 0;
-			}
-
-			if( is_feed() && defined('W3TC') && empty($GeneralSettings['allow_feed_comments']) )
-			{
-				add_filter( 'w3tc_can_print_comment', 'powerpress_w3tc_can_print_comment', 10, 1 );
-			}
-
-			if( is_feed() && defined('W3TC') )
-			{
-				add_filter( 'w3tc_minify_enable', 'powerpress_w3tc_minify_enable');
-			}
-
+				
 			// If we're in advanced mode and we're dealing with a category feed we're extending, lets work with it...
-			if( is_category() && isset($GeneralSettings['custom_cat_feeds']) && is_array($GeneralSettings['custom_cat_feeds']) && in_array( get_query_var('cat'), $GeneralSettings['custom_cat_feeds']) )
+			if( is_category() && is_array($GeneralSettings['custom_cat_feeds']) && in_array( get_query_var('cat'), $GeneralSettings['custom_cat_feeds']) )
 			{
 				$cat_ID = get_query_var('cat');
 				$FeedCustom = get_option('powerpress_cat_feed_'.$cat_ID); // Get custom feed specific settings
 				$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $FeedSettingsBasic);
-
+				
 				$powerpress_feed = array();
-				if( !empty($GeneralSettings['feed_accel']) )
-					$powerpress_feed['feed_accel'] = true;
 				$powerpress_feed['is_custom'] = true;
+				$powerpress_feed['itunes_custom'] = ($GeneralSettings['episode_box_mode'] == 2);
 				$powerpress_feed['category'] = $cat_ID;
-				$powerpress_feed['process_podpress'] = !empty($GeneralSettings['process_podpress']); // Category feeds could originate from Podpress
+				$powerpress_feed['process_podpress'] = $GeneralSettings['process_podpress']; // Category feeds could originate from Podpress
 				$powerpress_feed['rss_language'] = ''; // default, let WordPress set the language
-				$powerpress_feed['default_url'] = '';
-				if( !empty($GeneralSettings['default_url']) )
-					$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
-				// switching from 'not set' 'yes' 'clean' to 'true' 'false'--for backwards compatibility, 'not set' will now be 'false'
-				$explicit_array = array("false", "true", "false");
+				$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
+				$explicit_array = array("no", "yes", "clean");
 				$powerpress_feed['explicit'] = $explicit_array[$Feed['itunes_explicit']];
-				if( !empty($Feed['itunes_talent_name']) )
+				if( $Feed['itunes_talent_name'] )
 					$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
 				else
-					$powerpress_feed['itunes_talent_name'] = get_wp_title_rss();
-				$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
-				if( !empty($GeneralSettings['seo_itunes']) )
-					$powerpress_feed['enhance_itunes_summary'] = 1;
-				$powerpress_feed['posts_per_rss'] = false;
-				if( !empty($Feed['posts_per_rss']) && is_numeric($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
-					$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
-				$powerpress_feed['feed_redirect_url'] = '';
-				if( !empty($Feed['feed_redirect_url']) )
+					$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
+				$powerpress_feed['enhance_itunes_summary'] = @$Feed['enhance_itunes_summary'];
+				$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
+				if( $Feed['feed_redirect_url'] != '' )
 					$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
 				if( $Feed['itunes_author_post'] == true )
 					$powerpress_feed['itunes_author_post'] = true;
 				if( $Feed['rss_language'] != '' )
 					$powerpress_feed['rss_language'] = $Feed['rss_language'];
-
-				if( !empty($GeneralSettings['podcast_embed_in_feed']) )
-					$powerpress_feed['podcast_embed_in_feed'] = true;
-				if( !empty($Feed['maximize_feed']) )
-					$powerpress_feed['maximize_feed'] = true;
-                if( !empty($Feed['unlock_podcast']) )
-                    $powerpress_feed['unlock_podcast'] = true;
-				if( !empty($Feed['episode_itunes_image']) && !empty($Feed['itunes_image']) )
-					$powerpress_feed['itunes_image'] = $Feed['itunes_image'];
 				return;
 			}
-			else if( ( defined('POWERPRESS_TAXONOMY_PODCASTING') || !empty($GeneralSettings['taxonomy_podcasting']) ) && ( is_tag() || is_tax() ) )
-			{
-				// We need to get the term_id and the tax_id (tt_id)
-				$term_slug = get_query_var('term');
-				$taxonomy = get_query_var('taxonomy');
-
-				if( empty($term_slug) && empty($taxonomy) ) // Handle situation where tag is the taxonomy we're working with
-				{
-					$term_slug = get_query_var('tag');
-					if( !empty($term_slug) )
-						$taxonomy = 'post_tag';
-				}
-
-				$term = false;
-				if( !empty($term_slug) && !empty($taxonomy) )
-				{
-					$term = term_exists($term_slug, $taxonomy);
-				}
-
-				if( !empty($term['term_taxonomy_id']) )
-				{
-					$FeedCustom = get_option('powerpress_taxonomy_'.$term['term_taxonomy_id'] ); // Get custom feed specific settings
-					if( $FeedCustom )
-					{
-						$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $FeedSettingsBasic);
-
-						$powerpress_feed = array();
-						if( !empty($GeneralSettings['feed_accel']) )
-							$powerpress_feed['feed_accel'] = true;
-						$powerpress_feed['is_custom'] = true;
-						$powerpress_feed['term_taxonomy_id'] = $term['term_taxonomy_id'];
-						$powerpress_feed['process_podpress'] = false; // Taxonomy feeds will not originate from Podpress
-						$powerpress_feed['rss_language'] = ''; // default, let WordPress set the language
-						$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
-                        // switching from 'not set' 'yes' 'clean' to 'true' 'false'--for backwards compatibility, 'not set' will now be 'false'
-                        $explicit_array = array("false", "true", "false");
-						$powerpress_feed['explicit'] = $explicit_array[$Feed['itunes_explicit']];
-						if( !empty($Feed['itunes_talent_name']) )
-							$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
-						else
-							$powerpress_feed['itunes_talent_name'] = get_wp_title_rss();
-						$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
-						if( !empty($GeneralSettings['seo_itunes']) )
-							$powerpress_feed['enhance_itunes_summary'] = 1;
-						$powerpress_feed['posts_per_rss'] = false;
-						if( !empty($Feed['posts_per_rss']) && is_numeric($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
-							$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
-						if( $Feed['feed_redirect_url'] != '' )
-							$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
-						if( $Feed['itunes_author_post'] == true )
-							$powerpress_feed['itunes_author_post'] = true;
-						if( $Feed['rss_language'] != '' )
-							$powerpress_feed['rss_language'] = $Feed['rss_language'];
-
-						if( !empty($GeneralSettings['podcast_embed_in_feed']) )
-							$powerpress_feed['podcast_embed_in_feed'] = true;
-						if( !empty($Feed['maximize_feed']) )
-							$powerpress_feed['maximize_feed'] = true;
-                        if( !empty($Feed['unlock_podcast']) )
-                            $powerpress_feed['unlock_podcast'] = true;
-						if( !empty($Feed['episode_itunes_image']) && !empty($Feed['itunes_image']) )
-							$powerpress_feed['itunes_image'] = $Feed['itunes_image'];
-						return;
-					}
-				}
-			}
-
+			
 			$feed_slug = get_query_var('feed');
-			// Are we dealing with a custom podcast channel or a custom post type podcast feed...
-			if( !empty($GeneralSettings['posttype_podcasting']) || isset($GeneralSettings['custom_feeds'][ $feed_slug ]) )
+			
+			if( isset($GeneralSettings['custom_feeds']) && is_array($GeneralSettings['custom_feeds']) && isset($GeneralSettings['custom_feeds'][ $feed_slug ] ))
 			{
-				$Feed = false;
-				if( !empty($GeneralSettings['posttype_podcasting']) )
-				{
-					$post_type = get_query_var('post_type');
-
-					if( !empty($post_type) )
-					{
-						if ( is_array( $post_type ) ) {
-							$post_type = reset( $post_type ); // get first element in array
-						}
-
-						// Get the settings for this podcast post type
-						$PostTypeSettingsArray = get_option('powerpress_posttype_'. $post_type);
-						if( !empty($PostTypeSettingsArray[ $feed_slug ]) )
-						{
-							$FeedCustom = $PostTypeSettingsArray[ $feed_slug ];
-							$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $FeedSettingsBasic);
-							$Feed['post_type'] = $post_type;
-						}
-					}
-				}
-				if( empty($Feed) && isset($GeneralSettings['custom_feeds'][ $feed_slug ]) )
-				{
-					$FeedCustom = get_option('powerpress_feed_'.$feed_slug); // Get custom feed specific settings
-					$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $FeedSettingsBasic, ($feed_slug == 'podcast') );
-				}
-
-				if( $Feed )
-				{
-					$powerpress_feed = array();
-					if( !empty($GeneralSettings['feed_accel']) )
-						$powerpress_feed['feed_accel'] = true;
-					$powerpress_feed['is_custom'] = true;
-					$powerpress_feed['feed-slug'] = $feed_slug;
-					if( !empty($Feed['post_type']) )
-						$powerpress_feed['post_type'] = $Feed['post_type'];
-					$powerpress_feed['process_podpress'] = ($feed_slug=='podcast'? !empty($GeneralSettings['process_podpress']): false); // We don't touch podpress data for custom feeds
-					$powerpress_feed['rss_language'] = ''; // RSS language should be set by WordPress by default
-					$powerpress_feed['default_url'] = '';
-					if( !empty($powerpress_feed['default_url']) )
-						$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
-                    // switching from 'not set' 'yes' 'clean' to 'true' 'false'--for backwards compatibility, 'not set' will now be 'false'
-                    $explicit = array("false", "true", "false");
-					$powerpress_feed['explicit'] ='false';
-					if( !empty($Feed['itunes_explicit']) )
-						$powerpress_feed['explicit'] = $explicit[ $Feed['itunes_explicit'] ];
-					if( !empty($Feed['itunes_talent_name']) )
-						$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
-					else
-						$powerpress_feed['itunes_talent_name'] = get_wp_title_rss();
-					$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
-					if( !empty($GeneralSettings['seo_itunes']) )
-						$powerpress_feed['enhance_itunes_summary'] = 1;
-					$powerpress_feed['posts_per_rss'] = false;
-					if( !empty($Feed['posts_per_rss']) && is_numeric($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
-						$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
-					if( !empty($Feed['feed_redirect_url']) )
-						$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
-					if( !empty($Feed['itunes_author_post'] ) )
-						$powerpress_feed['itunes_author_post'] = true;
-					if( !empty($Feed['rss_language']) )
-						$powerpress_feed['rss_language'] = $Feed['rss_language'];
-					if( !empty($GeneralSettings['podcast_embed_in_feed']) )
-						$powerpress_feed['podcast_embed_in_feed'] = true;
-					if( !empty($Feed['maximize_feed']) )
-						$powerpress_feed['maximize_feed'] = true;
-                    if( !empty($Feed['unlock_podcast']) )
-                        $powerpress_feed['unlock_podcast'] = true;
-					if( !empty($Feed['episode_itunes_image']) && !empty($Feed['itunes_image']) )
-						$powerpress_feed['itunes_image'] = $Feed['itunes_image'];
-					return;
-				}
+				$FeedCustom = get_option('powerpress_feed_'.$feed_slug); // Get custom feed specific settings
+				$Feed = powerpress_merge_empty_feed_settings($FeedCustom, $FeedSettingsBasic);
+				
+				$powerpress_feed = array();
+				$powerpress_feed['is_custom'] = true;
+				$powerpress_feed['itunes_custom'] = ($GeneralSettings['episode_box_mode'] == 2);
+				$powerpress_feed['feed-slug'] = $feed_slug;
+				$powerpress_feed['process_podpress'] = ($feed_slug=='podcast'? $GeneralSettings['process_podpress']: false); // We don't touch podpress data for custom feeds
+				$powerpress_feed['rss_language'] = ''; // RSS language should be set by WordPress by default
+				$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
+				$explicit = array("no", "yes", "clean");
+				$powerpress_feed['explicit'] = $explicit[$Feed['itunes_explicit']];
+				if( $Feed['itunes_talent_name'] )
+					$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
+				else
+					$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
+				if( version_compare( '5', phpversion(), '>=' ) )
+					$powerpress_feed['enhance_itunes_summary'] = 0;
+				else
+					$powerpress_feed['enhance_itunes_summary'] = @$Feed['enhance_itunes_summary'];
+				$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
+				if( $Feed['feed_redirect_url'] != '' )
+					$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
+				if( $Feed['itunes_author_post'] == true )
+					$powerpress_feed['itunes_author_post'] = true;
+				if( $Feed['rss_language'] != '' )
+					$powerpress_feed['rss_language'] = $Feed['rss_language'];
+				return;
 			}
-
-			if( !isset($FeedSettingsBasic['apply_to']) )
-				$FeedSettingsBasic['apply_to'] = 1;
 
 			// We fell this far,we must be in simple mode or the user never saved customized their custom feed settings
 			switch( $FeedSettingsBasic['apply_to'] )
@@ -2500,52 +963,38 @@ function powerpress_load_general_feed_settings()
 				{
 					if( $feed_slug != 'feed' && $feed_slug != 'rss2' && $feed_slug != 'podcast' )
 						break; // We're only adding podcasts to the rss2 feed in this situation
-
+					
 					if( $wp_query->is_category ) // don't touch the category feeds...
 						break;
-
+					
 					if( $wp_query->is_tag ) // don't touch the tag feeds...
 						break;
-
+						
 					if( $wp_query->is_comment_feed ) // don't touch the comments feeds...
-						break;
+						break;	
 				} // important: no break here!
 				case 1: // All feeds
 				{
 					$powerpress_feed = array(); // Only store what's needed for each feed item
-					if( !empty($GeneralSettings['feed_accel']) )
-						$powerpress_feed['feed_accel'] = true;
 					$powerpress_feed['is_custom'] = false; // ($feed_slug == 'podcast'?true:false);
+					$powerpress_feed['itunes_custom'] = ($GeneralSettings['episode_box_mode'] == 2);
 					$powerpress_feed['feed-slug'] = $feed_slug;
-					$powerpress_feed['process_podpress'] = !empty($GeneralSettings['process_podpress']); // We don't touch podpress data for custom feeds
-					$powerpress_feed['default_url'] = '';
-					if( !empty($GeneralSettings['default_url']) )
-						$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
-                    // switching from 'not set' 'yes' 'clean' to 'true' 'false'--for backwards compatibility, 'not set' will now be 'false'
-                    $explicit = array("false", "true", "false");
-					$powerpress_feed['explicit'] = 'false';
-					if( !empty($FeedSettingsBasic['itunes_explicit']) )
-						$powerpress_feed['explicit'] = $explicit[$FeedSettingsBasic['itunes_explicit']];
-					if( !empty($FeedSettingsBasic['itunes_talent_name']) )
+					$powerpress_feed['process_podpress'] = $GeneralSettings['process_podpress']; // We don't touch podpress data for custom feeds
+					$powerpress_feed['default_url'] = rtrim($GeneralSettings['default_url'], '/') .'/';
+					$explicit = array("no", "yes", "clean");
+					$powerpress_feed['explicit'] = $explicit[$FeedSettingsBasic['itunes_explicit']];
+					if( $FeedSettingsBasic['itunes_talent_name'] )
 						$powerpress_feed['itunes_talent_name'] = $FeedSettingsBasic['itunes_talent_name'];
 					else
-						$powerpress_feed['itunes_talent_name'] = get_wp_title_rss();
-					$powerpress_feed['enhance_itunes_summary'] = 0;
-					if( isset($FeedSettingsBasic['enhance_itunes_summary']) )
-						$powerpress_feed['enhance_itunes_summary'] = $FeedSettingsBasic['enhance_itunes_summary'];
-					if( !empty($GeneralSettings['seo_itunes']) )
-						$powerpress_feed['enhance_itunes_summary'] = 1;
-					$powerpress_feed['posts_per_rss'] = false;
-					if( !empty($FeedSettingsBasic['posts_per_rss']) && is_numeric($FeedSettingsBasic['posts_per_rss']) && $FeedSettingsBasic['posts_per_rss'] > 0 )
-						$powerpress_feed['posts_per_rss'] = $FeedSettingsBasic['posts_per_rss'];
-					if( !empty($FeedSettingsBasic['itunes_author_post']) )
+						$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
+					if( version_compare( '5', phpversion(), '>=' ) )
+						$powerpress_feed['enhance_itunes_summary'] = 0;
+					else
+						$powerpress_feed['enhance_itunes_summary'] = @$FeedSettingsBasic['enhance_itunes_summary'];
+					$powerpress_feed['posts_per_rss'] = $FeedSettingsBasic['posts_per_rss'];
+					if( $FeedSettingsBasic['itunes_author_post'] == true )
 						$powerpress_feed['itunes_author_post'] = true;
 					$powerpress_feed['rss_language'] = ''; // Cannot set the language setting in simple mode
-					if( !empty($GeneralSettings['podcast_embed_in_feed']) )
-						$powerpress_feed['podcast_embed_in_feed'] = true;
-					if( !empty($FeedSettingsBasic['episode_itunes_image']) && !empty($FeedSettingsBasic['itunes_image']) )
-						$powerpress_feed['itunes_image'] = $FeedSettingsBasic['itunes_image'];
-
 				}; break;
 				// All other cases we let fall through
 			}
@@ -2558,7 +1007,7 @@ function powerpress_is_podcast_feed()
 {
 	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
 		return false; // Another podcasting plugin is enabled...
-
+	
 	global $powerpress_feed;
 	if( $powerpress_feed !== false && !is_array($powerpress_feed) )
 		powerpress_load_general_feed_settings();
@@ -2572,7 +1021,7 @@ function powerpress_is_custom_podcast_feed()
 {
 	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
 		return false; // Another podcasting plugin is enabled...
-
+		
 	global $powerpress_feed;
 	if( $powerpress_feed !== false && !is_array($powerpress_feed) )
 		powerpress_load_general_feed_settings();
@@ -2581,48 +1030,17 @@ function powerpress_is_custom_podcast_feed()
 	return $powerpress_feed['is_custom'];
 }
 
-function powerpress_posts_fields($cols)
-{
-	if( !is_feed() )
-		return $cols;
-
-	if( is_category() || is_tag() || is_tax() ) {
-		if( get_query_var('feed') !== 'podcast' )
-			return $cols;
-	}
-
-	if( powerpress_is_custom_podcast_feed() || get_query_var('feed') === 'podcast' )
-	{
-		if( !empty($GLOBALS['powerpress_feed']['feed_accel']) )
-		{
-			$feed_slug = get_query_var('feed');
-			global $wpdb;
-			$cols .= ", pp_{$wpdb->postmeta}.meta_value AS podcast_meta_value ";
-		}
-	}
-
-  return $cols;
-}
-//$fields = apply_filters_ref_array( 'posts_fields', array( $fields, &$this ) );
-add_filter('posts_fields', 'powerpress_posts_fields' );
-
 function powerpress_posts_join($join)
-{
-	if( !is_feed() )
+{	
+	if( is_category() )
 		return $join;
-
-	if( is_category() || is_tag() || is_tax() ) {
-		if( get_query_var('feed') !== 'podcast' )
-			return $join;
-	}
-
-	if( powerpress_is_custom_podcast_feed() || get_query_var('feed') === 'podcast' )
+		
+	if( is_feed() && (powerpress_is_custom_podcast_feed() || get_query_var('feed') == 'podcast' ) && !is_category() )
 	{
 		global $wpdb;
-		$join .= " INNER JOIN {$wpdb->postmeta} AS pp_{$wpdb->postmeta} ";
-		$join .= " ON {$wpdb->posts}.ID = pp_{$wpdb->postmeta}.post_id ";
+		$join .= " INNER JOIN {$wpdb->postmeta} ";
+		$join .= " ON {$wpdb->posts}.ID = {$wpdb->postmeta}.post_id ";
 	}
-
   return $join;
 }
 
@@ -2630,27 +1048,23 @@ add_filter('posts_join', 'powerpress_posts_join' );
 
 function powerpress_posts_where($where)
 {
-	if( !is_feed() )
+	if( is_category() )
 		return $where;
-	if( is_category() || is_tag() || is_tax() ) {
-		if( get_query_var('feed') !== 'podcast' )
-			return $where;
-	}
-
-	if( powerpress_is_custom_podcast_feed() || get_query_var('feed') === 'podcast' )
+		
+	if( is_feed() && (powerpress_is_custom_podcast_feed() || get_query_var('feed') == 'podcast' ) )
 	{
 		global $wpdb, $powerpress_feed;
 		$where .= " AND (";
-
-		if( powerpress_is_custom_podcast_feed() && get_query_var('feed') !== 'podcast' )
-			$where .= " pp_{$wpdb->postmeta}.meta_key = '_". get_query_var('feed') .":enclosure' AND pp_{$wpdb->postmeta}.meta_value NOT LIKE 'no%' ";
-		else
-			$where .= " pp_{$wpdb->postmeta}.meta_key = 'enclosure' AND pp_{$wpdb->postmeta}.meta_value NOT LIKE 'no%' ";
-
+		
+		if( powerpress_is_custom_podcast_feed() && get_query_var('feed') != 'podcast' && !is_category() )
+			$where .= " {$wpdb->postmeta}.meta_key = '_". get_query_var('feed') .":enclosure' ";
+		else	
+			$where .= " {$wpdb->postmeta}.meta_key = 'enclosure' ";
+	
 		// Include Podpress data if exists...
-		if( !empty($powerpress_feed['process_podpress']) && get_query_var('feed') === 'podcast' )
-			$where .= " OR pp_{$wpdb->postmeta}.meta_key = 'podPressMedia' OR pp_{$wpdb->postmeta}.meta_key = '_podPressMedia' ";
-
+		if( $powerpress_feed['process_podpress'] && get_query_var('feed') == 'podcast' )
+			$where .= " OR {$wpdb->postmeta}.meta_key = 'podPressMedia' ";
+		
 		$where .= ") ";
 	}
 	return $where;
@@ -2661,15 +1075,10 @@ add_filter('posts_where', 'powerpress_posts_where' );
 // Add the groupby needed for enclosures only
 function powerpress_posts_groupby($groupby)
 {
-	if( !is_feed() )
+	if( is_category() )
 		return $groupby;
-
-	if( is_category() || is_tag() || is_tax() ) {
-		if( get_query_var('feed') !== 'podcast' )
-			return $groupby;
-	}
-
-	if( powerpress_is_custom_podcast_feed() || get_query_var('feed') === 'podcast' )
+		
+	if( is_feed() && (powerpress_is_custom_podcast_feed() || get_query_var('feed') == 'podcast' ) )
 	{
 		global $wpdb;
 		$groupby = " {$wpdb->posts}.ID ";
@@ -2680,13 +1089,10 @@ add_filter('posts_groupby', 'powerpress_posts_groupby');
 
 function powerpress_post_limits($limits)
 {
-	if( !is_feed() )
-		return $limits;
-
-	if( powerpress_is_custom_podcast_feed() || get_query_var('feed') === 'podcast' )
+	if( is_feed() && powerpress_is_custom_podcast_feed() )
 	{
 		global $powerpress_feed;
-		if( !empty($powerpress_feed['posts_per_rss']) && preg_match('/^(\d)+$/', trim($powerpress_feed['posts_per_rss'])) )
+		if( $powerpress_feed['posts_per_rss'] && preg_match('/^(\d)+$/', trim($powerpress_feed['posts_per_rss'])) )
 			$limits = "LIMIT 0, {$powerpress_feed['posts_per_rss']}";
 	}
 	return $limits;
@@ -2698,7 +1104,7 @@ function powerpress_do_all_pings()
 {
 	global $wpdb;
 	$wpdb->query("DELETE FROM {$wpdb->postmeta} WHERE meta_key = '_encloseme' ");
-
+	
 	// Now call the WordPress do_all_pings()...
 	do_all_pings();
 	remove_action('do_pings', 'do_all_pings');
@@ -2707,9 +1113,322 @@ function powerpress_do_all_pings()
 remove_action('do_pings', 'do_all_pings');
 add_action('do_pings', 'powerpress_do_all_pings', 1, 1);
 
+function powerpress_future_to_publish($post)
+{
+	// Perform iTunes ping here if configured...
+	if( !is_admin() )
+	{ // If the future_to_publish is fired by a web visitor, we need to include the administration code so the iTunes ping goes as planned.
+		$Settings = get_option('powerpress_general');
+		if( isset($Settings['ping_itunes']) && $Settings['ping_itunes'] )
+		{
+			require_once(dirname(__FILE__).'/powerpressadmin.php');
+		}
+	}
+}
+
+add_action('future_to_publish', 'powerpress_future_to_publish');
+
+function powerpress_player_filter($content, $media_url, $ExtraData = array() )
+{
+	global $g_powerpress_player_id;
+	if( !isset($g_powerpress_player_id) )
+		$g_powerpress_player_id = rand(0, 10000);
+	else
+		$g_powerpress_player_id++;
+		
+	// Very important setting, we need to know if the media should auto play or not...
+	$autoplay = false; // (default)
+	if( isset($ExtraData['autoplay']) && $ExtraData['autoplay'] )
+		$autoplay = true;
+	$cover_image = '';
+	if( $ExtraData['image'] )
+		$cover_image = $ExtraData['image'];
+	
+	// Based on $ExtraData, we can determine which type of player to handle here...
+	$Settings = get_option('powerpress_general');
+	if( !isset($Settings['player_function']) )
+		$Settings['player_function'] = 1;
+	$player_width = 320;
+	$player_height = 240;
+	if( isset($Settings['player_width']) && $Settings['player_width'] )
+		$player_width = $Settings['player_width'];
+	if( isset($Settings['player_height']) && $Settings['player_height'] )
+		$player_height = $Settings['player_height'];
+	
+	// Used with some types
+	//$content_type = powerpress_get_contenttype($media_url);
+	
+	$parts = pathinfo($media_url);
+	// Hack to use the audio/mp3 content type to set extension to mp3, some folks use tinyurl.com to mp3 files which remove the file extension...
+	// This hack only covers mp3s.
+	if( isset($EpisodeData['type']) && $EpisodeData['type'] == 'audio/mpeg' && $parts['extension'] != 'mp3' )
+		$parts['extension'] = 'mp3';
+		
+	if( !defined('POWERPRESS_PLAYER') )
+		$Settings['player'] = 'default'; // Use the defaul player in case the POWERPRESS_PLAYER is not defined
+	
+	switch( strtolower($parts['extension']) )
+	{
+		// PDFs:
+		case 'pdf': {
+			return $content; // We don't add a player for PDFs!
+		}; break;
+		
+		// Flash Player:
+		case 'mp3':
+			
+			// FlowPlayer has differeent sizes for audio than for video
+			if( isset($Settings['player_width_audio']) && $Settings['player_width_audio'] )
+				$player_width = $Settings['player_width_audio'];
+			if( $cover_image == '' )
+				$player_height = 24;
+				
+			// Check if we are using a custom flash player...
+			if( isset($Settings['player']) && $Settings['player'] != 'default' ) // If we are using some other flash player than the default flash player
+				return $content;
+				
+		case 'flv': {
+			
+			// Okay we are supposed to use FlowPlayerClassic...
+			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'"></div>'.PHP_EOL;
+			$content .= '<script type="text/javascript">'.PHP_EOL;
+			$content .= "pp_flashembed(\n";
+			$content .= "	'powerpress_player_{$g_powerpress_player_id}',\n";
+			$content .= "	{src: '". powerpress_get_root_url() ."FlowPlayerClassic.swf', width: {$player_width}, height: {$player_height}, wmode: 'transparent' },\n";
+			if( $cover_image ) // 
+				$content .= "	{config: { autoPlay: ". ($autoplay?'true':'false') .", autoBuffering: false, initialScale: 'scale', showFullScreenButton: false, showMenu: false, videoFile: '{$media_url}', splashImageFile: '{$cover_image}', scaleSplash: true, loop: false, autoRewind: true } }\n";
+			else
+				$content .= "	{config: { autoPlay: ". ($autoplay?'true':'false') .", autoBuffering: false, initialScale: 'scale', showFullScreenButton: false, showMenu: false, videoFile: '{$media_url}', loop: false, autoRewind: true } }\n";
+			$content .= ");\n";
+			$content .= "</script>\n";
+		
+		}; break;
+			
+		// Quicktime:
+		case 'm4v':
+		case 'm4a':
+		case 'avi':
+		case 'mpg':
+		case 'mpeg':
+		case 'mp4':
+		case 'm4b':
+		case 'm4r':
+		case 'qt':
+		case 'mov': {
+			
+			$GeneralSettings = get_option('powerpress_general');
+			if( !isset($GeneralSettings['player_scale']) )
+				$GeneralSettings['player_scale'] = 'tofit';
+				
+			// If there is no cover image specified, lets use the default...
+			if( $cover_image == '' )
+				$cover_image = powerpress_get_root_url() . 'play_video_default.jpg';
+			
+			if( $autoplay )
+			{
+				$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'"></div>'.PHP_EOL;
+				$content .= '<script type="text/javascript">'.PHP_EOL;
+				$content .= "powerpress_embed_quicktime('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height}, '{$GeneralSettings['player_scale']}');\n";
+				$content .= "</script>\n";
+			}
+			else
+			{
+				$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">'.PHP_EOL;
+				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
+				$content .= "return powerpress_embed_quicktime('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height}, '{$GeneralSettings['player_scale']}' );";
+				$content .= '">';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
+				$content .= '</a>';
+				$content .= "</div>\n";
+			}
+			
+		}; break;
+		
+		// Windows Media:
+		case 'wma':
+		case 'wmv':
+		case 'asf': {
+			
+			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">';
+			$firefox = (stristr($_SERVER['HTTP_USER_AGENT'], 'firefox') !== false );
+			
+			if( (!$cover_image && !$firefox ) || $autoplay ) // if we don't have a cover image or we're supposed to auto play the media anyway...
+			{
+				$content .= '<object id="winplayer" classid="clsid:6BF52A52-394A-11d3-B153-00C04F79FAA6" width="'. $player_width .'" height="'. $player_height .'" standby="..." type="application/x-oleobject">';
+				$content .= '	<param name="url" value="'. $media_url .'" />';
+				$content .= '	<param name="AutoStart" value="'. ($autoplay?'true':'false') .'" />';
+				$content .= '	<param name="AutoSize" value="true" />';
+				$content .= '	<param name="AllowChangeDisplaySize" value="true" />';
+				$content .= '	<param name="standby" value="Media is loading..." />';
+				$content .= '	<param name="AnimationAtStart" value="true" />';
+				$content .= '	<param name="scale" value="aspect" />';
+				$content .= '	<param name="ShowControls" value="true" />';
+				$content .= '	<param name="ShowCaptioning" value="false" />';
+				$content .= '	<param name="ShowDisplay" value="false" />';
+				$content .= '	<param name="ShowStatusBar" value="false" />';
+				$content .= '	<embed type="application/x-mplayer2" src="'. $media_url .'" width="'. $player_width .'" height="'. $player_height .'" scale="ASPECT" autostart="'. ($autoplay?'1':'0') .'" ShowDisplay="0" ShowStatusBar="0" autosize="1" AnimationAtStart="1" AllowChangeDisplaySize="1" ShowControls="1"></embed>';
+				$content .= '</object>';
+			}
+			else
+			{
+				if( $cover_image == '' )
+					$cover_image = powerpress_get_root_url() . 'play_video_default.jpg';
+				
+				$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">'.PHP_EOL;
+				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
+				$content .= "return powerpress_embed_winplayer('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height} );";
+				$content .= '">';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" border="0" />';
+				$content .= '</a>';
+				$content .= "</div>\n";
+			}
+			
+			if( $firefox )
+			{
+				$content .= '<p style="font-size: 85%;margin-top:0;">'. __('Best viewed with');
+				$content .= ' <a href="http://support.mozilla.com/en-US/kb/Using+the+Windows+Media+Player+plugin+with+Firefox#Installing_the_plugin" target="_blank">';
+				$content .= __('Windows Media Player plugin for Firefox') .'</a></p>';
+			}
+			
+			$content .= "</div>\n";
+			
+		}; break;
+		
+		// Flash:
+		case 'swf': {
+			
+			// If there is no cover image specified, lets use the default...
+			if( $cover_image == '' )
+				$cover_image = powerpress_get_root_url() . 'play_video_default.jpg';
+			
+			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">';
+			if( !$autoplay )
+			{
+				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
+				$content .= "return powerpress_embed_swf('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height} );";
+				$content .= '">';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
+				$content .= '</a>';
+			}
+			$content .= "</div>\n";
+			if( $autoplay )
+			{
+				$content .= '<script type="text/javascript">'.PHP_EOL;
+				$content .= "powerpress_embed_swf('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height} );\n";
+				$content .= "</script>\n";
+			}
+			
+		}; break;
+			
+		// Default, just display the play image. If it is set for auto play, then we don't wnat to open a new window, otherwise we want to open this in a new window..
+		default: {
+		
+			if( $cover_image == '' )
+				$cover_image = powerpress_get_root_url() . 'play_video_default.jpg';
+			
+			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">';
+			$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'"'. ($autoplay?'':' target="_blank"') .'>';
+			$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" border="0" />';
+			$content .= '</a>';
+			$content .= "</div>\n";
+			
+		}; break;
+	}
+	
+	return $content;
+}
+
+add_filter('powerpress_player', 'powerpress_player_filter', 10, 3);
+
+function powerpress_shortcode_handler( $attributes, $content = null )
+{
+	global $post, $g_powerpress_player_added;
+	
+	// We can't add flash players to feeds
+	if( is_feed() )
+		return '';
+	
+	$return = '';
+	$feed = '';
+	$url = '';
+	$image = '';
+	
+	extract( shortcode_atts( array(
+			'url' => '',
+			'feed' => '',
+			'image' => ''
+		), $attributes ) );
+	
+	if( $url )
+	{
+		$url = powerpress_add_redirect_url($url);
+		$content_type = '';
+		// Handle the URL differently...
+		$return = apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($url, 'p'), array('image'=>$image, 'type'=>$content_type) );
+	}
+	else if( $feed )
+	{
+		$EpisodeData = powerpress_get_enclosure_data($post->ID, $feed);
+		if( isset($EpisodeData['embed']) && $EpisodeData['embed'] )
+			$return = $EpisodeData['embed'];
+		
+		if( !isset($EpisodeData['no_player']) )
+		{
+			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed) )
+			{
+				$return .= powerpress_premium_content_message($post->ID, $feed, $EpisodeData);
+				continue;
+			}
+			
+			$return = apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed, 'image'=>$image, 'type'=>$EpisodeData['type']) );
+			$return .= powerpress_get_player_links($post->ID, $feed, $EpisodeData );
+		}
+	}
+	else
+	{
+		$GeneralSettings = get_option('powerpress_general');
+		if( !isset($GeneralSettings['custom_feeds']['podcast']) )
+			$GeneralSettings['custom_feeds']['podcast'] = 'Podcast Feed'; // Fixes scenario where the user never configured the custom default podcast feed.
+		
+		while( list($feed_slug,$feed_title)  = each($GeneralSettings['custom_feeds']) )
+		{
+			if( isset($GeneralSettings['disable_player']) && isset($GeneralSettings['disable_player'][$feed_slug]) )
+				continue;
+			
+			$EpisodeData = powerpress_get_enclosure_data($post->ID, $feed_slug);
+			if( !$EpisodeData && $GeneralSettings['process_podpress'] && $feed_slug == 'podcast' )
+				$EpisodeData = powerpress_get_enclosure_data_podpress($post->ID);
+				
+			if( !$EpisodeData )
+				continue;
+				
+			if( isset($EpisodeData['embed']) && $EpisodeData['embed'] )
+				$return .= $EpisodeData['embed'];
+				
+			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($GeneralSettings) )
+			{
+				$return .= powerpress_premium_content_message($post->ID, $feed_slug, $EpisodeData);
+				continue;
+			}
+				
+			if( !isset($EpisodeData['no_player']) )
+			{
+				$return .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'image'=>$image, 'type'=>$EpisodeData['type']) );
+				$return .= powerpress_get_player_links($post->ID, $feed_slug, $EpisodeData );
+			}
+		}
+	}
+	
+	return $return;
+}
+
+add_shortcode('powerpress', 'powerpress_shortcode_handler');
+
+
 /*
 Helper functions:
 */
+
 function powerpress_podpress_redirect_check()
 {
 	if( preg_match('/podpress_trac\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.*)$/', $_SERVER['REQUEST_URI'], $matches) )
@@ -2718,10 +1437,10 @@ function powerpress_podpress_redirect_check()
 		$mediaNum = $matches[3];
 		//$filename = $matches[4];
 		//$method = $matches[1];
-
+		
 		if( is_numeric($post_id) && is_numeric($mediaNum))
 		{
-			$EpisodeData = powerpress_get_enclosure_data_podpress($post_id, $mediaNum);
+			$EpisodeData = powerpress_get_enclosure_data_podpress($post_id, $mediaNum);	
 			if( $EpisodeData && isset($EpisodeData['url']) )
 			{
 				if( strpos($EpisodeData['url'], 'http://' ) !== 0 && strpos($EpisodeData['url'], 'https://' ) !== 0 )
@@ -2729,7 +1448,7 @@ function powerpress_podpress_redirect_check()
 					die('Error occurred obtaining the URL for the requested media file.');
 					exit;
 				}
-
+				
 				$EnclosureURL = str_replace(' ', '%20', $EpisodeData['url']);
 				header('Location: '.$EnclosureURL, true, 302);
 				header('Content-Length: 0');
@@ -2747,267 +1466,140 @@ function the_powerpress_content()
 
 function get_the_powerpress_content()
 {
-	global $post;
-
-	if( defined('PODPRESS_VERSION') || isset($GLOBALS['podcasting_player_id']) || isset($GLOBALS['podcast_channel_active']) || defined('PODCASTING_VERSION') )
-		return '';
-
-	if( function_exists('post_password_required') )
-	{
-		if( post_password_required($post) )
-			return '';
-	}
-
-	// PowerPress settings:
-	$GeneralSettings = get_option('powerpress_general');
-
-	// No player or links to add to content...
-	if( !empty($GeneralSettings['disable_appearance']) )
-		return $content;
-
-	if( !isset($GeneralSettings['custom_feeds']) )
-    $GeneralSettings['custom_feeds'] = array('podcast'=>'Default Podcast Feed');
-
-	// Re-order so the default podcast episode is the top most...
-	$Temp = $GeneralSettings['custom_feeds'];
-	$GeneralSettings['custom_feeds'] = array();
-	$GeneralSettings['custom_feeds']['podcast'] = 'Default Podcast Feed';
-
-	if (is_array($Temp)){
-        foreach ($Temp as $feed_slug => $feed_title) {
-            if ($feed_slug == 'podcast')
-                continue;
-            $GeneralSettings['custom_feeds'][$feed_slug] = $feed_title;
-        }
-    }
-	// Handle post type feeds....
-	if( !empty($GeneralSettings['posttype_podcasting']) )
-	{
-		$post_type = get_query_var('post_type');
-		if ( is_array( $post_type ) ) {
-			$post_type = reset( $post_type ); // get first element in array
-		}
-
-		// Get the feed slugs and titles for this post type
-		$PostTypeSettingsArray = get_option('powerpress_posttype_'.$post_type);
-		// Loop through this array of post type settings...
-		if( !empty($PostTypeSettingsArray) )
-		{
-			switch($post_type)
-			{
-				case 'post':
-				case 'page': {
-					// Do nothing!, we want the default podcast to appear in these post types
-				}; break;
-				default: {
-					if( !empty($post_type) && empty($PostTypeSettingsArray['podcast']) )
-						unset($GeneralSettings['custom_feeds']['podcast']); // special case, we do not want an accidental podcast episode to appear in a custom post type if the feature is enabled
-				}; break;
-			}
-
-            if (is_array($PostTypeSettingsArray)) {
-                foreach ($PostTypeSettingsArray as $feed_slug => $postTypeSettings) {
-                    if (!empty($postTypeSettings['title']))
-                        $GeneralSettings['custom_feeds'][$feed_slug] = $postTypeSettings['title'];
-                    else
-                        $GeneralSettings['custom_feeds'][$feed_slug] = $feed_slug;
-                }
-            }
-		}
-	}
-
-	if( !isset($GeneralSettings['display_player']) )
-			$GeneralSettings['display_player'] = 1;
-	if( !isset($GeneralSettings['player_function']) )
-		$GeneralSettings['player_function'] = 1;
-	if( !isset($GeneralSettings['podcast_link']) )
-		$GeneralSettings['podcast_link'] = 1;
-
-	// Figure out which players are alerady in the body of the page...
-	$ExcludePlayers = array();
-	if( isset($GeneralSettings['disable_player']) )
-		$ExcludePlayers = $GeneralSettings['disable_player']; // automatically disable the players configured
-
-	// LOOP HERE TO DISPLAY EACH MEDIA TYPE
-	$new_content = '';
-	foreach( $GeneralSettings['custom_feeds'] as $feed_slug=> $feed_title )
-	{
-		// Get the enclosure data
-		$EpisodeData = powerpress_get_enclosure_data($post->ID, $feed_slug);
-
-		if( !$EpisodeData && !empty($GeneralSettings['process_podpress']) && $feed_slug == 'podcast' )
-			$EpisodeData = powerpress_get_enclosure_data_podpress($post->ID);
-
-		if( !$EpisodeData || !$EpisodeData['url'] )
-			continue;
-
-		// Just in case, if there's no URL lets escape!
-		if( !$EpisodeData['url'] )
-			continue;
-
-		// If the player is not already inserted in the body of the post using the shortcode...
-		//if( preg_match('/\[powerpress(.*)\]/is', $content) == 0 )
-		if( !isset($ExcludePlayers[ $feed_slug ]) ) // If the player is not in our exclude list because it's already in the post body somewhere...
-		{
-			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed_slug) )
-			{
-				$new_content .=  powerpress_premium_content_message($post->ID, $feed_slug, $EpisodeData);
-			}
-			else
-			{
-				if( $GeneralSettings['player_function'] != 3 && $GeneralSettings['player_function'] != 0 ) // Play in new window only or disabled
-				{
-					do_action('wp_powerpress_player_scripts');
-					$AddDefaultPlayer = empty($EpisodeData['no_player']);
-
-					if( $EpisodeData && !empty($EpisodeData['embed']) )
-					{
-						$new_content .=  trim($EpisodeData['embed']);
-						if( !empty($GeneralSettings['embed_replace_player']) )
-							$AddDefaultPlayer = false;
-					}
-
-					if( $AddDefaultPlayer )
-					{
-						$image = '';
-						$width = '';
-						$height = '';
-						if( isset($EpisodeData['image']) && $EpisodeData['image'] != '' )
-							$image = $EpisodeData['image'];
-						if( !empty($EpisodeData['width']) && is_numeric($EpisodeData['width']) )
-							$width = $EpisodeData['width'];
-						if( !empty($EpisodeData['height']) && is_numeric($EpisodeData['height']) )
-							$height = $EpisodeData['height'];
-
-						$new_content .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-					}
-				}
-
-				if( !isset($EpisodeData['no_links']) )
-				{
-					do_action('wp_powerpress_player_scripts');
-					$new_content .= apply_filters('powerpress_player_links', '',  powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-					$new_content .= apply_filters('powerpress_player_subscribe_links', '',  powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-				}
-			}
-		}
-	}
-
-	return $new_content;
+	return powerpress_content('');
 }
 
-
+function powerpress_do_pinw($pinw, $process_podpress)
+{
+	list($post_id, $feed_slug) = split('-', $pinw, 2);
+	$EpisodeData = powerpress_get_enclosure_data($post_id, $feed_slug);
+	
+	if( $EpisodeData == false && $process_podpress && $feed_slug == 'podcast' )
+	{
+		$EpisodeData = powerpress_get_enclosure_data_podpress($post_id);
+	}
+	
+	echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
+?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<title>Blubrry PowerPress Player</title>
+<?php wp_head(); ?>
+<style type="text/css">
+body { font-size: 13px; font-family: Arial, Helvetica, sans-serif; }
+</style>
+</head>
+<body>
+<div style="margin: 5px;">
+<?php
+	$GeneralSettings = get_option('powerpress_general');
+	if( !$EpisodeData )
+	{
+		echo '<p>Unable to retrieve media information.</p>';
+	}
+	else if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed_slug) )
+	{
+		echo powerpress_premium_content_message($post_id, $feed_slug, $EpisodeData);
+	}
+	else if( isset($EpisodeData['embed']) && $EpisodeData['embed'] )
+	{
+		echo $EpisodeData['embed'];
+	}
+	else //  if( !isset($EpisodeData['no_player']) ) // Even if there is no player set, if the play in new window option is enabled then it should play here...
+	{
+		echo apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'autoplay'=>true, 'type'=>$EpisodeData['type']) );
+	}
+	
+?>
+</div>
+</body>
+</html>
+<?php
+	exit;
+}
 
 // Adds content types that are missing from the default wp_check_filetype function
 function powerpress_get_contenttype($file, $use_wp_check_filetype = true)
 {
 	$parts = pathinfo($file);
-	if( !empty($parts['extension']) )
+	switch( strtolower($parts['extension']) )
 	{
-		switch( strtolower($parts['extension']) )
-		{
-			// Audio formats
-			case 'mp3': // most common
-			case 'mpga':
-			case 'mp2':
-			case 'mp2a':
-			case 'm2a':
-			case 'm3a':
-				return 'audio/mpeg';
-			case 'm4a':
-				return 'audio/x-m4a';
-			case 'm4b': // Audio book format
-				return 'audio/m4b';
-			case 'm4r': // iPhone ringtone format
-				return 'audio/m4r';
-			// OGG Internet content types as set forth by rfc5334 (http://tools.ietf.org/html/rfc5334)
-			case 'opus':
-			case 'oga':
-			case 'spx':
-				return 'audio/ogg';
-			case 'wma':
-				return 'audio/x-ms-wma';
-			case 'wax':
-				return 'audio/x-ms-wax';
-			case 'ra':
-			case 'ram':
-				return 'audio/x-pn-realaudio';
-			case 'mp4a':
-				return 'audio/mp4';
-
-			// Video formats
-			case 'm4v':
-				return 'video/x-m4v';
-			case 'mpeg':
-			case 'mpg':
-			case 'mpe':
-			case 'm1v':
-			case 'm2v':
-				return 'video/mpeg';
-			case 'mp4':
-			case 'mp4v':
-			case 'mpg4':
-				return 'video/mp4';
-			case 'asf':
-			case 'asx':
-				return 'video/x-ms-asf';
-			case 'wmx':
-				return 'video/x-ms-wmx';
-			case 'avi':
-				return 'video/x-msvideo';
-			case 'wmv':
-				return 'video/x-ms-wmv'; // Check this
-			case 'flv':
-				return 'video/x-flv';
-			case 'mov':
-			case 'qt':
-				return 'video/quicktime';
-			case 'divx':
-				return 'video/divx';
-			case '3gp':
-				return 'video/3gpp';
-			case 'webm':
-				return 'video/webm';
-			case 'ogg': {
-				if( !defined('POWERPRESS_OGG_VIDEO') )
-					return 'audio/ogg';
-			} // Let this fall through as ogg/video
-			case 'ogv':
-				return 'video/ogg';
-
-			// rarely used
-			case 'mid':
-			case 'midi':
-				return 'audio/midi';
-			case 'wav':
-				return 'audio/wav';
-			case 'aa':
-				return 'audio/audible';
-			case 'pdf':
-				return 'application/pdf';
-			case 'torrent':
-				return 'application/x-bittorrent';
-			case 'swf':
-				return 'application/x-shockwave-flash';
-			case 'ogx':
-				return 'application/ogg';
-
-			// Most recently added by Apple:
-			case 'epub':
-				return 'document/x-epub';
-
-			// Content type for transcript files
-            case 'srt':
-                return 'application/srt';
-            case 'json':
-                return 'application/json';
-            case 'html':
-                return 'text/html';
-
-			default: // Let it fall through
-		}
+		// Audio formats
+		case 'mp3': // most common
+		case 'mpga':
+		case 'mp2':
+		case 'mp2a':
+		case 'm2a':
+		case 'm3a':
+			return 'audio/mpeg';
+		case 'm4a':
+			return 'audio/x-m4a';
+		case 'm4b': // Audio book format
+			return 'audio/m4b';
+		case 'm4r': // iPhone ringtone format
+			return 'audio/m4r';
+		case 'ogg':
+			return 'audio/ogg';
+		case 'wma':
+			return 'audio/x-ms-wma';
+		case 'wax':
+			return 'audio/x-ms-wax';
+		case 'ra':
+		case 'ram':
+			return 'audio/x-pn-realaudio';
+		case 'mp4a':
+			return 'audio/mp4';
+			
+		// Video formats
+		case 'm4v':
+			return 'video/x-m4v';
+		case 'mpeg':
+		case 'mpg':
+		case 'mpe':
+		case 'm1v':
+		case 'm2v':
+			return 'video/mpeg';
+		case 'mp4':
+		case 'mp4v':
+		case 'mpg4':
+			return 'video/mp4';
+		case 'asf':
+		case 'asx':
+			return 'video/x-ms-asf';
+		case 'wmx':
+			return 'video/x-ms-wmx';
+		case 'avi':
+			return 'video/x-msvideo';
+		case 'wmv':
+			return 'video/x-ms-wmv'; // Check this
+		case 'flv':
+			return 'video/x-flv';
+		case 'swf':
+			return 'application/x-shockwave-flash';
+		case 'mov':
+		case 'qt':
+			return 'video/quicktime';
+		case 'divx':
+			return 'video/divx';
+		case '3gp':
+			return 'video/3gpp';
+		
+		// rarely used
+		case 'mid':
+		case 'midi':
+			return'audio/midi';
+		case 'wav':
+			return 'audio/wav';
+		case 'aa':
+			return 'audio/audible';
+		case 'pdf':
+			return 'application/pdf';
+		case 'torrent':
+			return 'application/x-bittorrent';
+		default: // Let it fall through
 	}
-
+	
 	// Last case let wordpress detect it:
 	if( $use_wp_check_filetype )
 	{
@@ -3018,6 +1610,44 @@ function powerpress_get_contenttype($file, $use_wp_check_filetype = true)
 	return '';
 }
 
+function powerpress_itunes_summary($html)
+{
+	// Do some smart conversion of the post html to readable text without HTML.
+	
+	// First, convert: <a href="link"...>label</a>
+	// to: label (link)
+	$html = preg_replace_callback('/(\<a[^\>]*href="([^"]*)"[^\>]*>([^\<]*)<\/a\>)/i', 
+				create_function(
+					'$matches',
+					'return "{$matches[3]} ({$matches[2]})";'
+			), 
+				$html);
+	
+	// Second, convert: <img src="link" title="title" />
+	// to: if no title (image: link) or (image title: link)
+	$html = preg_replace_callback('/(\<img[^\>]*src="([^"]*)"[^\>]*[^\>]*\>)/i', 
+				create_function(
+					'$matches',
+					'return "({$matches[2]})";'
+			), 
+				$html);
+	
+	// Third, convert <ul><li> to <li>* 
+	// TODO:
+	
+	// Last, and the hardest, convert <ol><li> to numbers, this will be the hardest
+	// TODO:
+	
+	// For now make them bullet points...
+	$html = str_replace('<li>', '<li>* ', $html);
+	
+	// Now do all the other regular conversions...
+	$html = strip_shortcodes( $html ); 
+	$html = str_replace(']]>', ']]&gt;', $html);
+	$content_no_html = strip_tags($html);
+
+	return powerpress_format_itunes_value($content_no_html, 'summary');
+}
 
 function powerpress_itunes_categories($PrefixSubCategories = false)
 {
@@ -3045,7 +1675,7 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 		$temp['04-03'] = 'K-12';
 		$temp['04-04'] = 'Language Courses';
 		$temp['04-05'] = 'Training';
-
+		 
 	$temp['05-00'] = 'Games & Hobbies';
 		$temp['05-01'] = 'Automotive';
 		$temp['05-02'] = 'Aviation';
@@ -3066,11 +1696,11 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 		$temp['07-04'] = 'Sexuality';
 
 	$temp['08-00'] = 'Kids & Family';
-
+ 
 	$temp['09-00'] = 'Music';
-
+ 
 	$temp['10-00'] = 'News & Politics';
-
+ 
 	$temp['11-00'] = 'Religion & Spirituality';
 		$temp['11-01'] = 'Buddhism';
 		$temp['11-02'] = 'Christianity';
@@ -3079,12 +1709,12 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 		$temp['11-05'] = 'Judaism';
 		$temp['11-06'] = 'Other';
 		$temp['11-07'] = 'Spirituality';
-
+	 
 	$temp['12-00'] = 'Science & Medicine';
 		$temp['12-01'] = 'Medicine';
 		$temp['12-02'] = 'Natural Sciences';
 		$temp['12-03'] = 'Social Sciences';
-
+	 
 	$temp['13-00'] = 'Society & Culture';
 		$temp['13-01'] = 'History';
 		$temp['13-02'] = 'Personal Journals';
@@ -3096,7 +1726,7 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 		$temp['14-02'] = 'College & High School';
 		$temp['14-03'] = 'Outdoor';
 		$temp['14-04'] = 'Professional';
-
+		 
 	$temp['15-00'] = 'Technology';
 		$temp['15-01'] = 'Gadgets';
 		$temp['15-02'] = 'Tech News';
@@ -3107,372 +1737,73 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 
 	if( $PrefixSubCategories )
 	{
-		foreach( $temp as $key=> $val )
+		while( list($key,$val) = each($temp) )
 		{
-			$parts = explode('-', $key);
+			$parts = split('-', $key);
 			$cat = $parts[0];
 			$subcat = $parts[1];
-
+		 
 			if( $subcat != '00' )
 				$temp[$key] = $temp[$cat.'-00'].' > '.$val;
 		}
 		reset($temp);
 	}
-
-	return $temp;
-}
-
-/**
- * Categories for 2019+ Apple Podcast directory
- */
-function powerpress_apple_categories($PrefixSubCategories = false) {
-    $temp = array();
-    $temp['01-00'] = 'Arts';
-    $temp['01-01'] = 'Books';
-    $temp['01-02'] = 'Design';
-    $temp['01-03'] = 'Fashion & Beauty';
-    $temp['01-04'] = 'Food';
-    $temp['01-05'] = 'Performing Arts';
-    $temp['01-06'] = 'Visual Arts';
-
-    $temp['02-00'] = 'Business';
-    $temp['02-01'] = 'Careers';
-    $temp['02-02'] = 'Entrepreneurship';
-    $temp['02-03'] = 'Investing';
-    $temp['02-04'] = 'Management';
-    $temp['02-05'] = 'Marketing';
-    $temp['02-06'] = 'Non-Profit';
-
-    $temp['03-00'] = 'Comedy';
-    $temp['03-01'] = 'Comedy Interviews';
-    $temp['03-02'] = 'Improv';
-    $temp['03-03'] = 'Stand-Up';
-
-    $temp['04-00'] = 'Education';
-    $temp['04-01'] = 'Courses';
-    $temp['04-02'] = 'How To';
-    $temp['04-03'] = 'Language Learning';
-    $temp['04-04'] = 'Self-Improvement';
-
-    $temp['05-00'] = 'Fiction';
-    $temp['05-01'] = 'Comedy Fiction';
-    $temp['05-02'] = 'Drama';
-    $temp['05-03'] = 'Science Fiction';
-
-    $temp['06-00'] = 'Government';
-
-    $temp['07-00'] = 'Health & Fitness';
-    $temp['07-01'] = 'Alternative Health';
-    $temp['07-02'] = 'Fitness';
-    $temp['07-03'] = 'Medicine';
-    $temp['07-04'] = 'Mental Health';
-    $temp['07-05'] = 'Nutrition';
-    $temp['07-06'] = 'Sexuality';
-
-    $temp['08-00'] = 'History';
-
-    $temp['09-00'] = 'Kids & Family';
-    $temp['09-01'] = 'Education for Kids';
-    $temp['09-02'] = 'Parenting';
-    $temp['09-03'] = 'Pets & Animals';
-    $temp['09-04'] = 'Stories for Kids';
-
-    $temp['10-00'] = 'Leisure';
-    $temp['10-01'] = 'Animation & Manga';
-    $temp['10-02'] = 'Automotive';
-    $temp['10-03'] = 'Aviation';
-    $temp['10-04'] = 'Crafts';
-    $temp['10-05'] = 'Games';
-    $temp['10-06'] = 'Hobbies';
-    $temp['10-07'] = 'Home & Garden';
-    $temp['10-08'] = 'Video Games';
-
-    $temp['11-00'] = 'Music';
-    $temp['11-01'] = 'Music Commentary';
-    $temp['11-02'] = 'Music History';
-    $temp['11-03'] = 'Music Interviews';
-
-    $temp['12-00'] = 'News';
-    $temp['12-01'] = 'Business News';
-    $temp['12-02'] = 'Daily News';
-    $temp['12-03'] = 'Entertainment News';
-    $temp['12-04'] = 'News Commentary';
-    $temp['12-05'] = 'Politics';
-    $temp['12-06'] = 'Sports News';
-    $temp['12-07'] = 'Tech News';
-
-    $temp['13-00'] = 'Religion & Spirituality';
-    $temp['13-01'] = 'Buddhism';
-    $temp['13-02'] = 'Christianity';
-    $temp['13-03'] = 'Hinduism';
-    $temp['13-04'] = 'Islam';
-    $temp['13-05'] = 'Judaism';
-    $temp['13-06'] = 'Religion';
-    $temp['13-07'] = 'Spirituality';
-
-    $temp['14-00'] = 'Science';
-    $temp['14-01'] = 'Astronomy';
-    $temp['14-02'] = 'Chemistry';
-    $temp['14-03'] = 'Earth Sciences';
-    $temp['14-04'] = 'Life Sciences';
-    $temp['14-05'] = 'Mathematics';
-    $temp['14-06'] = 'Natural Sciences';
-    $temp['14-07'] = 'Nature';
-    $temp['14-08'] = 'Physics';
-    $temp['14-09'] = 'Social Sciences';
-
-    $temp['15-00'] = 'Society & Culture';
-    $temp['15-01'] = 'Documentary';
-    $temp['15-02'] = 'Personal Journals';
-    $temp['15-03'] = 'Philosophy';
-    $temp['15-04'] = 'Places & Travel';
-    $temp['15-06'] = 'Relationships';
-
-    $temp['16-00'] = 'Sports';
-    $temp['16-01'] = 'Baseball';
-    $temp['16-02'] = 'Basketball';
-    $temp['16-03'] = 'Cricket';
-    $temp['16-04'] = 'Fantasy Sports';
-    $temp['16-05'] = 'Football';
-    $temp['16-06'] = 'Golf';
-    $temp['16-07'] = 'Hockey';
-    $temp['16-08'] = 'Rugby';
-    $temp['16-09'] = 'Running';
-    $temp['16-10'] = 'Soccer';
-    $temp['16-11'] = 'Swimming';
-    $temp['16-12'] = 'Tennis';
-    $temp['16-13'] = 'Volleyball';
-    $temp['16-15'] = 'Wilderness';
-    $temp['16-16'] = 'Wrestling';
-
-    $temp['17-00'] = 'Technology';
-
-    $temp['18-00'] = 'True Crime';
-
-    $temp['19-00'] = 'TV & Film';
-    $temp['19-01'] = 'After Shows';
-    $temp['19-02'] = 'Film History';
-    $temp['19-03'] = 'Film Interviews';
-    $temp['19-04'] = 'Film Reviews';
-    $temp['19-05'] = 'TV Reviews';
-
-    if( $PrefixSubCategories )
-    {
-        foreach( $temp as $key=> $val )
-        {
-            $parts = explode('-', $key);
-            $cat = $parts[0];
-            $subcat = $parts[1];
-
-            if( $subcat != '00' )
-                $temp[$key] = $temp[$cat.'-00'].' > '.$val;
-        }
-        reset($temp);
-    }
-
-    return $temp;
-}
-
-function powerpress_googleplay_categories()
-{
-	$temp = array();
-	$temp['01-00'] = 'Arts';
-	$temp['02-00'] = 'Business';
-	$temp['03-00'] = 'Comedy';
-	$temp['04-00'] = 'Education';
-	$temp['05-00'] = 'Games & Hobbies';
-	$temp['06-00'] = 'Government & Organizations';
-	$temp['07-00'] = 'Health';
-	$temp['08-00'] = 'Kids & Family';
-	$temp['09-00'] = 'Music';
-	$temp['10-00'] = 'News & Politics';
-	$temp['11-00'] = 'Religion & Spirituality';
-	$temp['12-00'] = 'Science & Medicine';
-	$temp['13-00'] = 'Society & Culture';
-	$temp['14-00'] = 'Sports & Recreation';
-	$temp['15-00'] = 'Technology';
-	$temp['16-00'] = 'TV & Film';
-
+ 
 	return $temp;
 }
 
 function powerpress_get_root_url()
 {
-	/*
-	// OLD CODE:
-	$powerpress_dirname = basename( POWERPRESS_ABSPATH );
+	$powerpress_dirname = basename( dirname(__FILE__) );
 	return WP_PLUGIN_URL . '/'. $powerpress_dirname .'/';
-	*/
-	$local_path = __FILE__;
-	if( DIRECTORY_SEPARATOR == '\\' ) { // Win32 fix
-		$local_path = basename(dirname(__FILE__)) .'/'. basename(__FILE__);
-	}
-	$plugin_url = plugins_url('', $local_path);
-	return $plugin_url . '/';
 }
 
-function powerpress_get_the_exerpt($for_summary = false, $no_filters = false, $post_id = false)
+function powerpress_format_itunes_value($value, $tag = 255, $remove_new_lines = false)
 {
-	if( $no_filters ) {
-		if( $post_id > 0 ) {
-			$post = get_post($post_id);
-			$subtitle = $post->post_excerpt;
-			if ( $subtitle == '') {
-
-				$subtitle = $post->post_content;
-				$shortcodesTemp = $GLOBALS['shortcode_tags'];
-				$GLOBALS['shortcode_tags']['skipto'] = 'powerpress_shortcode_skipto';
-				$subtitle = do_shortcode($subtitle);
-				$GLOBALS['shortcode_tags'] = $shortcodesTemp;
-
-				$subtitle = strip_shortcodes( $subtitle );
-				$subtitle = str_replace(']]>', ']]&gt;', $subtitle);
-				$subtitle = strip_tags($subtitle);
-			}
-		}
-		else if( is_object($GLOBALS['post']) )
-		{
-			$subtitle = $GLOBALS['post']->post_excerpt;
-			if ( $subtitle == '') {
-
-				$subtitle = $GLOBALS['post']->post_content;
-
-				$shortcodesTemp = $GLOBALS['shortcode_tags'];
-				$GLOBALS['shortcode_tags']['skipto'] = 'powerpress_shortcode_skipto';
-				$subtitle = do_shortcode($subtitle);
-				$GLOBALS['shortcode_tags'] = $shortcodesTemp;
-
-				$subtitle = strip_shortcodes( $subtitle );
-				$subtitle = str_replace(']]>', ']]&gt;', $subtitle);
-				$subtitle = strip_tags($subtitle);
-			}
-		}
-	} else {
-		$subtitle = get_the_excerpt();
-	}
-
-	$subtitle = trim( strip_tags( $subtitle ) );
-	if( !empty($subtitle) )
-		return $subtitle;
-	return powerpress_get_the_content( $for_summary, $no_filters );
-}
-
-function powerpress_get_the_content($for_summary = true, $no_filters = false, $no_strip_tags = false) {
-	if( $no_filters ) {
-		global $post;
-		$content_no_html = $post->post_content;
-
-		$shortcodesTemp = $GLOBALS['shortcode_tags'];
-		$GLOBALS['shortcode_tags']['skipto'] = 'powerpress_shortcode_skipto';
-		$content_no_html = do_shortcode($content_no_html);
-		$GLOBALS['shortcode_tags'] = $shortcodesTemp;
-
-		//$content_no_html = strip_shortcodes( $content_no_html );
-		$content_no_html = str_replace(']]>', ']]&gt;', $content_no_html);
-		$content_no_html = wp_staticize_emoji( _oembed_filter_feed_content( $content_no_html ) );
-	} else {
-		$content_no_html = get_the_content();
-	}
-
-	$content_no_html = strip_shortcodes( $content_no_html );
-	if( $no_strip_tags )
-		return $content_no_html;
-
-	if( $for_summary ) {
-		return trim( strip_tags($content_no_html, '<a><p><br><ul><li>') );
-	}
-	return trim( strip_tags($content_no_html) );
-}
-
-function powerpress_enhanced_itunes_summary($no_filters = false)
-{
-	if( $no_filters ) {
-		$summary = powerpress_get_the_content(false, true, true);
-	} else {
-		$summary = apply_filters( 'the_content', powerpress_get_the_content(false, $no_filters, true) );
-	}
-	$summary = str_replace("<li>", '<li>* ', $summary); // Make sure our bullet lists stay nicely formatted.
-	$summary = strip_tags($summary, '<a>'); // We can leave a tags for itunes:summary, this will also strip CDATA tags
-	return $summary;
-}
-
-function powerpress_url_in_feed($url) {
-	if( defined('POWERPRESS_FEEDS_FORCE_HTTP') && is_feed() ) {
-		if( preg_match('/^https:\/\/(.*)$/', $url, $matches) ) {
-			return 'http://'.$matches[1];
-		}
-	}
-	else if( defined('POWERPRESS_FEEDS_FORCE_HTTPS') && is_feed() ) {
-		if( preg_match('/^http:\/\/(.*)$/', $url, $matches) ) {
-			return 'https://'.$matches[1];
-		}
-	}
-	return $url;
-}
-
-function powerpress_format_itunes_value($value, $tag, $cdata=false)
-{
-	if( $tag == 'summary' )
-		$value = nl2br($value); // Does not remove existing br tags if present.
-
-	if( $cdata ) {
-		$value = str_replace(']]>', ']]&gt;', $value);
-		return powerpress_trim_itunes_value($value, $tag);
-	}
-
-	if( !defined('POWERPRESS_DISABLE_ITUNES_UTF8') || POWERPRESS_DISABLE_ITUNES_UTF8 == false ) // If not defined or it is false
-	{
-		global $wpdb;
-		switch( $wpdb->charset )
-		{
-			case 'utf8': break;
-			case 'utf8mb3': break;
-			case 'utf8mb4': break;
-			default: {
-
-				// preg_match fails when it encounters invalid UTF8 in $string
-				if ( 1 !== @preg_match( '/^./us', $value ) ) {
-					$value = utf8_encode($value); // If it is not, convert to UTF-8 then decode it...
-				}
-			}
-		}
-	}
-
+	if( DB_CHARSET != 'utf8' ) // Check if the string is UTF-8
+		$value = utf8_encode($value); // If it is not, convert to UTF-8 then decode it...
+	
 	// Code added to solve issue with KimiliFlashEmbed plugin and also remove the shortcode for the WP Audio Player
 	// 99.9% of the time this code will not be necessary
 	$value = preg_replace("/\[(kml_(flash|swf)embed|audio\:)\b(.*?)(?:(\/))?(\]|$)/isu", '', $value);
-	$value = @html_entity_decode($value, ENT_COMPAT, 'UTF-8'); // Remove any additional entities such as &nbsp;
-	$value = preg_replace( '/&amp;/ui' , '&', $value); // Precaution in case it didn't get removed from function above.
-
-	return esc_html( powerpress_trim_itunes_value($value, $tag) );
+	
+	if(version_compare("5", phpversion(), ">"))
+		$value = preg_replace( '/&nbsp;/ui' , ' ', $value); // Best we can do for PHP4
+	else
+		$value = @html_entity_decode($value, ENT_COMPAT, 'UTF-8'); // Remove any additional entities such as &nbsp;
+	$value = preg_replace( '/&amp;/ui' , '&', $value); // Best we can do for PHP4. precaution in case it didn't get removed from function above.
+	
+	if( $remove_new_lines )
+		$value = preg_replace( array("/\r\n\r\n/u", "/\n/u", "/\r/u", "/\t/u") , array(' - ',' ', '', '  '), $value);
+	
+	return wp_specialchars( powerpress_trim_itunes_value($value, $tag) );
 }
 
 function powerpress_trim_itunes_value($value, $tag = 'summary')
 {
-	$value = trim($value); // First we need to trim the string
 	$length = (function_exists('mb_strlen')?mb_strlen($value):strlen($value) );
 	$trim_at = false;
 	$remove_new_lines = false;
-
+	
 	switch($tag)
 	{
-		case 'description':
 		case 'summary': {
 			// 4000 character limit
 			if( $length > 4000 )
-				$trim_at = 3997; // 3 less characters so we can add a dot dot dot
+				$trim_at = 4000;
 		}; break;
 		case 'subtitle':
+		case 'keywords':
 		case 'author':
 		case 'name':
 		default: {
 			$remove_new_lines = true;
 			// 255 character limit
 			if( $length > 255 )
-				$trim_at = 252; // Allow 3 dots to be added after the trim
+				$trim_at = 255;
 		};
 	}
-
+	
 	if( $trim_at )
 	{
 		// Start trimming
@@ -3492,192 +1823,68 @@ function powerpress_trim_itunes_value($value, $tag = 'summary')
 				// Otherwise we want to continue with the same value we started with...
 			}
 		}
-
+		
 		if( $clean_break == false && $tag = 'subtitle' ) // Subtitle we want to add a ... at the end
-		{
-			if( $trim_at )
-				$value = (function_exists('mb_substr')?mb_substr($value, 0, $trim_at):substr($value, 0, $trim_at) ). '...';
-		}
+			$value = (function_exists('mb_substr')?mb_substr($value, 0, 252):substr($value, 0, 252) ). '...';
 	}
-
+	
 	if( $remove_new_lines )
-		$value = str_replace( array("\r\n\r\n", "\n", "\r", "\t","-  "), array(' - ',' ', '', ' ', ''), $value );
-
+		$value = str_replace( array("\r\n\r\n", "\n", "\r", "\t"), array(' - ',' ', '', '  '), $value );
+	
 	return $value;
 }
 
-function powerpress_add_redirect_url($MediaURL, $EpisodeData = false) // $channel = 'podcast')
+function powerpress_smart_trim($value, $char_limit = 250, $remove_new_lines = false)
 {
-	if( preg_match('/^https?:\/\//i', $MediaURL) == 0 )
-		return $MediaURL; // If the user is hosting media not via http (e.g. ftp) then we can't handle the redirect
-
-	if( !is_array($EpisodeData) )
+	if( strlen($value) > $char_limit )
 	{
-		$feed_slug = '';
-		if( is_string($EpisodeData) && !empty($EpisodeData) ) {
-			$feed_slug = $EpisodeData;
-		}
+		$new_value = substr($value, 0, $char_limit);
+		// Look back at most 50 characters...
+		$eos = strrpos($new_value, '.');
+		$eol = strrpos($new_value, "\n");
 
-		$EpisodeData = array();
-		if( !empty($feed_slug) )
-			$EpisodeData['feed'] = $EpisodeData;
+		// If the end of line is longer than the end of sentence and we're not loosing too much of our string...
+		if( $eol > $eos && $eol > (strlen($new_value)-50) )
+			$return = substr($new_value, 0, $eol);
+		// If the end of sentence is longer than the end of line and we're not loosing too much of our string...
+		else if( $eos > $eol && $eos > (strlen($new_value)-50) )
+			$return = substr($new_value, 0, $eos);
+		else // Otherwise, just add some dots to the end
+			$return = substr($new_value, 0, $char_limit).'...';
+		//	$return = $new_value;
 	}
-
-	if( empty($EpisodeData['feed']) )
-		$EpisodeData['feed'] = 'podcast';
-
-	$NewURL = apply_filters( 'powerpress_redirect_url',  $MediaURL, $EpisodeData );
-
-	$URLScheme = ( (preg_match('/^https:\/\//i', $NewURL) != 0 ) ? 'https://':'http://');
-
-	$GeneralSettings = get_option('powerpress_general');
-	$Redirects = array('redirect0'=>'', 'redirect1'=>'', 'redirect2'=>'', 'redirect3'=>'');
-	if( !empty($GeneralSettings['redirect1']) )
-		$Redirects['redirect1'] = $GeneralSettings['redirect1'];
-	if( !empty($GeneralSettings['redirect2']) )
-		$Redirects['redirect2'] = $GeneralSettings['redirect2'];
-	if( !empty($GeneralSettings['redirect3']) )
-		$Redirects['redirect3'] = $GeneralSettings['redirect3'];
-
-	if( !empty($GeneralSettings['cat_casting']) ) { // If category podcasting...
-
-		if( !empty($EpisodeData['category']) ) {
-
-			$FeedCatSettings = get_option('powerpress_cat_feed_'.$EpisodeData['category'] );
-			if( !empty($FeedCatSettings['redirect']) ) {
-				$Redirects['redirect0'] = $FeedCatSettings['redirect'];
-				$Redirects['redirect1'] = '';
-				$Redirects['redirect2'] = '';
-				$Redirects['redirect3'] = '';
-			}
-			if( !empty($FeedCatSettings['redirect2']) ) {
-				$Redirects['redirect1'] = $FeedCatSettings['redirect2'];
-			}
-		} else { // Use the old way
-
-			if( is_category() ) { // Special case where we want to track the category separately
-				$FeedCatSettings = get_option('powerpress_cat_feed_'.get_query_var('cat') );
-				if( $FeedCatSettings && !empty($FeedCatSettings['redirect']) ) {
-					$Redirects['redirect0'] = $FeedCatSettings['redirect'];
-					$Redirects['redirect1'] = '';
-					$Redirects['redirect2'] = '';
-					$Redirects['redirect3'] = '';
-					if( !empty($FeedCatSettings['redirect2']) ) {
-						$Redirects['redirect1'] = $FeedCatSettings['redirect2'];
-					}
-				}
-			} else if( is_single() ) {
-				$categories = wp_get_post_categories( get_the_ID() );
-				if( count($categories) == 1 ) { // See if only one category is associated with this post
-					foreach( $categories as $null=> $cat_id ) {
-						break;
-					}
-					$FeedCatSettings = get_option('powerpress_cat_feed_'.$cat_id );
-					if( $FeedCatSettings && !empty($FeedCatSettings['redirect']) ) {
-						$Redirects['redirect0'] = $FeedCatSettings['redirect'];
-						$Redirects['redirect1'] = '';
-						$Redirects['redirect2'] = '';
-						$Redirects['redirect3'] = '';
-						if( !empty($FeedCatSettings['redirect2']) ) {
-							$Redirects['redirect1'] = $FeedCatSettings['redirect2'];
-						}
-					}
-				}
-			}
-		}
-	}
-
-	//custom_feeds
-	if( !empty($GeneralSettings['channels']) ) {
-
-		$FeedSettings = get_option('powerpress_feed_'. $EpisodeData['feed']);
-		if( !empty($FeedSettings['redirect']) )
-		{
-			// Override the redirect
-			$Redirects['redirect0'] = $FeedSettings['redirect'];
-			$Redirects['redirect1'] = '';
-			$Redirects['redirect2'] = '';
-			$Redirects['redirect3'] = '';
-		}
-		if( !empty($FeedSettings['redirect2']) ) {
-			$Redirects['redirect1'] = $FeedSettings['redirect2'];
-		}
-	}
-
-	if( !empty($GeneralSettings['posttype_podcasting']) )  // Post Type Podcasting
+	else
 	{
-		$post_type = get_post_type();
-		switch($post_type) {
-			case 'post':
-			case 'page': {
-				// Do nothing!, we want the default podcast and channels to appear in these post types
-			}; break;
-			default: {
-				$PostTypeSettingsArray = get_option('powerpress_posttype_'.$post_type);
-
-				// We found a post type statsitics tracking
-				if( !empty($PostTypeSettingsArray[ $EpisodeData['feed'] ]['redirect']) )
-				{
-					$Redirects['redirect0'] = $PostTypeSettingsArray[ $EpisodeData['feed'] ]['redirect'];
-					$Redirects['redirect1'] = '';
-					$Redirects['redirect2'] = '';
-					$Redirects['redirect3'] = '';
-				}
-				if( !empty($PostTypeSettingsArray[ $EpisodeData['feed'] ]['redirect2']) ) {
-					$Redirects['redirect1'] = $PostTypeSettingsArray[ $EpisodeData['feed'] ]['redirect2'];
-				}
-			};
-		}
+		$return = $value;
 	}
 
-	if( version_compare($GLOBALS['wp_version'], 4.5, '>=' ) )
+	if( $remove_new_lines )
+		$return = str_replace( array("\r\n\r\n", "\n", "\r", "\t"), array(' - ',' ', '', '  '), $return );
+	return $return;
+}
+
+function powerpress_add_redirect_url($MediaURL, $GeneralSettings = false)
+{
+	if( preg_match('/^http\:/i', $MediaURL) === false )
+		return $MediaURL; // If the user is hosting media not via http (e.g. https or ftp) then we can't handle the redirect
+		
+	$NewURL = $MediaURL;
+	if( !$GeneralSettings ) // Get the general settings if not passed to this function, maintain the settings globally for further use
 	{
-		if( !empty($GeneralSettings['taxonomy_podcasting']) )  // Taxonomy Podcasting
-		{
-			$PowerPressTaxonomies = get_option('powerpress_taxonomy_podcasting');
-			if( !empty($PowerPressTaxonomies) )
-			{
-                foreach ($PowerPressTaxonomies as $key => $value) {
-                    $ttid_found = $key;
-
-                    $TaxonomySettings = get_option('powerpress_taxonomy_'.$ttid_found);
-                    // Found it???
-                    if( !empty($TaxonomySettings['redirect']) )
-                    {
-                        $Redirects['redirect0'] = $TaxonomySettings['redirect'];
-                        $Redirects['redirect1'] = '';
-                        $Redirects['redirect2'] = '';
-                        $Redirects['redirect3'] = '';
-                        break;
-                    }
-                }
-			}
-		}
+		global $powerpress_general_settings;
+		if( !$powerpress_general_settings )
+			$powerpress_general_settings = get_option('powerpress_general');
+		$GeneralSettings = $powerpress_general_settings;
 	}
-
-	// Allow other apps to update the redirects
-	$Redirects = apply_filters('powerpress_redirects', $Redirects, $EpisodeData);
-
-	for( $x = 3; $x >= 0; $x-- )
+	
+	for( $x = 3; $x > 0; $x-- )
 	{
 		$key = sprintf('redirect%d', $x);
-		if( !empty($Redirects[ $key ]) )
+		if( $GeneralSettings[ $key ] )
 		{
-			if( preg_match('/^https?:\/\/(.*)$/', trim($Redirects[ $key ]) , $matches ) == 0 )
-				continue;
-
-			$RedirectClean = $matches[1];
-			if( substr($RedirectClean, -1, 1) != '/' ) // Rediercts need to end with a slash /.
-				$RedirectClean .= '/';
-
-			if( !empty($RedirectClean) )
-			{
-				if( strpos($RedirectClean, '/') == 0 ) // Not a valid redirect URL
-					continue;
-
-				if( !strstr($NewURL, $RedirectClean) ) // If the redirect is not already added...
-					$NewURL = $URLScheme. $RedirectClean . str_replace($URLScheme, '', $NewURL);
-			}
+			$RedirectClean = str_replace('http://', '', trim($GeneralSettings[ $key ]) );
+			if( !strstr($NewURL, $RedirectClean) )
+				$NewURL = 'http://'. $RedirectClean . str_replace('http://', '', $NewURL);
 		}
 	}
 
@@ -3686,83 +1893,67 @@ function powerpress_add_redirect_url($MediaURL, $EpisodeData = false) // $channe
 
 function powerpress_add_flag_to_redirect_url($MediaURL, $Flag)
 {
-	// First strip any previous flags...
-	return $MediaURL;
+	return preg_replace('/(media\.(blubrry|techpodcasts|rawvoice|podcasternews)\.com\/[A-Za-z0-9-_]+\/)/i', '$1'."$Flag/", $MediaURL);
 }
 
 /*
 Code contributed from upekshapriya on the Blubrry Forums
 */
-function powerpress_byte_size($ppbytes)
+function powerpress_byte_size($ppbytes) 
 {
-	$ppbytes = intval($ppbytes);
-	if( empty($ppbytes) )
-		return '';
-	$ppsize = intval($ppbytes) / 1024;
+	$ppsize = $ppbytes / 1024;
 	if($ppsize < 1024)
 	{
 		$ppsize = number_format($ppsize, 1);
 		$ppsize .= 'KB';
-	}
-	else
+	} 
+	else 
 	{
-		if($ppsize / 1024 < 1024)
+		if($ppsize / 1024 < 1024) 
 		{
 			$ppsize = number_format($ppsize / 1024, 1);
 			$ppsize .= 'MB';
 		}
-		else if ($ppsize / 1024 / 1024 < 1024)
+		else if ($ppsize / 1024 / 1024 < 1024)   
 		{
 		$ppsize = number_format($ppsize / 1024 / 1024, 1);
 		$ppsize .= 'GB';
-		}
+		} 
 	}
 	return $ppsize;
 }
 
 // Merges settings from feed settings page to empty custom feed settings
-function powerpress_merge_empty_feed_settings($CustomFeedSettings, $FeedSettings, $DefaultPodcastFeed = false)
+function powerpress_merge_empty_feed_settings($CustomFeedSettings, $FeedSettings)
 {
-	unset($FeedSettings['apply_to']);
 	// Remove settings from main $FeedSettings that should not be copied to custom feed.
-	if( !$DefaultPodcastFeed )
-	{
-		unset($FeedSettings['itunes_new_feed_url']);
-		unset($FeedSettings['feed_redirect_url']);
-		unset($FeedSettings['itunes_complete']);
-		unset($FeedSettings['itunes_block']);
-		unset($FeedSettings['maximize_feed']);
-        unset($FeedSettings['live_item']);
-    }
-
-	// If the setting is not already set, set the enhnaced itunes setting if they have PHP5+ on by default
-	if( !isset($FeedSettings['enhance_itunes_summary']) )
-		$FeedSettings['enhance_itunes_summary'] = 0;
-
+	unset($FeedSettings['itunes_new_feed_url']);
+	unset($FeedSettings['apply_to']);
+	unset($FeedSettings['feed_redirect_url']);
+ 
 	if( !$CustomFeedSettings )
 		return $FeedSettings; // If the $CustomFeedSettings is false
-
-    if (is_array($CustomFeedSettings)) {
-        foreach ($CustomFeedSettings as $key => $value) {
-            if ($value !== '' || !isset($FeedSettings[$key]))
-                $FeedSettings[$key] = $value;
-        }
-    }
-
+ 
+	while( list($key,$value) = each($CustomFeedSettings) )
+	{
+		if( $value !== '' || !isset($FeedSettings[$key]) )
+			$FeedSettings[$key] = $value;
+	}
+	
 	return $FeedSettings;
 }
 
 function powerpress_readable_duration($duration, $include_hour=false)
 {
 	$seconds = 0;
-	$parts = explode(':', $duration);
+	$parts = split(':', $duration);
 	if( count($parts) == 3 )
 		$seconds = $parts[2] + ($parts[1]*60) + ($parts[0]*60*60);
 	else if ( count($parts) == 2 )
 		$seconds = $parts[1] + ($parts[0]*60);
 	else
 		$seconds = $parts[0];
-
+	
 	$hours = 0;
 	$minutes = 0;
 	if( $seconds >= (60*60) )
@@ -3775,64 +1966,39 @@ function powerpress_readable_duration($duration, $include_hour=false)
 		$minutes = floor( $seconds /(60) );
 		$seconds -= (60*$minutes);
 	}
-
+	
 	if( $hours || $include_hour ) // X:XX:XX (readable)
 		return sprintf('%d:%02d:%02d', $hours, $minutes, $seconds);
-
+	
 	return sprintf('%d:%02d', $minutes, $seconds); // X:XX or 0:XX (readable)
 }
 
-// Duratoin in form of seconds (parses hh:mm:ss)
-function powerpress_raw_duration($duration)
-{
-	$duration = trim($duration);
-	$Parts = explode(':',$duration);
-	if( empty($Parts) )
-		return $duration;
-
-	if( count($Parts) == 3 )
-		return ((intval($Parts[0])*60*60) + (intval($Parts[1])*60) + intval($Parts[2]));
-	else if( count($Parts) == 2 )
-		return ((intval($Parts[0])*60) + intval($Parts[1]));
-	//else if( count($Parts) == 1 )
-	//	return ($Parts[0]);
-
-	// We never found any colons, so we assume duration is seconds
-	return $duration;
-}
 
 // For grabbing data from Podpress data stored serialized, the strings for some values can sometimes get corrupted, so we fix it...
-
 function powerpress_repair_serialize($string)
 {
 	if( @unserialize($string) )
 		return $string; // Nothing to repair...
-
-	$string = preg_replace_callback('/(s:(\d+):"([^"]*)")/',
-		'powerpress_repair_serialize_callback',
-		$string);
-
+	$string = preg_replace_callback('/(s:(\d+):"([^"]*)")/', 
+			create_function(
+					'$matches',
+					'if( strlen($matches[3]) == $matches[2] ) return $matches[0]; return sprintf(\'s:%d:"%s"\', strlen($matches[3]), $matches[3]);'
+			), 
+			$string);
+	
 	if( substr($string, 0, 2) == 's:' ) // Sometimes the serialized data is double serialized, so we need to re-serialize the outside string
 	{
-		$string = preg_replace_callback('/(s:(\d+):"(.*)"(;))$/',
-			'powerpress_repair_serialize_callback',
+		$string = preg_replace_callback('/(s:(\d+):"(.*)";)$/', 
+			create_function(
+					'$matches',
+					'if( strlen($matches[3]) == $matches[2] ) return $matches[0]; return sprintf(\'s:%d:"%s";\', strlen($matches[3]), $matches[3]);'
+			), 
 			$string);
 	}
-
+	
 	return $string;
 }
 
-function powerpress_repair_serialize_callback($matches)
-{
-	if( strlen($matches[3]) == $matches[2] )
-		return $matches[0];
-	return sprintf('s:%d:"%s"', strlen($matches[3]), $matches[3]) . (!empty($matches[4])?';':'');
-}
-
-function powerpress_base64_encode($value)
-{
-	return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
-}
 /*
 	powerpress_get_post_meta()
 	Safe function to retrieve corrupted PodPress data from the database
@@ -3846,17 +2012,17 @@ function powerpress_get_post_meta($post_id, $key)
 		update_postmeta_cache($post_id);
 		$pp_meta_cache = wp_cache_get($post_id, 'post_meta');
 	}
-
+	
 	$meta = false;
 	if ( isset($pp_meta_cache[$key]) )
 		$meta = $pp_meta_cache[$key][0];
-
+	
 	if ( is_serialized( $meta ) ) // Logic used up but not including WordPress 2.8, new logic doesn't make sure if unserialized failed or not
 	{
 		if ( false !== ( $gm = @unserialize( $meta ) ) )
 			return $meta;
 	}
-
+	
 	return $meta;
 }
 
@@ -3868,168 +2034,66 @@ function powerpress_get_enclosure($post_id, $feed_slug = 'podcast')
 	return false;
 }
 
-function powerpress_get_enclosure_data($post_id, $feed_slug = 'podcast', $raw_data = false, $add_redirect=true)
+function powerpress_get_enclosure_data($post_id, $feed_slug = 'podcast')
 {
-	global $post;
-	if( false != $raw_data )
-		$MetaData = $raw_data;
+	if( $feed_slug == 'podcast' || $feed_slug == '' )
+		$MetaData = get_post_meta($post_id, 'enclosure', true);
 	else
-	{
-		if( !empty($post->podcast_meta_value) && $post->ID == $post_id) // See if we got the meta data from the initial query...
-		{
-			// Make sure this is not serialized data from PodPress...
-			$partsTest = explode("\n", $post->podcast_meta_value, 4);
-			if( count($partsTest) > 2 ) {
-				$PodcastData = powerpress_get_enclosure_data($post_id, $feed_slug, $post->podcast_meta_value, true);
-				return $PodcastData;
-			}
-		}
-
-		if( 'podcast' == $feed_slug || '' == $feed_slug )
-			$MetaData = get_post_meta($post_id, 'enclosure', true);
-		else
-			$MetaData = get_post_meta($post_id, '_'. $feed_slug .':enclosure', true);
-	}
-	if( empty($MetaData) )
+		$MetaData = get_post_meta($post_id, '_'. $feed_slug .':enclosure', true);
+	
+	if( !$MetaData )
 		return false;
-
-	$MetaParts = explode("\n", $MetaData, 4);
-
-	$Serialized = false;
+	
 	$Data = array();
-	$Data['id'] = $post_id;
-	$Data['feed'] = $feed_slug;
-	$Data['url'] = '';
-	$Data['duration'] = '';
-	$Data['size'] = '';
-	$Data['type'] = '';
-	$Data['width'] = '';
-	$Data['height'] = '';
-
-	if( count($MetaParts) > 0 )
-		$Data['url'] = trim($MetaParts[0]);
-	if( count($MetaParts) > 1 )
-		$Data['size'] = trim($MetaParts[1]);
-	if( count($MetaParts) > 2 )
-		$Data['type'] = trim($MetaParts[2]);
-	if( count($MetaParts) > 3 )
-		$Serialized = $MetaParts[3];
-
-	if ($MetaParts[0] == 'no') {
-	    return false;
-    }
-
+	$Data['duration'] = 0;
+	list($Data['url'], $Data['size'], $Data['type'], $Serialized) = explode("\n", $MetaData, 4);
+	$Data['url'] = powerpress_add_redirect_url( trim($Data['url']) );
 	if( $Serialized )
 	{
-		$ExtraData = @unserialize($Serialized);
-		if( $ExtraData && is_array($ExtraData) )
-		{
-			foreach( $ExtraData as $key=> $value ) {
-
-				// Make sure specific fields are not overwritten...
-				switch( $key ) {
-					case 'id':
-					case 'feed':
-					case 'url':
-					case 'size':
-					case 'type': break;
-					default: $Data[ $key ] = $value;
-				}
-			}
-
-			if( isset($Data['length']) ) // Setting from the "Podcasting" plugin...
-				$Data['duration'] = powerpress_readable_duration($Data['length'], true);
-
-			if( !empty($Data['webm_src']) )
-			{
-				$Data['webm_src'] = trim($Data['webm_src']);
-			}
-
-
-			if( strpos($MetaParts[0], 'http://') !== 0 && !empty($Data['hosting']) ) // if the URL is not set (just file name) and we're a hosting customer...
-			{
-				$post_status = get_post_status($post_id);
-				switch( $post_status )
-				{
-					case 'pending':
-					case 'draft':
-					case 'auto-draft': {
-						// Determine if audio or video, then set the demo episode here...
-						$Data['url'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/preview.mp3'; // audio
-						if( strstr($Data['type'], 'video') )
-							$Data['url'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/preview.mp4'; // video
-					}; break;
-				}
-			}
-		}
+		$ExtraData = unserialize($Serialized);
+		while( list($key,$value) = each($ExtraData) )
+			$Data[ $key ] = $value;
 	}
-
-	// If the URL is using Blubrry hosting, then lets pump it up to https...
-	if( is_ssl() && preg_match('/^http:\/\/(.*\/content\.blubrry\.com\/.*)$/i', $Data['url'], $matches) )
-	{
-		$Data['url'] = 'https://'. $matches[1];
-	}
-
+	
 	// Check that the content type is a valid one...
 	if( strstr($Data['type'], '/') == false )
 		$Data['type'] = powerpress_get_contenttype($Data['url']);
-
-	// Do redirect filter here...
-	if( $add_redirect && !empty($Data['url']) )
-		$Data['url'] = powerpress_add_redirect_url( $Data['url'], $Data );
-
-	if( $add_redirect && !empty($Data['webm_src']) )
-		$Data['webm_src'] = powerpress_add_redirect_url( $Data['webm_src'], $Data );
-
-	return apply_filters('powerpress_get_enclosure_data', $Data);
+		
+	return $Data;
 }
 
 function powerpress_get_enclosure_data_podpress($post_id, $mediaNum = 0, $include_premium = false)
 {
 	$podPressMedia = powerpress_get_post_meta($post_id, 'podPressMedia');
-	if( !$podPressMedia )
-		$podPressMedia = powerpress_get_post_meta($post_id, '_podPressMedia'); // handles latest verions of PodPress
 	if( $podPressMedia )
 	{
-
+		
 		if( !is_array($podPressMedia) )
 		{
 			// Sometimes the stored data gets messed up, we can fix it here:
 			$podPressMedia = powerpress_repair_serialize($podPressMedia);
 			$podPressMedia = @unserialize($podPressMedia);
 		}
-
-		// Do it a second time in case it is double serialized
-		if( !is_array($podPressMedia) )
-		{
-			// Sometimes the stored data gets messed up, we can fix it here:
-			$podPressMedia = powerpress_repair_serialize($podPressMedia);
-			$podPressMedia = @unserialize($podPressMedia);
-		}
-
+		
+		
 		if( is_array($podPressMedia) && isset($podPressMedia[$mediaNum]) && isset($podPressMedia[$mediaNum]['URI']) )
 		{
 			if( $include_premium == false && isset($podPressMedia[$mediaNum]['premium_only']) && ($podPressMedia[$mediaNum]['premium_only'] == 'on' || $podPressMedia[$mediaNum]['premium_only'] == true) )
 				return false;
-
+			
 			$Data = array();
-			$Data['id'] = $post_id;
-			$Data['feed'] = 'podcast';
 			$Data['duration'] = 0;
 			$Data['url'] = '';
 			$Data['size'] = 0;
 			$Data['type'] = '';
-			$Data['width'] = '';
-			$Data['height'] = '';
-
+			
 			$Data['url'] = $podPressMedia[$mediaNum]['URI'];
 			if( isset($podPressMedia[$mediaNum]['size']) )
 				$Data['size'] = $podPressMedia[$mediaNum]['size'];
 			if( isset($PodPressSettings[$mediaNum]['duration']) )
 				$Data['duration'] = $podPressMedia[$mediaNum]['duration'];
-			if( isset($PodPressSettings[$mediaNum]['previewImage']) )
-				$Data['image'] = $podPressMedia[$mediaNum]['previewImage'];
-
+			
+			
 			if( strpos($Data['url'], 'http://' ) !== 0 && strpos($Data['url'], 'https://' ) !== 0 )
 			{
 				$PodPressSettings = get_option('podPress_config');
@@ -4037,139 +2101,95 @@ function powerpress_get_enclosure_data_podpress($post_id, $mediaNum = 0, $includ
 					$Data['url'] = rtrim($PodpressSettings['mediaWebPath'], '/') . '/' . ltrim($Data['url'], '/');
 				unset($PodPressSettings);
 			}
-
+			
 			if( strpos($Data['url'], 'http://' ) !== 0 && strpos($Data['url'], 'https://' ) !== 0 )
 			{
 				$Settings = get_option('powerpress_general');
 				if( $Settings && isset($Settings['default_url']) )
 					$Data['url'] = rtrim($Settings['default_url'], '/') . '/' . ltrim($Data['url'], '/');
 			}
-
+			
 			if( strpos($Data['url'], 'http://' ) !== 0 && strpos($Data['url'], 'https://' ) !== 0 )
 				return false;
-
+				
 			$Data['type'] = powerpress_get_contenttype($Data['url']); // Detect the content type
-			$Data['url'] = powerpress_add_redirect_url($Data['url'], $Data); // Add redirects to Media URL
-
-			return apply_filters('powerpress_get_enclosure_data', $Data);
+			$Data['url'] = powerpress_add_redirect_url($Data['url']); // Add redirects to Media URL
+			return $Data;
 		}
 	}
 	return false;
 }
 
-function powerpress_get_apple_id($url, $strict=false)
+function powerpress_get_player_links($post_id, $feed_slug = 'podcast', $EpisodeData = false)
 {
-	if( $strict )
-	{
-		$results = preg_match('/apple\.com\/.*\/id(\d+)/i', $url, $matches);
-		if( !$results )
-			$results = preg_match('/apple\.com\/.*id\=(\d+)/i', $url, $matches);
-		if( $results )
-			return $matches[1];
-		return 0;
-	}
-	$results = preg_match('/\/id(\d+)/i', $url, $matches);
-	if( !$results )
-		$results = preg_match('/id\=(\d+)/i', $url, $matches);
-	if( $results )
-		return $matches[1];
-	return 0;
-}
-
-
-function the_powerpress_all_players($slug = false, $no_link=false)
-{
-	echo get_the_powerpress_all_players($slug, $no_link);
-}
-
-function get_the_powerpress_all_players($slug = false, $no_link=false)
-{
-	$return = '';
-	//Use this function to insert the Powerpress player anywhere in the page.
-	//Made by Nicolas Bouliane (http://nicolasbouliane.com/)
-
-	/*We're going to use the Loop to retrieve the latest post with the 'enclosure' custom key set
-	//then interpret it and manually launch powerpressplayer_build with the URL contained within
-	//that data.*/
-
-	//Let's reset the Loop to make sure we look through all posts
-	rewind_posts();
-
-	// Get the list of podcast channel slug names...
+	if( !$EpisodeData && $post_id )
+		$EpisodeData = powerpress_get_enclosure_data($post_id, $feed_slug);
+		
+	if( !$EpisodeData )
+		return '';
+		
 	$GeneralSettings = get_option('powerpress_general');
-
-	// No player or links to add to content...
-	if( !empty($GeneralSettings['disable_appearance']) )
-		return $return;
-
-	$ChannelSlugs = array('podcast');
-	if( $slug == false )
+	$is_pdf = (strtolower( substr($EpisodeData['url'], -3) ) == 'pdf' );
+	
+	// Build links for player
+	$player_links = '';
+	switch( $GeneralSettings['player_function'] )
 	{
-		if( isset($GeneralSettings['custom_feeds']['podcast']) )
-			$ChannelSlugs = array(); // Reset the array so it is added from the list in specified order
-		foreach( $GeneralSettings['custom_feeds'] as $feed_slug=> $null )
-			$ChannelSlugs[] = $feed_slug;
-	}
-	else if( is_array($slug) )
+		case 1: // Play on page and new window
+		case 3: // Play in new window only
+		case 5: { // Play in page and new window
+			if( $is_pdf )
+				$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_pinw\" target=\"_blank\" title=\"". __('Open in New Window') ."\">". __('Open in New Window') ."</a>".PHP_EOL;
+			else if( $post_id )
+				$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_pinw\" target=\"_blank\" title=\"". POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT ."\" onclick=\"return powerpress_pinw('{$post_id}-{$feed_slug}');\">". POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT ."</a>".PHP_EOL;
+			else
+				$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_pinw\" target=\"_blank\" title=\"". POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT ."\">". POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT ."</a>".PHP_EOL;
+		}; break;
+		case 2:
+		case 4:{ // Play in/on page only
+		}; break;
+	}//end switch	
+	
+	if( $GeneralSettings['podcast_link'] == 1 )
 	{
-		$ChannelSlugs = $slug;
+		if( $player_links )
+			$player_links .= ' '. POWERPRESS_LINK_SEPARATOR .' ';
+		$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_d\" title=\"". POWERPRESS_DOWNLOAD_TEXT ."\">". POWERPRESS_DOWNLOAD_TEXT ."</a>".PHP_EOL;
 	}
-	else
+	else if( $GeneralSettings['podcast_link'] == 2 )
 	{
-		$ChannelSlugs = array($slug);
+		if( $player_links )
+			$player_links .= ' '. POWERPRESS_LINK_SEPARATOR .' ';
+		$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_d\" title=\"". POWERPRESS_DOWNLOAD_TEXT ."\">". POWERPRESS_DOWNLOAD_TEXT ."</a> (".powerpress_byte_size($EpisodeData['size']).") ".PHP_EOL;
 	}
-
-	// Loop through the posts
-	while( have_posts() )
+	else if( $GeneralSettings['podcast_link'] == 3 )
 	{
-		the_post();
-
-		foreach( $ChannelSlugs as $null=> $feed_slug )
-		{
-			// Do we follow the global settings to disable a player?
-			if( isset($GeneralSettings['disable_player']) && isset($GeneralSettings['disable_player'][$feed_slug]) && $slug == false )
-				continue;
-
-			$EpisodeData = powerpress_get_enclosure_data(get_the_ID(), $feed_slug);
-			if( !$EpisodeData && !empty($GeneralSettings['process_podpress']) && $feed_slug == 'podcast' )
-				$EpisodeData = powerpress_get_enclosure_data_podpress(get_the_ID());
-
-			if( !$EpisodeData )
-				continue;
-
-			$AddDefaultPlayer = true;
-			if( !empty($EpisodeData['embed']) )
-			{
-				$return .= $EpisodeData['embed'];
-				if( !empty($GeneralSettings['embed_replace_player']) )
-					$AddDefaultPlayer = false;
-			}
-
-			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed_slug) )
-			{
-				$return .= powerpress_premium_content_message(get_the_ID(), $feed_slug, $EpisodeData);
-				continue;
-			}
-
-			if( !isset($EpisodeData['no_player']) && $AddDefaultPlayer )
-			{
-				do_action('wp_powerpress_player_scripts');
-				$return .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-			}
-			if( !isset($EpisodeData['no_links']) && $no_link == false )
-			{
-				do_action('wp_powerpress_player_scripts');
-				$return .= apply_filters('powerpress_player_links', '',  powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-				$return .= apply_filters('powerpress_player_subscribe_links', '',  powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), $EpisodeData );
-			}
-		}
-		reset($ChannelSlugs);
+		if( $player_links )
+			$player_links .= ' '. POWERPRESS_LINK_SEPARATOR .' ';
+		if( $EpisodeData['duration'] && ltrim($EpisodeData['duration'], '0:') != '' )
+			$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_d\" title=\"". POWERPRESS_DOWNLOAD_TEXT ."\">". POWERPRESS_DOWNLOAD_TEXT ."</a> (". htmlspecialchars(POWERPRESS_DURATION_TEXT) .": " . powerpress_readable_duration($EpisodeData['duration']) ." &#8212; ".powerpress_byte_size($EpisodeData['size']).")".PHP_EOL;
+		else
+			$player_links .= "<a href=\"{$EpisodeData['url']}\" class=\"powerpress_link_d\" title=\"". POWERPRESS_DOWNLOAD_TEXT ."\">". POWERPRESS_DOWNLOAD_TEXT ."</a> (".powerpress_byte_size($EpisodeData['size']).")".PHP_EOL;
 	}
-
-	return $return;
+	
+	if( $player_links )
+	{
+		$extension = 'unknown';
+		$parts = pathinfo($EpisodeData['url']);
+		if( $parts && isset($parts['extension']) )
+			$extension  = strtolower($parts['extension']);
+		
+		if( $is_pdf )
+			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. __('E-Book PDF') . ( $feed_slug=='pdf'||$feed_slug=='podcast'?'':" ($feed_slug)") .': '. $player_links . '</p>'.PHP_EOL;
+		else if( $feed_slug != 'podcast' )
+			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars(POWERPRESS_LINKS_TEXT) .' ('. htmlspecialchars($feed_slug) .'): '. $player_links . '</p>'.PHP_EOL;
+		else
+			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars(POWERPRESS_LINKS_TEXT) .': '. $player_links . '</p>'.PHP_EOL;
+	}
+	return '';
 }
 
-function powerpress_premium_content_authorized_filter($default, $feed_slug)
+function powerpress_premium_content_authorized($feed_slug)
 {
 	if( $feed_slug != 'podcast' )
 	{
@@ -4177,162 +2197,27 @@ function powerpress_premium_content_authorized_filter($default, $feed_slug)
 		if( isset($FeedSettings['premium']) && $FeedSettings['premium'] != '' )
 			return current_user_can($FeedSettings['premium']);
 	}
-
-	$post_type = get_query_var('post_type');
-	if ( is_array( $post_type ) ) {
-		$post_type = reset( $post_type ); // get first element in array
-	}
-
-	if( $post_type != 'post' )
-	{
-		$GeneralSettings = get_option('powerpress_general');
-		if( !empty($GeneralSettings['posttype_podcasting']) ) // Custom Post Types
-		{
-			// Get the feed slugs and titles for this post type
-			$PostTypeSettingsArray = get_option('powerpress_posttype_'.$post_type);
-			if( !empty($PostTypeSettingsArray[$feed_slug]['premium']) )
-				return current_user_can($PostTypeSettingsArray[$feed_slug]['premium']);
-		}
-	}
-
-	return $default;
-}
-add_filter('powerpress_premium_content_authorized', 'powerpress_premium_content_authorized_filter', 10, 2);
-
-function powerpress_premium_content_authorized($feed_slug)
-{
-	return apply_filters('powerpress_premium_content_authorized', true, $feed_slug );
+	return true; // any user can access this content
 }
 
 function powerpress_premium_content_message($post_id, $feed_slug, $EpisodeData = false)
 {
 	if( !$EpisodeData && $post_id )
 		$EpisodeData = powerpress_get_enclosure_data($post_id, $feed_slug);
-
+		
 	if( !$EpisodeData )
 		return '';
 	$FeedSettings = get_option('powerpress_feed_'.$feed_slug);
-	$post_type = get_query_var('post_type');
-	if ( is_array( $post_type ) ) {
-		$post_type = reset( $post_type ); // get first element in array
-	}
-
-	if( $post_type != 'post' )
-	{
-		$GeneralSettings = get_option('powerpress_general');
-		if( !empty($GeneralSettings['posttype_podcasting']) ) // Custom Post Types
-		{
-			// Get the feed slugs and titles for this post type
-			$PostTypeSettingsArray = get_option('powerpress_posttype_'.$post_type);
-			if( !empty($PostTypeSettingsArray[$feed_slug]['premium']) )
-			{
-				$FeedSettings = $PostTypeSettingsArray[$feed_slug];
-			}
-		}
-	}
-
+	
 	$extension = 'unknown';
 	$parts = pathinfo($EpisodeData['url']);
 	if( $parts && isset($parts['extension']) )
 		$extension  = strtolower($parts['extension']);
-
+		
 	if( isset($FeedSettings['premium_label']) && $FeedSettings['premium_label'] != '' ) // User has a custom label
-		return '<p class="powerpress_links powerpress_links_'. $extension .'">'. $FeedSettings['premium_label'] . '</p>'.PHP_EOL_WEB;
-
-	return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars($FeedSettings['title']) .': <a href="'. get_bloginfo('url') .'/wp-login.php" title="Protected Content">(Protected Content)</a></p>'.PHP_EOL_WEB;
-}
-
-function powerpress_is_mobile_client()
-{
-	_deprecated_function( __FUNCTION__, '7.0' );
-	return false;
-}
-
-function powerpress_get_api_array()
-{
-	$return = array();
-	if( strstr(POWERPRESS_BLUBRRY_API_URL, 'http://api.blubrry.com') == false ) // If not the default
-	{
-		$return = explode(';', POWERPRESS_BLUBRRY_API_URL);
-	}
-	else
-	{
-		$return[] = 'https://api.blubrry.com/'; // Use secure URL first when possible
-		$return[] = 'https://api.blubrry.net/';
-	}
-
-	return $return;
-}
-
-
-function powerpress_in_wp_head()
-{
-	$e = new Exception();
-	$trace = $e->getTrace();
-
-	if( !empty($trace) ) {
-		foreach( $trace as $index=> $call ) {
-			if( isset($call['function']) ) {
-				// Which calls should we not add the player and links...
-				switch( $call['function'] ) {
-					case 'wp_head': return true; break;
-				}
-			}
-		}
-	}
-	return false;
-}
-
-function powerpress_in_custom_post_widget()
-{
-	if( !class_exists('custom_post_widget') )
-		return false;
-
-	$e = new Exception();
-	$trace = $e->getTrace();
-
-	if( !empty($trace) ) {
-
-		foreach( $trace as $index=> $call ) {
-			if( isset($call['function']) ) {
-				// Which calls should we not add the player and links...
-				switch( $call['function'] ) {
-					case 'custom_post_widget_shortcode': return true; break;
-				}
-			}
-		}
-	}
-	return false;
-}
-
-function powerpress_admin_migration_notice() {
-    $QueuedResults = get_option('powerpress_migrate_queued');
-    $Status = get_option('powerpress_migrate_status');
-    $completed = false;
-
-    // we have successfully migrated all media, or there is no more media to migrate
-    if (count($QueuedResults) == $Status['completed'] || ($Status['queued'] == 0 && $Status['downloading'] == 0)) {
-        $completed = true;
-    }
-
-    $alert_link = $root_url = ( (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on' ? 'https://' : 'http://' ) ) . $_SERVER['HTTP_HOST'] . "/wp-admin/admin.php?page=powerpress/powerpressadmin_migrate.php";
-    $alert_class = 'powerpress-notice notice is-dismissible ';
-    if ($completed) {
-        $alert_class .= ' notice-success ';
-        $alert_message = 'Your migration has completed. ';
-        $alert_link = $root_url . "&action=powerpress-migrate-media&migrate_step=3";;
-        $alert_link_message = " to update your episodes.";
-    } else {
-        $alert_class .= ' notice-info ';
-        $alert_message = 'Your migration is in progress. ';
-        $alert_link = $root_url . "&action=powerpress-migrate-media&refresh_migrate_status=1";
-        $alert_link_message = " to check the status of your migration.";
-    }
-
-
-    $html = "<p class='alertMessage'>$alert_message<a href='$alert_link'>Click here</a>$alert_link_message</p>"
-        . '<p>&nbsp; <a style="float:right;" href="#" class="notice-dismiss-link"></a></p>' . PHP_EOL;
-    powerpress_page_message_add_notice($html, 'inline', false);
+		return '<p class="powerpress_links powerpress_links_'. $extension .'">'. $FeedSettings['premium_label'] . '</p>'.PHP_EOL;
+	
+	return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars($FeedSettings['title']) .': <a href="'. get_bloginfo('home') .'wp-login.php" title="Protected Content">(Protected Content)</a></p>'.PHP_EOL;
 }
 /*
 End Helper Functions
@@ -4340,43 +2225,6 @@ End Helper Functions
 
 // Are we in the admin?
 if( is_admin() )
-{
-	require_once(POWERPRESS_ABSPATH.'/powerpressadmin.php');
-	register_activation_hook( __FILE__, 'powerpress_admin_activate' );
-}
-
-if( defined('POWERPRESS_SUBSCRIBE') && POWERPRESS_SUBSCRIBE )
-{
-	require_once(POWERPRESS_ABSPATH.'/powerpress-subscribe.php');
-}
-
-// For testing purposes in development
-if( defined('POWERPRESS_NEW_CODE') && POWERPRESS_NEW_CODE && file_exists(POWERPRESS_ABSPATH.'/powerpress-new-code.php') )
-{
-	require_once(POWERPRESS_ABSPATH.'/powerpress-new-code.php');
-}
-
-if( defined('POWERPRESS_PREMIUM_GROUPS_PLUGIN') ) {
-
-	function powerpress_pre_get_posts($query) {
-		if( is_feed() && powerpress_is_custom_podcast_feed() && method_exists('Groups_Post_Access', 'posts_where') )
-		{
-			$feed_slug = get_query_var('feed');
-
-			if( $feed_slug != 'podcast' )
-			{
-				$FeedSettings = get_option('powerpress_feed_'.$feed_slug);
-				if( !empty($FeedSettings['premium']) )
-				{
-					if( has_filter('posts_where', 'Groups_Post_Access::posts_where') )
-					{
-						remove_filter('posts_where', 'Groups_Post_Access::posts_where');
-					}
-				}
-			}
-		}
-	}
-	add_filter('pre_get_posts', 'powerpress_pre_get_posts');
-}
-
-// eof
+	require_once(dirname(__FILE__).'/powerpressadmin.php');
+		
+?>

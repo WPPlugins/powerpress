@@ -20,7 +20,7 @@ if( !function_exists('add_action') )
 		$results_data = $wpdb->get_results($query, ARRAY_A); // This could return a lot of data...
 		if( $results_data )
 		{
-			foreach( $results_data as $null => $row )
+			while( list($null,$row) = each($results_data) )
 			{
 				$Media = powerpressadmin_mt_media_from_content($row['post_content']);
 				if( count($Media) == 0 )
@@ -31,7 +31,7 @@ if( !function_exists('add_action') )
 				$return[ $row['ID'] ] = array();
 				$return[ $row['ID'] ]['post_title'] = $row['post_title'];
 				$return[ $row['ID'] ]['post_date'] = $row['post_date'];
-				foreach( $Media as $index => $url )
+				while( list($index,$url) = each($Media) )
 					$return[ $row['ID'] ]['enclosures'][$index]['url'] = $url;
 			}
 		}
@@ -43,18 +43,15 @@ if( !function_exists('add_action') )
 		global $g_import_mt_extensions;
 		
 		$partsURL = @parse_url( trim($url) );
-		if( empty($partsURL['path']) )
+		if( !$partsURL )
 			return false;
 		$filename = substr($partsURL['path'], strrpos($partsURL['path'], '/')+1 );
 		$partsFile = pathinfo($filename);
-				
-		if( empty($partsFile['extension']) )
-			return false;
 		
 		if( isset($_GET['include_only_ext']) && trim($_GET['include_only_ext']) != '' )
 		{
 			$extensions = strtolower(preg_replace("/\s/", '', $_GET['include_only_ext']));
-			$ext_array = explode(',', trim($extensions, ',') );
+			$ext_array = split(',', trim($extensions, ',') );
 			if( in_array( strtolower($partsFile['extension']), $ext_array ) )
 			{
 				if( !isset($g_import_mt_extensions[ strtolower($partsFile['extension']) ]) )
@@ -128,7 +125,7 @@ if( !function_exists('add_action') )
 		$any = $ltrs . $gunk . $punc;
 
 		preg_match_all( "{\b http : [$any] +? (?= [$punc] * [^$any] | $)}x", $content, $post_links_temp );
-		foreach( $post_links_temp[0] as $null => $url )
+		while( list($null,$url) = each($post_links_temp[0]) )
 		{
 			if( powerpressadmin_mt_is_media($url) )
 			{
@@ -142,64 +139,34 @@ if( !function_exists('add_action') )
 	
 	function powerpressadmin_mt_do_import()
 	{
-		$wp_remote_options = array();
-		$wp_remote_options['user-agent'] = 'Blubrry PowerPress/'.POWERPRESS_VERSION;
-		$wp_remote_options['httpversion'] = '1.1';
+		$Import = $_POST['Import'];
+		$Media = $_POST['Media'];
+		$Titles = $_POST['Titles'];
 		
-		$Import = ( isset($_POST['Import']) ? $_POST['Import'] : array() );
-		$Media = ( isset($_POST['Media']) ? $_POST['Media'] : array() );
-		$Titles = ( isset($_POST['Titles']) ? $_POST['Titles'] : array() );
-		
-		@set_time_limit(60 + (10* count($Import)) );
-		$DetectDuration = ( !empty($_POST['DetectDuration']) ? $_POST['DetectDuration'] : 0 );
+		set_time_limit(60 + (10* count($Import)) );
+		$DetectDuration = ($_POST['DetectDuration']?$_POST['DetectDuration']:0);
 		
 		if( $DetectDuration )
 		{
-			require_once(POWERPRESS_ABSPATH.'/mp3info.class.php');
+			require_once(dirname(__FILE__).'/mp3info.class.php');
 			$Mp3Info = new Mp3Info();
-			if( defined('POWERPRESS_DOWNLOAD_BYTE_LIMIT') )
-				$Mp3Info->SetDownloadBytesLimit(POWERPRESS_DOWNLOAD_BYTE_LIMIT);
 		}
 		
-		foreach( $Import as $post_id => $episode_feeds )
+		while( list($post_id, $episode_feeds) = each($Import) )
 		{
-			foreach( $episode_feeds as $media_index => $feed_slug )
+			while( list($media_index, $feed_slug) = each($episode_feeds) )
 			{
 				if( $feed_slug == '' )
 					continue; // User decoded not to import this one..
 				$url = $Media[$post_id][$media_index];
-				//$headers = wp_remote_head($url, array('httpversion' => 1.1));
+				//$headers = wp_remote_head($url);
 				//$response = wp_remote_request($url, $options);
-				$response = wp_remote_head( htmlspecialchars($url), array('httpversion' => 1.1) );
-				// Redirect 1
-				if( !is_wp_error( $response ) && ($response['response']['code'] == 301 || $response['response']['code'] == 302) )
-				{
-					$headers = wp_remote_retrieve_headers( $response );
-					$response = wp_remote_head( $headers['location'], $wp_remote_options );
-				}
-				// Redirect 2
-				if( !is_wp_error( $response ) && ($response['response']['code'] == 301 || $response['response']['code'] == 302) )
-				{
-					$headers = wp_remote_retrieve_headers( $response );
-					$response = wp_remote_head( $headers['location'], $wp_remote_options );
-				}
-				// Redirect 3
-				if( !is_wp_error( $response ) && ($response['response']['code'] == 301 || $response['response']['code'] == 302) )
-				{
-					$headers = wp_remote_retrieve_headers( $response );
-					$response = wp_remote_head( $headers['location'], $wp_remote_options );
-				}
-				// Redirect 4
-				if( !is_wp_error( $response ) && ($response['response']['code'] == 301 || $response['response']['code'] == 302) )
-				{
-					$headers = wp_remote_retrieve_headers( $response );
-					$response = wp_remote_head( $headers['location'], $wp_remote_options );
-				}
+				$response = wp_remote_head( $url );
 				$headers = wp_remote_retrieve_headers( $response );
 
 				if ( is_wp_error( $response ) )
 				{
-					powerpressadmin_mt_import_log($Titles[ $post_id ], $url, $feed_slug, 'A system error occurred.');
+					powerpressadmin_mt_import_log($Titles[ $post_id ], $EpisodeData['url'], $feed_slug, 'A system error occurred.');
 				}
 				else if( $headers && $response['response']['code'] >= 200 && $response['response']['code'] < 300 )
 				{
@@ -227,7 +194,7 @@ if( !function_exists('add_action') )
 					$EnclosureData = $EpisodeData['url'] . "\n" . $EpisodeData['size'] . "\n". $EpisodeData['type'];
 					if( $EpisodeData['duration'] )
 						$EnclosureData .= "\n".serialize( array('duration'=>$EpisodeData['duration']) );
-					
+						
 					// Save it here...
 					if( $feed_slug == 'podcast' )
 						add_post_meta($post_id, 'enclosure', $EnclosureData, true);
@@ -238,7 +205,7 @@ if( !function_exists('add_action') )
 				}
 				else
 				{
-					powerpressadmin_mt_import_log($Titles[ $post_id ], $url, $feed_slug, __('HTTP return code', 'powerpress')  .' '. $response['response']['code'] .'.');
+					powerpressadmin_mt_import_log($Titles[ $post_id ], $EpisodeData['url'], $feed_slug, 'HTTP return code '. $response['response']['code'] .'.');
 				}
 			}
 		}
@@ -250,22 +217,9 @@ if( !function_exists('add_action') )
 		$filename = substr($episode_url, strrpos($episode_url, '/')+1);
 		$g_mt_import_log .= '<p style="font-weight: normal; margin-top: 2px; margin-bottom: 2px; margin-left: 20px;">';
 		if( $error )
-		{
-			$g_mt_import_log .= '<div class="error-mt">';
-			$g_mt_import_log .= sprintf( __('Error importing %s for blog post %s:', 'powerpress'),
-					'"<a href="'. $episode_url .'">'. htmlspecialchars($filename) .'</a>"',
-					'<em>'. htmlspecialchars($post_title) .'</em>' );
-			$g_mt_import_log .= ' '.$error;
-			$g_mt_import_log .= "</div>\n";
-		}
+			$g_mt_import_log .= '<div class="error-mt">Error importing "<a href="'. $episode_url .'">'. htmlspecialchars($filename) .'</a>" for blog post "'. htmlspecialchars($post_title) .": $error</div>\n";
 		else
-		{
-			$g_mt_import_log .= sprintf( __('Episode %s for blog post %s imported to feed %s.', 'powerpress'),
-					'"<a href="'. $episode_url .'">'. htmlspecialchars($filename) .'</a>"',
-					'<em>'. htmlspecialchars($post_title) .'</em>',
-					'<em>'. htmlspecialchars($feed_slug) .'</em>'					);
-			$g_mt_import_log .= "\n";
-		}
+			$g_mt_import_log .= 'Episode "<a href="'. $episode_url .'">'. htmlspecialchars($filename) .'</a>" for blog post "'. htmlspecialchars($post_title) .'" imported to feed "'. $feed_slug ."\".\n";
 		
 		$g_mt_import_log .= '</p>';
 		if( $error )
@@ -291,57 +245,67 @@ if( !function_exists('add_action') )
 			return;
 		echo '<div style="" class="updated powerpress-notice">';
 		echo '<h3 style="margin-top: 2px; margin-bottom: 2px;">Import Log</h3>';
-		$DetectDuration = ( !empty($_POST['DetectDuration']) ?$_POST['DetectDuration']:0);
+		$DetectDuration = ($_POST['DetectDuration']?$_POST['DetectDuration']:0);
 		if( $DetectDuration )
 		{
-			echo '<p style="font-weight: normal;">'. __('Duration of each mp3 detected.', 'powerpress') .'</p>';
+			echo "<p style=\"font-weight: normal;\">Duration of each mp3 detected.</p>";
 		}
 		
 		echo $g_mt_import_log;
 		$g_mt_import_log='';
-		echo '<p style="font-weight: normal;">'. sprintf( __('Imported %d episode(s).', 'powerpress'), $g_mt_import_count ) .'</p>';
+		echo "<p style=\"font-weight: normal;\">Imported $g_mt_import_count episode(s).</p>";
 		if( $g_mt_error_count )
-			echo '<p style="font-weight: normal;">'. sprintf( __('Found %d error(s).', 'powerpress'), $g_mt_error_count ) .'</p>';
+			echo "<p style=\"font-weight: normal;\">Found $g_mt_error_count error(s).</p>";
 		echo '</div>';
 	}
 	
 	function powerpressadmin_importmt_columns($data=array())
 	{
 		$Settings = powerpress_get_settings('powerpress_general', false);
-		$data['post-title'] = __('Episode Title', 'powerpress');
-		$data['post-date'] = __('Date', 'powerpress');
+		$data['post-title'] = 'Episode Title';
+		$data['post-date'] = 'Date';
 		
-		$data['feed-podcast'] = __('Feed: (podcast)', 'powerpress');
+		$data['feed-podcast'] = 'Feed: (podcast)';
 		
-		if( !empty($Settings['custom_feeds']) && is_array($Settings['custom_feeds']) )
+		if( is_array($Settings['custom_feeds']) )
 		{
-			foreach( $Settings['custom_feeds'] as $feed_slug => $value )
+			while( list($feed_slug,$value) = each($Settings['custom_feeds']) )
 			{
 				if( $feed_slug != 'podcast' )
-					$data['feed-'.$feed_slug] = __('Feed', 'powerpress')  .': ('.$feed_slug.')';
+					$data['feed-'.$feed_slug] = 'Feed: ('.$feed_slug.')';
 			}
 		}
-		$data['exclude'] = '<a href="#" onclick="no_import_all();return false;">'. __('No Import', 'powerpress') .'</a>';
+		$data['exclude'] = '<a href="#" onclick="no_import_all();return false;">No Import</a>';
 		
 		return $data;
 	}
 	
 	add_filter('manage_powerpressadmin_importmt_columns', 'powerpressadmin_importmt_columns');
 	
+	function powerpressadmin_importmt_columns_print($include_ids=true)
+	{
+		$Columns = powerpressadmin_importmt_columns();
+		while( list($key,$title) = each($Columns) )
+		{
+			if( $include_ids )
+				echo  '<th scope="col" id="'. $key .'" class="manage-column column-'. $key .'" style="">'. $title .'</th>';
+			else
+				echo  '<th scope="col" class="manage-column column-'. $key .'" style="">'. $title .'</th>';
+		}
+	}
+	
 	function powerpress_admin_mt()
 	{
 		$results = powerpress_get_mt_episodes();
 		$Settings = powerpress_get_settings('powerpress_general', false);
-		if( !isset($Settings['custom_feeds']['podcast']) && !empty($Settings['custom_feeds']) )
-			$Settings['custom_feeds'] = array_merge( array('podcast'=> __('Podcast Feed (default)', 'powerpress') ), $Settings['custom_feeds'] );
-		else if( empty($Settings['custom_feeds']) )
-			$Settings['custom_feeds'] = array('podcast'=> __('Podcast Feed (default)', 'powerpress'));
+		if( !isset($Settings['custom_feeds']['podcast']) )
+			$Settings['custom_feeds']['podcast'] = 'Podcast Feed (default)';
 			
 		if( $results )
 		{
 			if( $results['feeds_required'] > count($Settings['custom_feeds']) )
 			{
-				powerpress_page_message_add_error( sprintf(__('We found blog posts that have as many as %d media files. You may need to create %d more Custom Feeds in order to import all of the media.', 'powerpress'), $results['feeds_required'], $results['feeds_required'] - count($Settings['custom_feeds']) ) );
+				powerpress_page_message_add_error( sprintf(__('We found blog posts that have as many as %d media files. You may need to create %d more Custom Feed%s in order to import all of the media.'), $results['feeds_required'], $results['feeds_required'] - count($Settings['custom_feeds']), (( ( $results['feeds_required'] - count($Settings['custom_feeds']) ) > 1 )?'s':'') ) );
 				powerpress_page_message_print();
 			}
 		}
@@ -373,7 +337,7 @@ label {
 	width: 160px;
 }
 </style>
-<script language="javascript"><!--
+<script language="javascript">
 
 function check_radio_selection(obj, PostID, FileIndex)
 {
@@ -399,7 +363,7 @@ function check_radio_selection(obj, PostID, FileIndex)
 			{
 				if (CheckObj[i].type == 'radio' && CheckObj[i].checked && CheckObj[i].value == obj.value )
 				{
-					alert("<?php echo __('Sorry, you may only select one media file per post per feed.', 'powerpress'); ?>");
+					alert("Sorry, you may only select one media file per post per feed. ");
 					return false;
 				}
 			}
@@ -413,7 +377,7 @@ function check_radio_selection(obj, PostID, FileIndex)
 
 function no_import_all()
 {
-	if( !confirm('<?php echo __('Select "No Import" option for all media files?', 'powerpress'); ?>') )
+	if( !confirm('Select "No Import" option for all media files?') )
 		return;
 		
 	var Inputs = document.getElementsByTagName('input');
@@ -425,64 +389,48 @@ function no_import_all()
 	}
 }
 
-function select_all(index,value)
-{
-	var NoImport = [];
-	var Inputs = document.getElementsByTagName('input');
-	for (var i = 0; i < Inputs.length; i++)
-	{
-		var Elem = Inputs[i];
-		if( Elem.type == 'radio' && Elem.value == value )
-		{
-			ElemIndex = Elem.id.substring( Elem.id.lastIndexOf('_')+1);
-			if( ElemIndex == index )
-				Elem.checked = true;
-			else if( Elem.checked && Elem.value != '' )
-				NoImport.push( Elem.id );
-		}
-	}
-	for (var i = 0; i < Inputs.length; i++)
-	{
-		var Elem = Inputs[i];
-		if( Elem.type == 'radio' && Elem.value == '' )
-		{
-			for (var j = 0; j < NoImport.length; j++)
-			{
-				if( NoImport[j] == Elem.id )
-					Elem.checked = true;
-			}
-		}
-	}
-}
-//-->
 </script>
-<h2><?php echo __('Import Episodes', 'powerpress'); ?></h2>
+<h2><?php echo __("Import Episodes"); ?></h2>
 <?php
 
 if( count($results) == 0 || count($results) == 1 )
 {
 ?>	
-	<p><?php echo __('No episodes found to import.', 'powerpress'); ?></p>
+	<p>No episodes found to import.</p>
 <?php
 }
 else
 {
 ?>
 <input type="hidden" name="action" value="powerpress-importmt" />
-<p><?php echo __('Select the media file under each feed for each episode you wish to import.', 'powerpress'); ?></p>
+<p>Select the media file under each feed for each episode you wish to import.</p>
 <table class="widefat fixed" cellspacing="0">
 	<thead>
 	<tr>
-<?php
+<?php 
+	if( function_exists('print_column_headers') )
+	{
 		print_column_headers('powerpressadmin_importmt');
+	}
+	else // WordPress 2.6 or older
+	{
+		powerpressadmin_importmt_columns_print();
+	}
 ?>
 	</tr>
 	</thead>
 
 	<tfoot>
 	<tr>
-<?php
+<?php 
+	if( function_exists('print_column_headers') )
+	{
 		print_column_headers('powerpressadmin_importmt', false);
+	}
+	else // WordPress 2.6 or older
+	{
+		powerpressadmin_importmt_columns_print(false);
+	}
 ?>
 	</tr>
 	</tfoot>
@@ -491,10 +439,9 @@ else
 	
 	$StrandedEpisodes = 0;
 	$ImportableEpisodes = 0;
-	$MaxFileIndex = 1;
 	
 	$count = 0;
-	foreach( $results as $post_id => $import_data )
+	while( list($post_id, $import_data) = each($results	) )
 	{
 		$edit_link = get_edit_post_link( $post_id );
 		if( $post_id == 'feeds_required' )
@@ -506,7 +453,7 @@ else
 		
 		if( is_array($Settings['custom_feeds']) )
 		{
-			foreach( $Settings['custom_feeds'] as $feed_slug => $value )
+			while( list($feed_slug,$value) = each($Settings['custom_feeds']) )
 			{
 				if( $feed_slug == 'podcast' )
 					$enclosure_data = get_post_meta($post_id, 'enclosure', true);
@@ -515,7 +462,7 @@ else
 				if( !$enclosure_data )
 					continue;
 					
-				@list($EnclosureURL, $EnclosureSize, $EnclosureType, $Serialized) = @explode("\n", $enclosure_data);
+				list($EnclosureURL, $EnclosureSize, $EnclosureType, $Serialized) = split("\n", $enclosure_data);
 				if( $EnclosureURL )
 				{
 					$CurrentEnclosures[ $feed_slug ] = array();
@@ -524,7 +471,7 @@ else
 				}
 				
 				$found = false;
-				foreach( $import_data['enclosures'] as $episode_index => $episode_data )
+				while( list($episode_index,$episode_data) = each($import_data['enclosures']) )
 				{
 					if( $episode_data['url'] == $CurrentEnclosures[ $feed_slug ]['url'] )
 					{
@@ -550,10 +497,9 @@ else
 			reset($Settings['custom_feeds']);
 		}
 		
-		$feed_title = '';
 		if( $feed_slug == 'podcast' )
-			$feed_title = __('Podcast Feed (default)', 'powerpress');
-		$feed_title = esc_html($feed_title);
+			$feed_title = 'Podcast Feed (default)';
+		$feed_title = wp_specialchars($feed_title);
 		if( $count % 2 == 0 )
 			echo '<tr valign="middle" class="alternate">';
 		else
@@ -573,7 +519,7 @@ else
 					echo '<td '.$class.'><strong>';
 					if ( current_user_can( 'edit_post', $post_id ) )
 					{
-					?><a class="row-title" href="<?php echo $edit_link; ?>" title="<?php echo esc_attr(sprintf(__('Edit "%s"', 'powerpress'), $import_data['post_title'])); ?>"><?php echo esc_attr($import_data['post_title']); ?></a><?php
+					?><a class="row-title" href="<?php echo $edit_link; ?>" title="<?php echo attribute_escape(sprintf(__('Edit "%s"'), $import_data['post_title'])); ?>"><?php echo $import_data['post_title'] ?></a><?php
 					}
 					else
 					{
@@ -584,10 +530,8 @@ else
 					echo '</strong><br />';
 					echo '<div style="margin-left: 10px;">';
 					$index = 1;
-					foreach( $import_data['enclosures'] as $episode_index => $episode_data )
+					while( list($episode_index,$episode_data) = each($import_data['enclosures']) )
 					{
-						if( $index > $MaxFileIndex )
-							$MaxFileIndex = $index;
 						$Parts = parse_url($episode_data['url']);
 						$filename = substr($Parts['path'], strrpos($Parts['path'], '/')+1 );
 						if( $filename == '' )
@@ -597,7 +541,7 @@ else
 						echo '<input type="hidden" name="Media['.$post_id.']['.$episode_index.']" value="'. htmlspecialchars($episode_data['url']) .'" />';
 						
 						
-						if( empty($episode_data['imported']) )
+						if( !$episode_data['imported'] )
 						{
 							echo '<span style="color: #CC0000; font-weight: bold; cursor:pointer;" onclick="alert(\'File: '. $filename .'\nURL: '. $episode_data['url'] .'\')">';
 							$StrandedEpisodes++;
@@ -607,7 +551,7 @@ else
 							echo '<span style="color: green; font-weight: bold; cursor:pointer;" onclick="alert(\'File: '. $filename .'\nURL: '. $episode_data['url'] .'\')">';
 						}
 						
-						if( empty($episode_data['imported']) )
+						if( !$episode_data['imported'] )
 							echo '*';
 						echo $filename;
 						echo '</span>';
@@ -651,15 +595,15 @@ else
 					if( isset($CurrentEnclosures[$feed_slug]) && $CurrentEnclosures[$feed_slug]['imported'] )
 					{
 						$index = 1;
-						foreach( $import_data['enclosures'] as $episode_index => $episode_data )
+						while( list($episode_index,$episode_data) = each($import_data['enclosures']) )
 						{
 							echo "File $index: ";
 							if( $CurrentEnclosures[$feed_slug]['url'] == $episode_data['url'] )
 							{
-								if( !empty($CurrentEnclosures[$feed_slug]['present']) )
-									echo '<strong style="color: green;">'.  __('present', 'powerpress') .'</strong>';
+								if( $CurrentEnclosures[$feed_slug]['present'] )
+									echo '<strong style="color: green;">present</strong>';
 								else
-									echo '<strong style="color: green;">'.  __('imported', 'powerpress') .'</strong>';
+									echo '<strong style="color: green;">imported</strong>';
 							}
 							else
 								echo 'X';
@@ -671,10 +615,10 @@ else
 					else
 					{
 						$index = 1;
-						foreach( $import_data['enclosures'] as $episode_index => $episode_data )
+						while( list($episode_index,$episode_data) = each($import_data['enclosures']) )
 						{
 							echo "File&nbsp;$index:&nbsp;";
-							if( !empty($episode_data['imported']) )
+							if( @$episode_data['imported'] )
 							{
 									echo '&nbsp;X';
 							}
@@ -715,38 +659,13 @@ else
 	</tbody>
 </table>
 
-<p><?php
-	echo sprintf( __('Importable episodes highlighted in %s with asterisks *.', 'powerpress'),
-		'<span style="color: #CC0000; font-weight: bold;">'. __('red', 'powerpress') .'</span>' );
-?>
-</p>
-<p style="margin-bottom: 0; padding-bottom: 0;"><?php echo __('Select Only:', 'powerpress'); ?></p>
-<?php
-					if( $results['feeds_required'] < 1 )
-				$results['feeds_required'] = 1;
-			
-			for( $number = 0; $number < $MaxFileIndex; $number++ )
-			{
-?>
-<p style="margin: 0 0 0 40px; padding: 0;">
- <?php echo __('File', 'powerpress'); ?> <?php echo ($number+1); ?>:
-<?php
-				foreach( $Settings['custom_feeds'] as $feed_slug => $feed_title )
-				{
-					echo '<a href="javascript:void()" onclick="select_all('. $number .',\''. $feed_slug .'\');return false;">'. htmlspecialchars($feed_title) .'</a> | ';
-				}
-				reset($Settings['custom_feeds']);
-?>
-<a href="javascript:void()" onclick="select_all(<?php echo $number; ?>,'');return false;"><?php echo __('No Import', 'powerpress'); ?></a>
-</p>
-<?php
-			}
-?>
-<p><?php echo __('Types of media found:', 'powerpress'); ?> 
+<p>Importable episodes highlighted in <span style="color: #CC0000; font-weight: bold;">red</span> with asterisks *.</p>
+
+<p>Types of media found: 
 <?php
 	$comma = false;
 	global $g_import_mt_extensions;
-	foreach( $g_import_mt_extensions as $ext => $null )
+	while( list($ext, $null) = each($g_import_mt_extensions) )
 	{
 		if( $comma )
 			echo ', ';
@@ -765,32 +684,27 @@ else
 	{
 		reset($results);
 ?>
-<p><?php
-	echo sprintf( __('There are %d media files that can be imported with a total of %d blog post podcast episodes.', 'powerpress'),
-		$StrandedEpisodes,
-		(count($results) -1) );
-
-?>
+<p>
+	There are <?php echo $StrandedEpisodes; ?> media files that can be imported with a total of <?php echo (count($results) -1); ?> blog post podcast episodes.
 </p>
 <?php
 	}
 ?>
 <p class="submit">
-<input type="submit" name="Submit" id="powerpress_import_button" class="button-primary button-blubrry" value="Import Episodes" onclick="return confirm('Import selected episodes, are you sure?');" />
- &nbsp; <input type="checkbox" name="DetectDuration" value="1" /> <?php echo __('Detect duration for mp3 media. (expect script to take a while with this option)', 'powerpress'); ?></p>
+<input type="submit" name="Submit" id="powerpress_import_button" class="button-primary" value="Import Episodes" onclick="return confirm('Import selected episodes, are you sure?');" />
+ &nbsp; <input type="checkbox" name="DetectDuration" value="1" /> Detect duration for mp3 media. (expect script to take a while with this option)</p>
 </p>
 </form>
 <hr />
 <form enctype="enctype" method="get" action="<?php echo admin_url('admin.php') ?>">
 <input type="hidden" name="page" value="powerpress/powerpressadmin_tools.php" />
 <input type="hidden" name="action" value="powerpress-mt-epiosdes" />
-<h2><?php echo __('Filter Results', 'powerpress'); ?></h2>
-<p><label><?php echo __('Include Only', 'powerpress'); ?></label><input type="text" name="include_only_ext" value="<?php if( !empty($_GET['include_only_ext']) ) echo htmlspecialchars($_GET['include_only_ext']); ?>" style="width: 240px;" />
-(<?php echo __('leave blank for all media', 'powerpress'); ?>) <br />
-<label>&nbsp;</label><?php echo __('Specify the file extensions to include separated by commas (e.g. mp3, m4v).', 'powerpress'); ?>
+<h2>Filter Results</h2>
+<p><label>Include Only</label><input type="text" name="include_only_ext" value="<?php if( $_GET['include_only_ext'] ) echo htmlspecialchars($_GET['include_only_ext']); ?>" style="width: 240px;" /> (leave blank for all media) <br />
+<label>&nbsp;</label>specify the file extensions to include separated by commas (e.g. mp3, m4v).
 </p>
 <p class="submit">
-<input type="submit" name="Submit" class="button-primary button-blubrry" value="<?php echo __('Filter Episodes', 'powerpress'); ?>" />
+<input type="submit" name="Submit" class="button-primary" value="Filter Episodes" />
 </p>
 	<!-- start footer -->
 <?php
