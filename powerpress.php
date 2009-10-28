@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 1.0.2
+Version: 1.0.3
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -33,7 +33,7 @@ if( !function_exists('add_action') )
 	die("access denied.");
 	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '1.0.2' );
+define('POWERPRESS_VERSION', '1.0.3' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -211,7 +211,13 @@ function powerpress_content($content)
 					if( $EpisodeData && isset($EpisodeData['embed']) )
 						$new_content .=  $EpisodeData['embed'];
 					if( !isset($EpisodeData['no_player']) )
-						$new_content .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'type'=>$EpisodeData['type']) );
+					{
+						$image = '';
+						if( isset($EpisodeData['image']) && $EpisodeData['image'] != '' )
+							$image = $EpisodeData['image'];
+						
+						$new_content .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'image'=>$image, 'type'=>$EpisodeData['type']) );
+					}
 				}
 				
 				$new_content .= powerpress_get_player_links($post->ID, $feed_slug, $EpisodeData);
@@ -1237,7 +1243,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
 				$content .= "return powerpress_embed_quicktime('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height}, '{$GeneralSettings['player_scale']}' );";
 				$content .= '">';
-				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" alt="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
 				$content .= '</a>';
 				$content .= "</div>\n";
 			}
@@ -1274,13 +1280,11 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 				if( $cover_image == '' )
 					$cover_image = powerpress_get_root_url() . 'play_video_default.jpg';
 				
-				$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">'.PHP_EOL;
 				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
 				$content .= "return powerpress_embed_winplayer('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height} );";
 				$content .= '">';
-				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" border="0" />';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" alt="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
 				$content .= '</a>';
-				$content .= "</div>\n";
 			}
 			
 			if( $firefox )
@@ -1307,7 +1311,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 				$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" onclick="';
 				$content .= "return powerpress_embed_swf('powerpress_player_{$g_powerpress_player_id}', '{$media_url}', {$player_width}, {$player_height} );";
 				$content .= '">';
-				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
+				$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" alt="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
 				$content .= '</a>';
 			}
 			$content .= "</div>\n";
@@ -1328,7 +1332,7 @@ function powerpress_player_filter($content, $media_url, $ExtraData = array() )
 			
 			$content .= '<div class="powerpress_player" id="powerpress_player_'. $g_powerpress_player_id .'">';
 			$content .= '<a href="'. $media_url .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'"'. ($autoplay?'':' target="_blank"') .'>';
-			$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" border="0" />';
+			$content .= '<img src="'. $cover_image .'" title="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" alt="'. htmlspecialchars(POWERPRESS_PLAY_TEXT) .'" />';
 			$content .= '</a>';
 			$content .= "</div>\n";
 			
@@ -1371,7 +1375,10 @@ function powerpress_shortcode_handler( $attributes, $content = null )
 		$EpisodeData = powerpress_get_enclosure_data($post->ID, $feed);
 		if( isset($EpisodeData['embed']) && $EpisodeData['embed'] )
 			$return = $EpisodeData['embed'];
-		
+			
+		if( $image == '' && isset($EpisodeData['image']) && $EpisodeData['image'] )
+			$image = $EpisodeData['image'];
+			
 		if( !isset($EpisodeData['no_player']) )
 		{
 			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($feed) )
@@ -1404,6 +1411,10 @@ function powerpress_shortcode_handler( $attributes, $content = null )
 				
 			if( isset($EpisodeData['embed']) && $EpisodeData['embed'] )
 				$return .= $EpisodeData['embed'];
+			
+			$image_current = $image;
+			if( $image_current == '' && isset($EpisodeData['image']) && $EpisodeData['image'] )
+				$image_current = $EpisodeData['image'];
 				
 			if( isset($GeneralSettings['premium_caps']) && $GeneralSettings['premium_caps'] && !powerpress_premium_content_authorized($GeneralSettings) )
 			{
@@ -1413,7 +1424,7 @@ function powerpress_shortcode_handler( $attributes, $content = null )
 				
 			if( !isset($EpisodeData['no_player']) )
 			{
-				$return .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'image'=>$image, 'type'=>$EpisodeData['type']) );
+				$return .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'image'=>$image_current, 'type'=>$EpisodeData['type']) );
 				$return .= powerpress_get_player_links($post->ID, $feed_slug, $EpisodeData );
 			}
 		}
@@ -1539,8 +1550,15 @@ function powerpress_get_contenttype($file, $use_wp_check_filetype = true)
 			return 'audio/m4b';
 		case 'm4r': // iPhone ringtone format
 			return 'audio/m4r';
+		// OGG Internet contnet types as set forth by rfc5334 (http://tools.ietf.org/html/rfc5334)
 		case 'ogg':
+		case 'oga':
+		case 'spx':
 			return 'audio/ogg';
+		case 'ogv':
+			return 'video/ogg';
+		case 'ogx':
+			return 'application/ogg';
 		case 'wma':
 			return 'audio/x-ms-wma';
 		case 'wax':
@@ -2217,7 +2235,7 @@ function powerpress_premium_content_message($post_id, $feed_slug, $EpisodeData =
 	if( isset($FeedSettings['premium_label']) && $FeedSettings['premium_label'] != '' ) // User has a custom label
 		return '<p class="powerpress_links powerpress_links_'. $extension .'">'. $FeedSettings['premium_label'] . '</p>'.PHP_EOL;
 	
-	return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars($FeedSettings['title']) .': <a href="'. get_bloginfo('home') .'wp-login.php" title="Protected Content">(Protected Content)</a></p>'.PHP_EOL;
+	return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars($FeedSettings['title']) .': <a href="'. get_bloginfo('home') .'/wp-login.php" title="Protected Content">(Protected Content)</a></p>'.PHP_EOL;
 }
 /*
 End Helper Functions

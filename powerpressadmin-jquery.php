@@ -157,6 +157,7 @@ function SelectMedia(File)
 	self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').value=File;
 	self.parent.document.getElementById('powerpress_hosting_<?php echo $FeedSlug; ?>').value='1';
 	self.parent.document.getElementById('powerpress_url_<?php echo $FeedSlug; ?>').readOnly='true';
+	self.parent.document.getElementById('powerpress_hosting_note_<?php echo $FeedSlug; ?>').style.display='block';
 	self.parent.tb_remove();
 }
 function DeleteMedia(File)
@@ -570,6 +571,8 @@ function powerpress_admin_jquery_header($title, $jquery = false)
 <title><?php bloginfo('name') ?> &rsaquo; <?php echo $title; ?> &#8212; WordPress</title>
 <?php
 
+// In case these functions haven't been included yet...
+require_once(ABSPATH . 'wp-admin/includes/admin.php');
 
 wp_admin_css( 'css/global' );
 wp_admin_css();
