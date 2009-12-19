@@ -20,9 +20,9 @@
 		
 		if( $powerpress_diags['detecting_media']['curl'] )
 		{
-			$powerpress_diags['detecting_media']['message'] = 'Your web server supports the PHP cURL library.';
+			$powerpress_diags['detecting_media']['message'] = __('Your web server supports the PHP cURL library.');
 			if( $powerpress_diags['detecting_media']['allow_url_fopen'] )
-				$powerpress_diags['detecting_media']['message'] .= ' '. 'Your web server is also configured with the php.ini setting \'allow_url_fopen\' enabled, but the cURL library takes precedence.';
+				$powerpress_diags['detecting_media']['message'] .= ' '. __('Your web server is also configured with the php.ini setting \'allow_url_fopen\' enabled, but the cURL library takes precedence.');
 			
 			if( ini_get('safe_mode') && ini_get('open_basedir') )
 			{
@@ -42,7 +42,7 @@
 		}
 		else if( $powerpress_diags['detecting_media']['allow_url_fopen'] )
 		{
-			$powerpress_diags['detecting_media']['message'] = 'Your web server is configured with the php.ini setting \'allow_url_fopen\' enabled.';
+			$powerpress_diags['detecting_media']['message'] = __('Your web server is configured with the php.ini setting \'allow_url_fopen\' enabled.');
 		}
 		else
 		{
@@ -205,7 +205,7 @@
 		if( $total > 0 && ($used + 4) > $total )
 		{
 			$powerpress_diags['system_info']['warning'] = true;
-			$powerpress_diags['system_info']['message2'] = __('Warning: ') . $powerpress_diags['system_info']['message2'];
+			$powerpress_diags['system_info']['message2'] = __('Warning:') .' '. $powerpress_diags['system_info']['message2'];
 			$powerpress_diags['system_info']['message2'] .= ' ';
 			$powerpress_diags['system_info']['message2'] .= sprintf(__('We recommend that you have at least %dM (4M more that what is currently used) or more memory to accomodate all of your installed plugins.'), ceil($used)+4 );
 		}
@@ -225,59 +225,81 @@
 		$SettingsGeneral = get_option('powerpress_general');
 		
 		// First we need some basic information about the blog...
-		$message = 'Blog Title: ' . get_bloginfo('name') . "\n";
-		$message .= 'Blog URL: ' . get_bloginfo('home') . "\n";
-		$message .= 'WordPress Version: ' . $wp_version . "\n";
+		$message = __('Blog Title:') .' '. get_bloginfo('name') . "<br />\n";
+		$message .= __('Blog URL:') .' '. get_bloginfo('home') . "<br />\n";
+		$message .= __('WordPress Version:') .' '. $wp_version . "<br />\n";
 		if( !empty($wpmu_version) )
-				$message .= 'WordPress MU Version: ' . $wpmu_version . "\n";
-		$message .= 'System: '. $_SERVER['SERVER_SOFTWARE'] . "\n";
-		$message .= 'Safe node: '. ( ini_get('safe_mode')?'true':'false') ."\n";
-		$message .= 'Open basedir: '. ini_get('open_basedir') ."\n";
+				$message .= __('WordPress MU Version:') .' '. $wpmu_version . "<br />\n";
+		$message .= __('System:') .' '. $_SERVER['SERVER_SOFTWARE'] . "<br />\n";
+		$message .= __('Safe node:') .' '. ( ini_get('safe_mode')?'true':'false') ."<br />\n";
+		$message .= __('Open basedir:') .' '. ini_get('open_basedir') ."<br />\n";
 		
 		// Crutial PowerPress Settings
-		$message .= "\n";
-		$message .= "Important PowerPress Settings...\n";
-		$message .= "\tpowerpress version: ". POWERPRESS_VERSION ."\n";
-		$message .= "\tadvanced mode: ". ($SettingsGeneral['advanced_mode']?'true':'false') ."\n";
-		$message .= "\tepisode box mode: ". ($SettingsGeneral['episode_box_mode']==0?'normal': ($SettingsGeneral['episode_box_mode']==1?'simple':'advanced') ) ."\n";
+		$message .= "<br />\n";
+		$message .= '<strong>'. __('Important PowerPress Settings') ."</strong><br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('PowerPress version:') .' '. POWERPRESS_VERSION ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('advanced mode:') .' '. ($SettingsGeneral['advanced_mode']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('episode box mode:') .' '. ($SettingsGeneral['episode_box_mode']==0?__('normal'): ($SettingsGeneral['episode_box_mode']==1?__('simple'):__('advanced')) ) ."<br />\n";
 		
 		// Detecting Media Information
-		$message .= "\n";
-		$message .= "Detecting Media Information...\n";
-		$message .= "\tsuccess: ". ($powerpress_diags['detecting_media']['success']?'true':'false') ."\n";
-		$message .= "\twarning: ". ($powerpress_diags['detecting_media']['warning']?'true':'false') ."\n";
-		$message .= "\tallow_url_fopen: ". ($powerpress_diags['detecting_media']['allow_url_fopen']?'true':'false') ."\n";
-		$message .= "\tcurl: ". ($powerpress_diags['detecting_media']['curl']?'true':'false') ."\n";
-		$message .= "\tmessage: ". $powerpress_diags['detecting_media']['message'] ."\n";
-		$message .= "\tmessage 2: ". $powerpress_diags['detecting_media']['message2'] ."\n";
+		$message .= "<br />\n";
+		$message .= '<strong>'.__('Detecting Media Information') ."</strong><br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('success:') .' '. ($powerpress_diags['detecting_media']['success']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('warning:') .' '. ($powerpress_diags['detecting_media']['warning']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('allow_url_fopen:') .' '. ($powerpress_diags['detecting_media']['allow_url_fopen']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('curl:') .' '. ($powerpress_diags['detecting_media']['curl']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message:') .' '. $powerpress_diags['detecting_media']['message'] ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message 2:') .' '. $powerpress_diags['detecting_media']['message2'] ."<br />\n";
 		
 		// Pinging iTunes
-		$message .= "\n";
-		$message .= "Pinging iTunes...\n";
-		$message .= "\tsuccess: ". ($powerpress_diags['pinging_itunes']['success']?'true':'false') ."\n";
-		$message .= "\tcurl_ssl: ". ($powerpress_diags['pinging_itunes']['curl_ssl']?'true':'false') ."\n";
-		$message .= "\topenssl: ". ($powerpress_diags['pinging_itunes']['openssl']?'true':'false') ."\n";
-		$message .= "\tmessage: ". $powerpress_diags['pinging_itunes']['message'] ."\n";
+		$message .= "<br />\n";
+		$message .= '<strong>'.__('Pinging iTunes') ."</strong><br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('success:') .' '. ($powerpress_diags['pinging_itunes']['success']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('curl_ssl:') .' '. ($powerpress_diags['pinging_itunes']['curl_ssl']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('openssl:') .' '. ($powerpress_diags['pinging_itunes']['openssl']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message:') .' '. $powerpress_diags['pinging_itunes']['message'] ."<br />\n";
 		
 		// Uploading Artwork
-		$message .= "\n";
-		$message .= "Uploading Artwork...\n";
-		$message .= "\tsuccess: ". ($powerpress_diags['uploading_artwork']['success']?'true':'false') ."\n";
-		$message .= "\tfile_uploads: ". ($powerpress_diags['uploading_artwork']['file_uploads']?'true':'false') ."\n";
-		$message .= "\twritable: ". ($powerpress_diags['uploading_artwork']['writable']?'true':'false') ."\n";
-		$message .= "\tupload_path: ". $powerpress_diags['uploading_artwork']['upload_path'] ."\n";
-		$message .= "\tmessage: ". $powerpress_diags['uploading_artwork']['message'] ."\n";
+		$message .= "<br />\n";
+		$message .= '<strong>'.__('Uploading Artwork') ."</strong><br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('success:') .' '. ($powerpress_diags['uploading_artwork']['success']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('file_uploads:') .' '. ($powerpress_diags['uploading_artwork']['file_uploads']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('writable:') .' '. ($powerpress_diags['uploading_artwork']['writable']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('upload_path:') .' '. $powerpress_diags['uploading_artwork']['upload_path'] ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message:') .' '. $powerpress_diags['uploading_artwork']['message'] ."<br />\n";
 		
 		// System Information
-		$message .= "\n";
-		$message .= "System Information...\n";
-		$message .= "\tsuccess: ". ($powerpress_diags['system_info']['success']?'true':'false') ."\n";
-		$message .= "\twarning: ". ($powerpress_diags['system_info']['warning']?'yes':'no') ."\n";
-		$message .= "\tphp_version: ". $powerpress_diags['system_info']['php_version'] ."\n";
-		$message .= "\tmemory_limit: ". $powerpress_diags['system_info']['memory_limit'] ."M\n";
-		$message .= "\tmemory_used: ". sprintf('%.01fM',$powerpress_diags['system_info']['memory_used']) ."\n";
-		$message .= "\tmessage: ". $powerpress_diags['system_info']['message'] ."\n";
-		$message .= "\tmessage 2: ". $powerpress_diags['system_info']['message2'] ."\n";
+		$message .= "<br />\n";
+		$message .= '<strong>'.__('System Information') ."</strong><br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('success:') .' '. ($powerpress_diags['system_info']['success']?'true':'false') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('warning:') .' '. ($powerpress_diags['system_info']['warning']?'yes':'no') ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('php_version:') .' '. $powerpress_diags['system_info']['php_version'] ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('memory_limit:') .' '. $powerpress_diags['system_info']['memory_limit'] ."M\n";
+		$message .= " &nbsp; \t &nbsp; ". __('memory_used:') .' '. sprintf('%.01fM',$powerpress_diags['system_info']['memory_used']) ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message:') .' '. $powerpress_diags['system_info']['message'] ."<br />\n";
+		$message .= " &nbsp; \t &nbsp; ". __('message 2:') .' '. $powerpress_diags['system_info']['message2'] ."<br />\n";
+
+		if( isset($_GET['ap']) && $_GET['ap'] )
+		{
+			$current_plugins = get_option('active_plugins');
+			$message .= "<br />\n";
+			$message .= '<strong>'.__('Active Plugins') ."</strong><br />\n";
+			while( list($null,$plugin_path) = each($current_plugins) )
+			{
+				$plugin_data = get_plugin_data( rtrim(WP_PLUGIN_DIR, '/'). '\\/'. rtrim($plugin_path, '\\/'), false, false ); //Do not apply markup/translate as it'll be cached.
+				
+				$message .= " &nbsp; \t &nbsp; " . __('Title:') .' '. $plugin_data['Title']. "<br />\n";
+				$message .= " &nbsp; \t &nbsp; " . __('Relative Path:') .' '. $plugin_path. "<br />\n";
+				$message .= " &nbsp; \t &nbsp; " . __('Version:') .' '. $plugin_data['Version']. "<br />\n";
+				$message .= " &nbsp; \t &nbsp; " . __('Web Site:') .' '. $plugin_data['PluginURI']. "<br />\n";
+				//$message .= " &nbsp; \t &nbsp; " . __('Description:') .' '. $plugin_data['Description']. "<br />\n";
+				//$message .= " &nbsp; \t &nbsp; " . __('Author Name:') .' '. $plugin_data['Author']. "<br />\n";
+				//$message .= " &nbsp; \t &nbsp; " . __('Author Web Site:') .' '. $plugin_data['AuthorURI']. "<br />\n";
+				//print_r($plugin_data);
+				$message .= "<br />\n";
+			}
+		}
+		//$message .= " &nbsp; \t &nbsp; ". __('success:') .' '. ($powerpress_diags['system_info']['success']?'true':'false') ."<br />\n";
 		
 		// Now lets loop through each section of diagnostics
 		$user_info = wp_get_current_user();
@@ -288,8 +310,9 @@
 			.'Return-Path: "'.$from_name.'" <'.$from_email.'>'."\n";
 		if( isset($_GET['CC']) )
 			$headers .= 'CC: "'.$from_name.'" <'.$from_email.'>'."\n";
+		$headers .= "Content-Type: text/html\n";
 		
-		@wp_mail($email, __('Blubrry PowerPress diagnostic results for '). get_bloginfo('name'), $message, $headers);
+		@wp_mail($email, sprintf(__('Blubrry PowerPress diagnostic results for %s'), get_bloginfo('name')), $message, $headers);
 	}
 	
 	function powerpressadmin_diagnostics_is_writable($dir)
@@ -337,14 +360,14 @@
 		}
 ?>
 
-<h2><?php echo __("Blubrry PowerPress Diagnostics"); ?></h2>
+<h2><?php echo __('Blubrry PowerPress Diagnostics'); ?></h2>
 <p>
 	<?php echo __('The Diagnostics page checks to see if your server is configured to support all of the available features in Blubrry PowerPress.'); ?>
 </p>
 
-<h3 style="margin-bottom: 0;">Detecting Media Information</h3>
-<p style="margin: 0;">The following test checks to see if your web server can make connections with other web servers to obtain file size and media duration information.
-	The test checks to see if either the PHP cURL library is installed or the php.ini setting 'allow_url_fopen' enabled.
+<h3 style="margin-bottom: 0;"><?php echo __('Detecting Media Information'); ?></h3>
+<p style="margin: 0;">
+	<?php echo __('The following test checks to see if your web server can make connections with other web servers to obtain file size and media duration information. The test checks to see if either the PHP cURL library is installed or the php.ini setting \'allow_url_fopen\' enabled.'); ?>
 </p>
 <table class="form-table">
 <tr valign="top">
@@ -364,8 +387,8 @@
 </tr>
 </table>
 
-<h3 style="margin-bottom: 0;"><?php echo __("Pinging iTunes"); ?></h3>
-<p style="margin: 0;">The following test checks to see that your web server can make connections with Apple's secure ping server.</p>
+<h3 style="margin-bottom: 0;"><?php echo __('Pinging iTunes'); ?></h3>
+<p style="margin: 0;"><?php echo __('The following test checks to see that your web server can make connections with Apple\'s secure ping server.'); ?></p>
 <table class="form-table">
 <tr valign="top">
 <th scope="row">
@@ -381,7 +404,7 @@
 </table>
 
 <h3 style="margin-bottom: 0;"><?php echo __("Uploading Artwork"); ?></h3>
-<p style="margin: 0;">The following test checks to see that you can upload and store files on your web server.</p>
+<p style="margin: 0;"><?php echo __('The following test checks to see that you can upload and store files on your web server.'); ?></p>
 <table class="form-table">
 <tr valign="top">
 <th scope="row">
@@ -393,8 +416,8 @@
 </tr>
 </table>
 
-<h3 style="margin-bottom: 0;"><?php echo __("System Information"); ?></h3>
-<p style="margin: 0;">The following test checks your version of PHP and memory usage.</p>
+<h3 style="margin-bottom: 0;"><?php echo __('System Information'); ?></h3>
+<p style="margin: 0;"><?php echo __('The following test checks your version of PHP and memory usage.'); ?></p>
 <table class="form-table">
 <tr valign="top">
 <th scope="row">
@@ -418,12 +441,12 @@
 	wp_nonce_field('powerpress-diagnostics');
 ?>
 
-<h3 style="margin-bottom: 0;"><?php echo __("Email Results"); ?></h3>
-<p style="margin: 0;">Send the results above to the specified Email address.</p>
+<h3 style="margin-bottom: 0;"><?php echo __('Email Results'); ?></h3>
+<p style="margin: 0;"><?php echo __('Send the results above to the specified Email address.'); ?></p>
 <table class="form-table">
 <tr valign="top">
 <th scope="row">
-	Email
+	<?php echo __('Email'); ?>
 </th> 
 <td>
 	<div style="margin-top: 5px;">
@@ -432,6 +455,9 @@
 	</div>
 	<div>
 		<input type="checkbox" name="CC" value="1" style="vertical-align: text-top;" checked /> CC: <?php $user_info = wp_get_current_user(); echo "&quot;{$user_info->user_nicename}&quot; &lt;{$user_info->user_email}&gt;"; ?>
+	</div>
+	<div>
+		<input type="checkbox" name="ap" value="1" style="vertical-align: text-top;" checked /> Include list of active plugins in diagnostics results.
 	</div>
 </td>
 </tr>
