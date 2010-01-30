@@ -60,7 +60,7 @@ function powerpress_admin_init()
 	//wp_enqueue_script('jquery-ui-selectable');
 	//wp_enqueue_script('jquery-ui-sortable');
 	
-	wp_enqueue_script( 'powerpress',  powerpress_get_root_url().'3rdparty/jquery.cookie.js', array('jquery' ) );
+	wp_enqueue_script( 'powerpress',  powerpress_get_root_url().'3rdparty/jquery.c.js', array('jquery' ) );
 	
 	
 	if( function_exists('powerpress_admin_jquery_init') )
@@ -206,7 +206,7 @@ function powerpress_admin_init()
 		if( $FeedSlug )
 		{
 			$GeneralSettingsTemp = powerpress_get_settings('powerpress_general', false);
-			if( $GeneralSettingsTemp['custom_feeds'][$FeedSlug] != $Feed['title'] )
+			if( !isset($GeneralSettingsTemp['custom_feeds'][$FeedSlug]) || $GeneralSettingsTemp['custom_feeds'][$FeedSlug] != $Feed['title'] )
 			{
 				if( !$General )
 					$General = array();
@@ -218,16 +218,13 @@ function powerpress_admin_init()
 		// Update the settings in the database:
 		if( $General )
 		{
-			if( $_POST['action'] == 'powerpress-save-appearance' )
-			{
-				if( !isset($General['display_player_excerpt']) ) // If we are modifying appearance settings but this option was not checked...
-					$General['display_player_excerpt'] = 0; // Set it to zero.
-			}
-			
 			if( $_POST['action'] == 'powerpress-save-settings' )
 			{
 				if( !isset($General['display_player_excerpt']) ) // If we are modifying appearance settings but this option was not checked...
 					$General['display_player_excerpt'] = 0; // Set it to zero.
+				
+				if( !isset($General['display_player_disable_mobile']) )
+					$General['display_player_disable_mobile'] = 0;
 				
 				$General['disable_dashboard_widget'] = 0;
 				if( !isset($_POST['StatsInDashboard'] ) )
@@ -251,6 +248,8 @@ function powerpress_admin_init()
 					$General['episode_box_subtitle'] = 0;
 				if( !isset($General['episode_box_summary'] ) )
 					$General['episode_box_summary'] = 0;
+				if( !isset($General['episode_box_author'] ) )
+					$General['episode_box_author'] = 0;	
 				if( !isset($General['episode_box_explicit'] ) )
 					$General['episode_box_explicit'] = 0;
 				
@@ -356,15 +355,8 @@ function powerpress_admin_init()
 			case 'powerpress-save-settings': {
 				powerpress_page_message_add_notice( __('Blubrry PowerPress settings saved successfully.') );
 			}; break;
-			case 'powerpress-save-appearance': {
-				powerpress_page_message_add_notice( __('Blubrry PowerPress Appearance settings saved.') );
-			}; break;
 			case 'powerpress-save-customfeed': {
 				powerpress_page_message_add_notice( __('Blubrry PowerPress Custom Feed settings saved.') );
-			}; break;
-			
-			case 'powerpress-save-feedsettings': {
-				powerpress_page_message_add_notice( __('Blubrry PowerPress Feed settings saved.') );
 			}; break;
 			case 'powerpress-save-categoryfeedsettings': {
 				powerpress_page_message_add_notice( __('Blubrry PowerPress Category Feed settings saved.') );
@@ -382,7 +374,6 @@ function powerpress_admin_init()
 				else
 					powerpress_page_message_add_notice( __('You are now in Simple Mode.') );
 			}; break;
-			case 'powerpress-save-basic':
 			default: {
 				powerpress_page_message_add_notice( __('Blubrry PowerPress settings saved.') );
 			}; break;
@@ -583,11 +574,11 @@ function powerpress_admin_init()
 				
 				$Episodes = powerpress_admin_episodes_per_feed($delete_slug);
 				
-				if( $delete_slug == 'podcast' && $force_deletion == false )
+				if( false && $delete_slug == 'podcast' && $force_deletion == false ) // Feature disabled, you can now delete podcast specific settings
 				{
 					powerpress_page_message_add_error( __('Cannot delete default podcast feed.') );
 				}
-				else if( $Episodes > 0 && $force_deletion == false )
+				else if( $delete_slug != 'podcast' && $Episodes > 0 && $force_deletion == false )
 				{
 					powerpress_page_message_add_error( sprintf(__('Cannot delete feed. Feed contains %d episode(s).'), $Episodes) );
 				}
@@ -968,7 +959,7 @@ function powerpress_edit_post($post_ID, $post)
 				}
 
 				//Set the duration specified by the user
-				if( $Powerpress['set_duration'] == 1 ) // specify duration
+				if( $Powerpress['set_duration'] == 1 || $Powerpress['set_duration'] == 0 ) // specify duration
 				{
 					$Duration = sprintf('%02d:%02d:%02d', $Powerpress['duration_hh'], $Powerpress['duration_mm'], $Powerpress['duration_ss'] );
 				}
@@ -990,7 +981,7 @@ function powerpress_edit_post($post_ID, $post)
 							{
 								if( @$Powerpress['set_size'] == 0 )
 									$FileSize = $MediaInfo['length'];
-								if( @$Powerpress['set_duration'] == 0 )
+								if( @$Powerpress['set_duration'] == 0 && !empty($MediaInfo['duration']) )
 									$Duration = powerpress_readable_duration($MediaInfo['duration'], true);
 							}
 							else
@@ -1011,15 +1002,15 @@ function powerpress_edit_post($post_ID, $post)
 							continue;
 						}
 						else if( empty($MediaInfo['length']) )
-							{
+						{
 							$error = __('Error') ." ({$MediaURL}): ". __('Unable to obtain size of media.');
 							powerpress_add_error($error);
 							continue;
-								}
+						}
 						else
-								{
+						{
 							// Detect the duration
-							if( $Powerpress['set_duration'] == 0 && $MediaInfo['duration'] )
+							if( $Powerpress['set_duration'] == 0 && !empty($MediaInfo['duration']) )
 								$Duration = powerpress_readable_duration($MediaInfo['duration'], true); // Fix so it looks better when viewed for editing
 						
 							// Detect the file size
@@ -1037,21 +1028,21 @@ function powerpress_edit_post($post_ID, $post)
 					$ToSerialize['hosting'] = 1;
 					
 				// iTunes duration
-				if( $Duration )
+				if( $Duration && ltrim($Duration, '0:') != '' ) // If all the zeroz and : are trimmed from the front and you're left with an empty value then don't save it.
 					$ToSerialize['duration'] = $Duration; // regular expression '/^(\d{1,2}\:)?\d{1,2}\:\d\d$/i' (examples: 1:23, 12:34, 1:23:45, 12:34:56)
-				// iTunes Subtitle (FUTURE USE)
+				// iTunes Subtitle
 				if( isset($Powerpress['subtitle']) && trim($Powerpress['subtitle']) != '' ) 
 					$ToSerialize['subtitle'] = stripslashes($Powerpress['subtitle']);
-				// iTunes Summary (FUTURE USE)
+				// iTunes Summary
 				if( isset($Powerpress['summary']) && trim($Powerpress['summary']) != '' ) 
 					$ToSerialize['summary'] = stripslashes($Powerpress['summary']);
-				// iTunes keywords (FUTURE USE)
+				// iTunes keywords
 				if( isset($Powerpress['keywords']) && trim($Powerpress['keywords']) != '' ) 
 					$ToSerialize['keywords'] = stripslashes($Powerpress['keywords']);
-				// iTunes Author (FUTURE USE)
+				// iTunes Author
 				if( isset($Powerpress['author']) && trim($Powerpress['author']) != '' ) 
 					$ToSerialize['author'] = stripslashes($Powerpress['author']);
-				// iTunes Explicit (FUTURE USE)
+				// iTunes Explicit
 				if( isset($Powerpress['explicit']) && trim($Powerpress['explicit']) != '' ) 
 					$ToSerialize['explicit'] = $Powerpress['explicit'];
 				// iTunes Block (FUTURE USE)
@@ -1192,22 +1183,6 @@ function powerpress_new_feed_url_prompt() {
 		powerpress_show_field('new_feed_url_step_1', false);
 		powerpress_show_field('new_feed_url_step_2', true);
 	}
-	return false;
-}
-function powerpress_changemode(Mode)
-{
-	if( Mode )
-	{
-		if( !confirm("<?php echo __('Are you sure you want to switch to Advanced Mode?\n\nAdvanced Mode provides:\n   * Advanced Settings\n   * Presentation Settings\n   * Extensive Feed Settings \n   * Custom Feeds \n   * Useful Tools'); ?>") )
-			return false;
-	}
-	else
-	{
-		if( !confirm("<?php echo __('Are you sure you want to switch to Simple Mode?\n\nSimple Mode provides:\n   * Only the bare essential settings\n   * All settings on one page'); ?>") )
-			return false;
-	}
-	document.getElementById('powerpress_advanced_mode').value = Mode;
-	document.forms[0].submit();
 	return false;
 }
 
@@ -1429,7 +1404,7 @@ function powerpress_get_media_info(FeedSlug)
 					if( strError == 'timeout' )
 						jQuery( '#powerpress_warning_'+FeedSlug ).text( '<?php echo __('Operation timed out.'); ?>' );
 					else
-						jQuery( '#powerpress_warning_'+FeedSlug ).text( '<?php echo __('Unknown error occurred.'); ?>' );
+						jQuery( '#powerpress_warning_'+FeedSlug ).text( '<?php echo __('AJAX Error occurred: '); ?>'+strError );
 					jQuery( '#powerpress_warning_'+FeedSlug ).css('display', 'block');
 				}
 			});
@@ -1611,8 +1586,9 @@ function powerpress_admin_page_footer($SaveButton=true, $form=true)
 </p>
 <?php } ?>
 <p style="font-size: 85%; text-align: center; padding-bottom: 25px;">
-	<a href="http://www.blubrry.com/powerpress/" title="Blubrry PowerPress" target="_blank"><?php echo __('Blubrry PowerPress'); ?></a> <?php echo POWERPRESS_VERSION; ?>
-	&#8212; <a href="http://help.blubrry.com/blubrry-powerpress/" target="_blank" title="<?php echo __('Blubrry PowerPress Documentation'); ?>"><?php echo __('Documentation'); ?></a> |
+	<a href="http://www.blubrry.com/powerpress/" title="Blubrry PowerPress" target="_blank"><?php echo __('Blubrry PowerPress'); ?></a> <?php echo POWERPRESS_VERSION; ?> &#8212; 
+	<a href="http://www.podcastfaq.com/" target="_blank" title="<?php echo __('PodcastFAQ.com'); ?>"><?php echo __('PodcastFAQ.com'); ?></a> |
+	<a href="http://help.blubrry.com/blubrry-powerpress/" target="_blank" title="<?php echo __('Blubrry PowerPress Documentation'); ?>"><?php echo __('Documentation'); ?></a> |
 	<a href="http://forum.blubrry.com/" target="_blank" title="<?php echo __('Blubrry Forum'); ?>"><?php echo __('Forum'); ?></a> |
 	<a href="http://twitter.com/blubrry" target="_blank" title="<?php echo __('Follow Blubrry on Twitter'); ?>"><?php echo __('Follow Blubrry on Twitter'); ?></a>
 </p>
@@ -2456,11 +2432,10 @@ function powerpress_default_settings($Settings, $Section='basic')
 			}
 			
 			if( !isset($Settings['channels'] ) )
-			{
 				$Settings['channels'] = 0;
-				if( isset($Settings['custom_feeds']) && count($Settings['custom_feeds']) > 0 )
-					$Settings['channels'] = 1;
-			}
+			if( isset($Settings['custom_feeds']) && count($Settings['custom_feeds']) > 0 ) // They can't delete this until they remove all the channels
+				$Settings['channels'] = 1;
+					
 		}; break;
 		case 'editfeed': {
 			if( !isset($Settings['apply_to']) )
@@ -2481,6 +2456,9 @@ function powerpress_default_settings($Settings, $Section='basic')
 				$Settings['podcast_link'] = 1;
 			if( !isset($Settings['display_player_excerpt']) )
 					$Settings['display_player_excerpt'] = 0;
+			if( !isset($Settings['display_player_disable_mobile']) )
+					$Settings['display_player_disable_mobile'] = 0;
+			
 			// Play in page obsolete, switching here:
 			if( $Settings['player_function'] == 5 )
 				$Settings['player_function'] = 1;

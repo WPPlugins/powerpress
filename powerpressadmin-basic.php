@@ -135,28 +135,36 @@ jQuery(document).ready(function($) {
 </div>
 <div class="clear"></div>
 
+<?php
+	$ChannelsCheckbox = '';
+	if( !empty($General['custom_feeds']) )
+		$ChannelsCheckbox = ' onclick="alert(\'You must delete all of the Podcast Channels to disable this option.\');return false;"';
+	$CategoryCheckbox = '';
+	//if( !empty($General['custom_cat_feeds']) ) // Decided ont to include this warning because it may imply that you have to delete the actual category, which is not true.
+	//	$CategoryCheckbox = ' onclick="alert(\'You must remove podcasting from the categories to disable this option.\');return false;"';
+?>
 <div style="margin-left: 10px;">
 	<h3>Advanced Options</h3>
 	<div style="margin-left: 50px;">
 		<div>
-			<input type="checkbox" name="General[advanced_mode]" value="1" <?php echo ($General['advanced_mode']==1?' checked':''); ?>/> 
+			<input type="checkbox" name="General[advanced_mode]" value="1" <?php echo ($General['advanced_mode']==1?' checked':''); ?> /> 
 			<strong><?php echo __('Advanced Mode'); ?></strong> - 
 			<?php echo __('Uncheck to display only the essential settings for podcasting.'); ?>
 		</div>
 		<div>
-			<input type="checkbox" name="General[player_options]" value="1" <?php echo ($General['player_options']?' checked':''); ?>/> 
+			<input type="checkbox" name="General[player_options]" value="1" <?php echo ($General['player_options']?' checked':''); ?> /> 
 			<strong><?php echo __('Audio Player Options'); ?></strong> - 
 			<?php echo __('Select from 5 different web based audio flash players.'); ?> 
 			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled'); ?>)</span>
 		</div>
 		<div>
-			<input type="checkbox" name="General[channels]" value="1" <?php echo ($General['channels']?' checked':''); ?>/> 
+			<input type="checkbox" name="General[channels]" value="1" <?php echo ($General['channels']?' checked':''); echo $ChannelsCheckbox; ?> /> 
 			<strong><?php echo __('Custom Podcast Channels'); ?></strong> - 
 			<?php echo __('Manage multiple media files and/or formats to one blog post.'); ?> 
 			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled'); ?>)</span>
 		</div>
 		<div>
-			<input type="checkbox" name="General[cat_casting]" value="1" <?php echo ($General['cat_casting']?' checked':''); ?>/> 
+			<input type="checkbox" name="General[cat_casting]" value="1" <?php echo ($General['cat_casting']?' checked':'');  echo $CategoryCheckbox;  ?> /> 
 			<strong><?php echo __('Category Podcasting'); ?></strong> - 
 			<?php echo __('Manage category podcast feeds.'); ?> 
 			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled'); ?>)</span>
@@ -281,6 +289,8 @@ function powerpressadmin_edit_entry_options($General)
 						(<?php echo __('Leave unchecked to use the first 250 characters of your blog post'); ?>)</p>
 					<p style="margin-top: 15px;"><input id="episode_box_summary" class="episode_box_option" name="General[episode_box_summary]" type="checkbox" value="1"<?php if( !empty($General['episode_box_summary']) ) echo ' checked'; ?> /> <?php echo __('iTunes Summary Field'); ?>
 						(<?php echo __('Leave unchecked to use your blog post'); ?>)</p>
+					<p style="margin-top: 15px;"><input id="episode_box_author" class="episode_box_option" name="General[episode_box_author]" type="checkbox" value="1"<?php if( !empty($General['episode_box_author']) ) echo ' checked'; ?> /> <?php echo __('iTunes Author Field'); ?>
+						(<?php echo __('Leave unchecked to the post author name'); ?>)</p>
 					<p style="margin-top: 15px;"><input id="episode_box_explicit" class="episode_box_option" name="General[episode_box_explicit]" type="checkbox" value="1"<?php if( !empty($General['episode_box_explicit']) ) echo ' checked'; ?> /> <?php echo __('iTunes Explicit Field'); ?>
 						(<?php echo __('Leave unchecked to use your feed\'s explicit setting'); ?>)</p>	
 					
@@ -357,8 +367,33 @@ while( list($value,$desc) = each($options) )
 		</select>
 		<p><?php echo __('When enabled, the first or last media link found in the post content is automatically added as your podcast episode.'); ?></p>
 		<p style="margin-bottom: 0;"><em><?php echo __('NOTE: Use this feature with caution. Links to media files could unintentionally become podcast episodes.'); ?></em></p>
+		<p><em><?php echo __('WARNING: Episodes created with this feature will <u>not</u> include Duration (total play time) information.'); ?></em></p>
 </td>
 </tr>
+<?php
+		global $wp_rewrite;
+		if( $wp_rewrite->permalink_structure ) // Only display if permalinks is enabled in WordPress
+		{
+?>
+<tr valign="top">
+<th scope="row">
+<?php echo __("Podcast Permalinks"); ?></th> 
+<td>
+		<select name="General[permalink_feeds_only]" class="bpp_input_med">
+<?php
+$options = array(0=>__('Default WordPress Behavior'), 1=>__('Match Feed Name to Page/Category') );
+	
+while( list($value,$desc) = each($options) )
+	echo "\t<option value=\"$value\"". ($General['permalink_feeds_only']==$value?' selected':''). ">$desc</option>\n";
+	
+?>
+		</select>
+		<p><?php echo sprintf(__('When configured, %s/podcast/ is matched to page/category named \'podcast\'.'), get_bloginfo('home') ); ?></p>
+</td>
+</tr>
+<?php
+		}
+?>
 
 </table>
 <?php
@@ -504,8 +539,10 @@ while( list($value,$desc) = each($options) )
 ?>
 </select>  <?php echo __('Notify (ping) iTunes when you publish a new episode.'); ?>
 <p><input name="TestiTunesPing" type="checkbox" value="1"<?php if( $OpenSSLSupport == false ) echo ' disabled'; ?> /> <?php echo __('Test Update iTunes Listing (recommended)'); ?></p>
-<?php if( $General['itunes_url'] ) {
-
+<?php 
+	$itunes_subscribe_url = ($FeedSettings?$FeedSettings['itunes_url']:$General['itunes_url']);
+	if( !empty($itunes_subscribe_url) )
+	{
 		$ping_url = str_replace(
 			array(	'https://phobos.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=',
 								'http://phobos.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=',
@@ -513,12 +550,12 @@ while( list($value,$desc) = each($options) )
 								'http://itunes.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=',
 								'https://www.itunes.com/podcast?id=',
 								'http://www.itunes.com/podcast?id='),
-			'https://phobos.apple.com/WebObjects/MZFinance.woa/wa/pingPodcast?id=', $General['itunes_url']);
+			'https://phobos.apple.com/WebObjects/MZFinance.woa/wa/pingPodcast?id=', $itunes_subscribe_url);
 ?>
 <p><?php echo __('You may also update your iTunes listing by using the following link:'); ?> <a href="#" onclick="javascript: window.open('<?php echo $ping_url; ?>'); return false;" title="<?php echo __('Ping iTunes in New Window'); ?>"><?php echo __('Ping iTunes in New Window'); ?></a></p>
 
 <?php
-		if( preg_match('/id=(\d+)/', $General['itunes_url'], $matches) )
+		if( preg_match('/id=(\d+)/', $itunes_subscribe_url, $matches) )
 		{
 			$FEEDID = $matches[1];
 			$Logging = get_option('powerpress_log');
@@ -751,7 +788,6 @@ function powerpressadmin_appearance($General=false)
 		}
 	}
 
- // <input type="hidden" name="action" value="powerpress-save-appearance" />
 ?>
 
 <h3><?php echo __('Appearance Settings'); ?></h3>
@@ -772,8 +808,25 @@ while( list($value,$desc) = each($displayoptions) )
 	echo "\t<option value=\"$value\"". ($General['display_player']==$value?' selected':''). ">$desc</option>\n";
 
 ?>
-</select> (<?php echo __('where player and/or links will be displayed'); ?>)
-<p><input name="General[display_player_excerpt]" type="checkbox" value="1" <?php if($General['display_player_excerpt']) echo 'checked '; ?>/> <?php echo __('Display player / links in:'); ?> <a href="http://codex.wordpress.org/Template_Tags/the_excerpt" title="<?php echo __('WordPress Excerpts'); ?>" target="_blank"><?php echo __('WordPress Excerpts'); ?></a>  (<?php echo __('e.g. search results'); ?>)</p>
+</select> (<?php echo __('where media player and download links will be displayed'); ?>)
+<p><input name="General[display_player_excerpt]" type="checkbox" value="1" <?php if( !empty($General['display_player_excerpt']) ) echo 'checked '; ?>/> <?php echo __('Display media / links in:'); ?> <a href="http://codex.wordpress.org/Template_Tags/the_excerpt" title="<?php echo __('WordPress Excerpts'); ?>" target="_blank"><?php echo __('WordPress Excerpts'); ?></a>  (<?php echo __('e.g. search results'); ?>)</p>
+</td>
+</tr>
+
+<tr valign="top">
+<th scope="row">
+<?php echo __('PowerPress Shortcode'); ?></th>
+<td>
+<p>
+<?php echo sprintf(__('The %s shortcode is used to position your media presentation (player and download links) exactly where you want within your Post or Page.'), '<code>[powerpress]</code>'); ?> 
+<?php echo __('Simply insert the code on a new line in your content like this:'); ?>
+</p>
+<div style="margin-left: 30px;">
+	<code>[powerpress]</code>
+</div>
+<p>
+<?php echo sprintf(__('Please visit the %s page for additional options.'), '<a href="http://help.blubrry.com/blubrry-powerpress/shortcode/" target="_blank">'. __('PowerPress Shortcode') .'</a>' ); ?>
+</p>
 </td>
 </tr>
 
@@ -789,6 +842,8 @@ while( list($value,$desc) = each($playeroptions) )
 
 ?>
 </select>
+(<?php echo __('select where to display media flash player or embed code'); ?>)
+<p><input type="checkbox" name="General[display_player_disable_mobile]" value="1" <?php if( !empty($General['display_player_disable_mobile']) ) echo 'checked '; ?>/> <?php echo __('Disable Media Player for known mobile devices.'); ?></p>
 </td>
 </tr>
 </table>
