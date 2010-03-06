@@ -2,8 +2,8 @@
 Contributors: Angelo Mandato, Blubrry.com
 Tags: podcasting, podcast, podcaster, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, ustream, podcasting, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry, wordpressmu, mu, wordpress mu
 Requires at least: 2.6.0
-Tested up to: 2.9.1
-Stable tag: 1.0.5
+Tested up to: 2.9.2
+Stable tag: 1.0.6
 
 Blubrry PowerPress brings the essential features for podcasting to WordPress including full iTunes support, web audio/video media players and more.
 
@@ -117,6 +117,8 @@ You can insert the media player within yoru blog posts by using the WordPress sh
  = Why can't you upload large media files? =
  File uploads are tricky to handle because there are so many web hosting variations with different upload size limits. We recommend using an FTP application to upload large media files. FTP is much more efficient than web based uploads and is typically provided by nearly all web hosting providers.
 
+ = Will you be upgrading the version of Flow Player to 3.x? =
+ Because of the feature restrictions and branding that FlowPlayer.org places on FlowPlayer 3.x versions, we do not plan on updating the player packaged with PowerPress. The **PAID open-source** FlowPlayer is not compatible with the **FREE open source** PowerPress plugin.
 
 == Installation ==
 To install Blubrry PowerPress manually, follow these steps:
@@ -137,6 +139,18 @@ To install Blubrry PowerPress manually, follow these steps:
 
 = Announcement =
 * We are about 90% done updating PowerPress for translation. If you would like to have PowerPress translated into other languages, please contact Angelo: cio [at] rawvoice.com.
+
+= 1.0.6 =
+* Released on 3/6/2010
+* Fixed warning message from appearing in other Blogging System import screen.
+* Fixed bug where media links were always being displayed when using the powerpress shortcode.
+* Added note why we do not plan on upgrading the FlowPlayer in PowerPress plugin.
+* Added new define `POWERPRESS_TEXT_SEPARATOR` so users can replace the : character with what ever they want in their wp-config.php.
+* Fixed bug with iTunes Enhanced Summary setting not applying correctly to podcast channel feeds (Thanks Kimberly for helping us with this issue!)
+* Added extra logic to the iTunes Enhanced Summary to remove incomplete URLs from the end of the summary. (Thanks Kimbery for bringing to our attention!)
+* Fixed bug where post per feed/item settings were not getting set, now using `is_numeric` instead of `is_int`(Thanks Darcy for bug fix!)
+* Added additional information in the Diagnostics email message.
+* Fixed remote HTTP logic for non-CURL configured servers (Thanks Andy for your assistance!)
 
 
 = 1.0.5 =

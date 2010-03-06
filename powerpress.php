@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 1.0.5
+Version: 1.0.6
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -33,7 +33,7 @@ if( !function_exists('add_action') )
 	die("access denied.");
 	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '1.0.5' );
+define('POWERPRESS_VERSION', '1.0.6' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -51,7 +51,7 @@ if( !defined('POWERPRESS_PLAY_IN_NEW_WINDOW_TEXT') )
 if( !defined('POWERPRESS_DOWNLOAD_TEXT') )
 	define('POWERPRESS_DOWNLOAD_TEXT', __('Download', 'powerpress') );	
 if( !defined('POWERPRESS_PLAY_TEXT') )
-	define('POWERPRESS_PLAY_TEXT', __('Play', 'powerpress') );	
+	define('POWERPRESS_PLAY_TEXT', __('Play', 'powerpress') );
 
 if( !defined('POWERPRESS_BLUBRRY_API_URL') )
 	define('POWERPRESS_BLUBRRY_API_URL', 'http://api.blubrry.com/');
@@ -67,6 +67,8 @@ if( !defined('POWERPRESS_CONTENT_ACTION_PRIORITY') )
 // Define variables, advanced users could define these in their own wp-config.php so lets not try to re-define
 if( !defined('POWERPRESS_LINK_SEPARATOR') )
 	define('POWERPRESS_LINK_SEPARATOR', '|');
+if( !defined('POWERPRESS_TEXT_SEPARATOR') )
+	define('POWERPRESS_TEXT_SEPARATOR', ':');
 if( !defined('POWERPRESS_PLAY_IMAGE') )
 	define('POWERPRESS_PLAY_IMAGE', 'play_video_default.jpg');
 if( !defined('PHP_EOL') )
@@ -1034,9 +1036,9 @@ function powerpress_load_general_feed_settings()
 					$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
 				else
 					$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
-				$powerpress_feed['enhance_itunes_summary'] = @$Feed['enhance_itunes_summary'];
+				$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
 				$powerpress_feed['posts_per_rss'] = false;
-				if( !empty($Feed['posts_per_rss']) && is_int($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
+				if( !empty($Feed['posts_per_rss']) && is_numeric($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
 					$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
 				if( $Feed['feed_redirect_url'] != '' )
 					$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
@@ -1073,13 +1075,9 @@ function powerpress_load_general_feed_settings()
 					$powerpress_feed['itunes_talent_name'] = $Feed['itunes_talent_name'];
 				else
 					$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
-				$powerpress_feed['enhance_itunes_summary'] = 1;
-				if( version_compare( '5', phpversion(), '>=' ) )
-					$powerpress_feed['enhance_itunes_summary'] = 0;
-				else if( !empty($Feed['enhance_itunes_summary']) )
-					$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
+				$powerpress_feed['enhance_itunes_summary'] = $Feed['enhance_itunes_summary'];
 				$powerpress_feed['posts_per_rss'] = false;
-				if( !empty($Feed['posts_per_rss']) && is_int($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
+				if( !empty($Feed['posts_per_rss']) && is_numeric($Feed['posts_per_rss']) && $Feed['posts_per_rss'] > 0 )
 					$powerpress_feed['posts_per_rss'] = $Feed['posts_per_rss'];
 				if( !empty($Feed['feed_redirect_url']) )
 					$powerpress_feed['feed_redirect_url'] = $Feed['feed_redirect_url'];
@@ -1132,13 +1130,11 @@ function powerpress_load_general_feed_settings()
 						$powerpress_feed['itunes_talent_name'] = $FeedSettingsBasic['itunes_talent_name'];
 					else
 						$powerpress_feed['itunes_talent_name'] = get_bloginfo_rss('name');
-					$powerpress_feed['enhance_itunes_summary'] = 1;
-					if( version_compare( '5', phpversion(), '>=' ) )
-						$powerpress_feed['enhance_itunes_summary'] = 0;
-					else if( !empty($FeedSettingsBasic['enhance_itunes_summary']) )
+					$powerpress_feed['enhance_itunes_summary'] = (version_compare( '5', phpversion(), '>=' )?0 : 1);
+					if( isset($FeedSettingsBasic['enhance_itunes_summary']) )
 						$powerpress_feed['enhance_itunes_summary'] = $FeedSettingsBasic['enhance_itunes_summary'];
 					$powerpress_feed['posts_per_rss'] = false;
-					if( !empty($FeedSettingsBasic['posts_per_rss']) && is_int($FeedSettingsBasic['posts_per_rss']) && $FeedSettingsBasic['posts_per_rss'] > 0 )
+					if( !empty($FeedSettingsBasic['posts_per_rss']) && is_numeric($FeedSettingsBasic['posts_per_rss']) && $FeedSettingsBasic['posts_per_rss'] > 0 )
 						$powerpress_feed['posts_per_rss'] = $FeedSettingsBasic['posts_per_rss'];
 					if( !empty($FeedSettingsBasic['itunes_author_post']) )
 						$powerpress_feed['itunes_author_post'] = true;
@@ -1533,7 +1529,8 @@ function powerpress_shortcode_handler( $attributes, $content = null )
 			}
 			
 			$return = apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed, 'image'=>$image, 'type'=>$EpisodeData['type']) );
-			$return .= powerpress_get_player_links($post->ID, $feed, $EpisodeData );
+			if( !isset($EpisodeData['no_links']) )
+				$return .= powerpress_get_player_links($post->ID, $feed, $EpisodeData );
 		}
 	}
 	else
@@ -1570,6 +1567,9 @@ function powerpress_shortcode_handler( $attributes, $content = null )
 			if( !isset($EpisodeData['no_player']) )
 			{
 				$return .= apply_filters('powerpress_player', '', powerpress_add_flag_to_redirect_url($EpisodeData['url'], 'p'), array('feed'=>$feed_slug, 'image'=>$image_current, 'type'=>$EpisodeData['type']) );
+			}
+			if( !isset($EpisodeData['no_links']) )
+			{
 				$return .= powerpress_get_player_links($post->ID, $feed_slug, $EpisodeData );
 			}
 		}
@@ -1795,12 +1795,6 @@ function powerpress_itunes_summary($html)
 			), 
 				$html);
 	
-	// Third, convert <ul><li> to <li>* 
-	// TODO:
-	
-	// Last, and the hardest, convert <ol><li> to numbers, this will be the hardest
-	// TODO:
-	
 	// For now make them bullet points...
 	$html = str_replace('<li>', '<li>* ', $html);
 	
@@ -1808,8 +1802,9 @@ function powerpress_itunes_summary($html)
 	$html = strip_shortcodes( $html ); 
 	$html = str_replace(']]>', ']]&gt;', $html);
 	$content_no_html = strip_tags($html);
-
-	return powerpress_format_itunes_value($content_no_html, 'summary');
+	$content_no_html = powerpress_format_itunes_value($content_no_html, 'summary');
+	$content_no_html = preg_replace('/(\(http:\/\/[^\)\s]*)$/i', '', $content_no_html);
+	return $content_no_html;
 }
 
 function powerpress_itunes_categories($PrefixSubCategories = false)
@@ -2093,6 +2088,10 @@ function powerpress_merge_empty_feed_settings($CustomFeedSettings, $FeedSettings
 	unset($FeedSettings['itunes_new_feed_url']);
 	unset($FeedSettings['apply_to']);
 	unset($FeedSettings['feed_redirect_url']);
+	
+	// If the setting is not already set, set the enhnaced itunes setting if they have PHP5+ on by default
+	if( !isset($FeedSettings['enhance_itunes_summary']) )
+		$FeedSettings['enhance_itunes_summary'] = ( version_compare( '5', phpversion(), '>=' )?0:1);
  
 	if( !$CustomFeedSettings )
 		return $FeedSettings; // If the $CustomFeedSettings is false
@@ -2356,12 +2355,17 @@ function powerpress_get_player_links($post_id, $feed_slug = 'podcast', $EpisodeD
 		if( $parts && isset($parts['extension']) )
 			$extension  = strtolower($parts['extension']);
 		
+		$prefix = '';
 		if( $is_pdf )
-			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. __('E-Book PDF', 'powerpress') . ( $feed_slug=='pdf'||$feed_slug=='podcast'?'':" ($feed_slug)") .': '. $player_links . '</p>'.PHP_EOL;
+			$prefix .= __('E-Book PDF', 'powerpress') . ( $feed_slug=='pdf'||$feed_slug=='podcast'?'':" ($feed_slug)") .POWERPRESS_TEXT_SEPARATOR;
 		else if( $feed_slug != 'podcast' )
-			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars(POWERPRESS_LINKS_TEXT) .' ('. htmlspecialchars($feed_slug) .'): '. $player_links . '</p>'.PHP_EOL;
+			$prefix .= htmlspecialchars(POWERPRESS_LINKS_TEXT) .' ('. htmlspecialchars($feed_slug) .')'. POWERPRESS_TEXT_SEPARATOR;
 		else
-			return '<p class="powerpress_links powerpress_links_'. $extension .'">'. htmlspecialchars(POWERPRESS_LINKS_TEXT) .': '. $player_links . '</p>'.PHP_EOL;
+			$prefix .= htmlspecialchars(POWERPRESS_LINKS_TEXT) . POWERPRESS_TEXT_SEPARATOR;
+		if( !empty($prefix) )
+			$prefix .= ' ';
+		
+		return '<p class="powerpress_links powerpress_links_'. $extension .'">'. $prefix . $player_links . '</p>'.PHP_EOL;
 	}
 	return '';
 }

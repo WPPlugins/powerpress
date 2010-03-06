@@ -289,6 +289,7 @@ function powerpress_admin_init()
 					{
 						// Lets try to cache the image onto Blubrry's Server...
 						$api_url = sprintf('%s/media/%s/coverart.json?url=%s', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $GeneralSettingsTemp['blubrry_program_keyword'], urlencode($TagValues['tag_coverart']) );
+						$api_url .= (defined('POWERPRESS_BLUBRRY_API_QSA')?'&'. POWERPRESS_BLUBRRY_API_QSA:'');
 						$json_data = powerpress_remote_fopen($api_url, $GeneralSettingsTemp['blubrry_auth']);
 						$results =  powerpress_json_decode($json_data);
 							
@@ -1876,7 +1877,7 @@ function powerpress_ping_itunes_log($Data, $post_id = 0)
 	}
 }
 
-function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array(), $timeout = 10, $custom_request = false )
+function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array(), $timeout = 15, $custom_request = false )
 {
 	if( function_exists( 'curl_init' ) ) // Preferred method of connecting
 	{
@@ -1931,10 +1932,12 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 		
 		$content = curl_exec($curl);
 		$error = curl_errno($curl);
+		$error_msg = curl_error($curl);
 		curl_close($curl);
 		if( $error )
 		{
 			global $g_powerpress_remote_error;
+			$g_powerpress_remote_error = $error_msg;
 			return false;
 		}
 		return $content;
@@ -1946,33 +1949,32 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 		$options = array();
 		$options['timeout'] = $timeout;
 		$options['user-agent'] = 'Blubrry PowerPress/'.POWERPRESS_VERSION;
-		if( $basicauth )
-			$options['headers'][] = 'Authorization: Basic '.$basic_auth;
+		if( $basic_auth )
+			$options['headers']['Authorization'] = 'Basic '.$basic_auth;
+		
 		if( count($post_args) > 0 )
 		{
 			$options['body'] = $post_args;
-			$response = wp_remote_post( $uri, $options );
+			$response = wp_remote_post( $url, $options );
 		}
 		else
 		{
-			$response = wp_remote_get( $uri, $options );
+			$response = wp_remote_get( $url, $options );
 		}
 		
 		if ( is_wp_error( $response ) )
+		{
+			global $g_powerpress_remote_error;
+			$g_powerpress_remote_error = $response->get_error_message();
 			return false;
+		}
 
 		return $response['body'];
 	}
 	
-	// No sense going any further, we're not allowed to open remote URLs on this server
-	if( !ini_get( 'allow_url_fopen' ) )
-		return false;
-
-	if( count($post_args) > 0 )
+	// Try the fopen way:
+	if( count($post_args) > 0 && ini_get( 'allow_url_fopen' ) && function_exists('fsockopen') )
 	{
-		if( !function_exists('fsockopen') )
-			return false; // This was our last attempt, we failed...
-			
 		$post_query = '';
 		while( list($name,$value) = each($post_args) )
 		{
@@ -1988,7 +1990,7 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 		if( isset($url_parts['port']) )
 			$port = $url_parts['port'];
 
-		$http_request  = "POST /updated-batch/ HTTP/1.0\r\n";
+		$http_request  = "POST {$url_parts['path']} HTTP/1.0\r\n";
 		$http_request .= "Host: $host\r\n";
 		if( $basic_auth )
 			$http_request .= 'Authorization: Basic '. $basic_auth ."\r\n";
@@ -2011,9 +2013,21 @@ function powerpress_remote_fopen($url, $basic_auth = false, $post_args = array()
 		$response = explode("\r\n\r\n", $response, 2);
 		if( count($response) > 1 )
 			return $response[1];
+			
+		global $g_powerpress_remote_error;
+		$g_powerpress_remote_error = __('Unable to parse response from server.', 'powerpress');
 		return false;
 	}
 	
+	// If we made it this far then we got a different problem.
+	if( count($post_args) > 0 )
+	{
+		global $g_powerpress_remote_error;
+		$g_powerpress_remote_error = __('Your version of WordPress is too outdated for this function.', 'powerpress');
+		return false;
+	}
+	
+	// Last ditch attempt using Pre WP2.7 helper function
 	if( $basic_auth )
 	{
 		$UserPassDecoded = base64_decode($basic_auth);
@@ -2095,6 +2109,7 @@ function powerpress_process_hosting($post_ID, $post_title)
 					// Extend the max execution time here
 					set_time_limit(60*20); // give it 20 minutes just in case
 					$api_url = sprintf('%s/media/%s/%s?format=json&publish=true', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), urlencode($Settings['blubrry_program_keyword']), urlencode($EnclosureURL)  );
+					$api_url .= (defined('POWERPRESS_BLUBRRY_API_QSA')?'&'. POWERPRESS_BLUBRRY_API_QSA:'');
 					$json_data = powerpress_remote_fopen($api_url, $Settings['blubrry_auth'], array(), 60*30); // give this up to 30 minutes, though 3 seocnds to 20 seconds is all one should need.
 					$results =  powerpress_json_decode($json_data);
 					
@@ -2521,6 +2536,7 @@ function powerpress_write_tags($file, $post_title)
 							
 	// Get meta info via API
 	$api_url = sprintf('%s/media/%s/%s?format=json&id3=true', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), urlencode($Settings['blubrry_program_keyword']), urlencode($file) );
+	$api_url .= (defined('POWERPRESS_BLUBRRY_API_QSA')?'&'. POWERPRESS_BLUBRRY_API_QSA:'');
 	
 	$content = powerpress_remote_fopen($api_url, $Settings['blubrry_auth'], $PostArgs );
 	if( $content )
@@ -2538,6 +2554,7 @@ function powerpress_get_media_info($file)
 	$Settings = get_option('powerpress_general');
 	
 	$api_url = sprintf('%s/media/%s/%s?format=json&info=true', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), urlencode($Settings['blubrry_program_keyword']), urlencode($file) );
+	$api_url .= (defined('POWERPRESS_BLUBRRY_API_QSA')?'&'. POWERPRESS_BLUBRRY_API_QSA:'');
 	$content = powerpress_remote_fopen($api_url, $Settings['blubrry_auth']);
 	if( $content )
 	{
