@@ -48,20 +48,8 @@ function powerpress_admin_init()
 	
 	add_thickbox(); // we use the thckbox for some settings
 	wp_enqueue_script('jquery');
-	//wp_enqueue_script('jquery-ui-resizable');
 	wp_enqueue_script('jquery-ui-core');
 	wp_enqueue_script('jquery-ui-tabs');
-	//wp_enqueue_script('jquery-ui-selectable');
-	//wp_enqueue_script('interface');
-	
-	//wp_enqueue_script('jquery-ui-resizable');
-	//wp_enqueue_script('jquery-ui-draggable');
-	//wp_enqueue_script('jquery-ui-droppable');
-	//wp_enqueue_script('jquery-ui-selectable');
-	//wp_enqueue_script('jquery-ui-sortable');
-	
-	wp_enqueue_script( 'powerpress',  powerpress_get_root_url().'3rdparty/jquery.c.js', array('jquery' ) );
-	
 	
 	if( function_exists('powerpress_admin_jquery_init') )
 		powerpress_admin_jquery_init();
@@ -995,7 +983,11 @@ function powerpress_edit_post($post_ID, $post)
 					}
 					else
 					{
-						$MediaInfo = powerpress_get_media_info_local($MediaURL, $ContentType, 0, $Duration);
+						if( empty($Powerpress['set_duration']) )
+							$MediaInfo = powerpress_get_media_info_local($MediaURL, $ContentType, 0, '');
+						else
+							$MediaInfo = powerpress_get_media_info_local($MediaURL, $ContentType, 0, $Duration);
+						
 						if( isset($MediaInfo['error']) )
 						{
 							$error = __('Error') ." ({$MediaURL}): {$MediaInfo['error']}";
@@ -1011,11 +1003,11 @@ function powerpress_edit_post($post_ID, $post)
 						else
 						{
 							// Detect the duration
-							if( $Powerpress['set_duration'] == 0 && !empty($MediaInfo['duration']) )
+							if( empty($Powerpress['set_duration']) && !empty($MediaInfo['duration']) )
 								$Duration = powerpress_readable_duration($MediaInfo['duration'], true); // Fix so it looks better when viewed for editing
 						
 							// Detect the file size
-							if( $Powerpress['set_size'] == 0 && $MediaInfo['length'] > 0 )
+							if( empty($Powerpress['set_size']) && $MediaInfo['length'] > 0 )
 								$FileSize = $MediaInfo['length'];
 						}
 					}
@@ -1188,7 +1180,7 @@ function powerpress_new_feed_url_prompt() {
 }
 
 jQuery(document).ready(function($) {
-	jQuery("#powerpress_settings_page").tabs({ cookie: { expires: 30 } });
+	jQuery("#powerpress_settings_page").tabs();
 });
 	
 </script>
