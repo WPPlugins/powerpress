@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 1.0.7
+Version: 1.0.8
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -21,7 +21,7 @@ Credits:
 	flashembed(), License: MIT by Tero Piirainen (tipiirai [at] gmail.com)
 		Note: code found at bottom of player.js
 	
-Copyright 2008-2009 RawVoice Inc. (http://www.rawvoice.com)
+Copyright 2008-2010 RawVoice Inc. (http://www.rawvoice.com)
 
 License: GPL (http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)
 
@@ -33,7 +33,7 @@ if( !function_exists('add_action') )
 	die("access denied.");
 	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '1.0.7' );
+define('POWERPRESS_VERSION', '1.0.8' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -80,10 +80,14 @@ if( !defined('POWERPRESS_MOBILE_REGEX') )
 	
 $powerpress_feed = NULL; // DO NOT CHANGE
 
+
+if ( !defined('POWERPRESS_ABSPATH') )
+	define('POWERPRESS_ABSPATH', dirname(__FILE__) );
+
 // Translation support loaded:
 load_plugin_textdomain('powerpress', // domain / keyword name of plugin
-		PLUGINDIR.'/'.dirname(plugin_basename(__FILE__)).'/languages', // Absolute path
-		dirname(plugin_basename(__FILE__)).'/languages' ); // relative path in plugins folder
+		POWERPRESS_ABSPATH .'/languages', // Absolute path
+		basename(POWERPRESS_ABSPATH).'/languages' ); // relative path in plugins folder
 
 function powerpress_content($content)
 {
@@ -355,11 +359,15 @@ function powerpress_rss2_head()
 	if( powerpress_is_custom_podcast_feed() )
 	{
 		if( !empty($Feed['itunes_new_feed_url']) )
-			echo "\t<itunes:new-feed-url>". trim($Feed['itunes_new_feed_url']) .'</itunes:new-feed-url>'.PHP_EOL;
+		{
+			$Feed['itunes_new_feed_url'] = str_replace('&amp;', '&', $Feed['itunes_new_feed_url']);
+			echo "\t<itunes:new-feed-url>". htmlspecialchars(trim($Feed['itunes_new_feed_url'])) .'</itunes:new-feed-url>'.PHP_EOL;
+		}
 	}
 	else if( !empty($Feed['itunes_new_feed_url']) && ($feed_slug == 'feed' || $feed_slug == 'rss2') ) // If it is the default feed (We don't wnat to apply this to category or tag feeds
 	{
-		echo "\t<itunes:new-feed-url>". $Feed['itunes_new_feed_url'] .'</itunes:new-feed-url>'.PHP_EOL;
+		$Feed['itunes_new_feed_url'] = str_replace('&amp;', '&', $Feed['itunes_new_feed_url']);
+		echo "\t<itunes:new-feed-url>". htmlspecialchars(trim($Feed['itunes_new_feed_url'])) .'</itunes:new-feed-url>'.PHP_EOL;
 	}
 	
 	if( !empty($Feed['itunes_summary']) )
@@ -817,7 +825,7 @@ function powerpress_do_podcast_feed($for_comments=false)
 			$FeedSettings = get_option('powerpress_feed_'.$feed_slug);
 			if( @$FeedSettings['premium'] )
 			{
-				require_once( dirname(__FILE__).'/powerpress-feed-auth.php');
+				require_once( POWERPRESS_ABSPATH.'/powerpress-feed-auth.php');
 				powerpress_feed_auth( $feed_slug );
 			}
 		}
@@ -938,7 +946,7 @@ function powerpress_init()
 	$GeneralSettings = get_option('powerpress_general');
 	
 	if( !empty($GeneralSettings['player_options']) )
-		require_once( dirname(__FILE__).'/powerpress-player.php');
+		require_once( POWERPRESS_ABSPATH.'/powerpress-player.php');
 		
 	if( isset($_GET['powerpress_pinw']) )
 		powerpress_do_pinw($_GET['powerpress_pinw'], !empty($GeneralSettings['process_podpress']) );
@@ -1265,7 +1273,7 @@ function powerpress_future_to_publish($post)
 		$Settings = get_option('powerpress_general');
 		if( isset($Settings['ping_itunes']) && $Settings['ping_itunes'] )
 		{
-			require_once(dirname(__FILE__).'/powerpressadmin.php');
+			require_once(POWERPRESS_ABSPATH.'/powerpressadmin.php');
 		}
 	}
 }
@@ -2006,7 +2014,7 @@ function powerpress_itunes_categories($PrefixSubCategories = false)
 
 function powerpress_get_root_url()
 {
-	$powerpress_dirname = basename( dirname(__FILE__) );
+	$powerpress_dirname = basename( POWERPRESS_ABSPATH );
 	return WP_PLUGIN_URL . '/'. $powerpress_dirname .'/';
 }
 
@@ -2506,7 +2514,7 @@ End Helper Functions
 // Are we in the admin?
 if( is_admin() )
 {
-	require_once(dirname(__FILE__).'/powerpressadmin.php');
+	require_once(POWERPRESS_ABSPATH.'/powerpressadmin.php');
 	register_activation_hook( __FILE__, 'powerpress_admin_activate' );
 }
 
