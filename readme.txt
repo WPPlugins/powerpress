@@ -2,8 +2,8 @@
 Contributors: Angelo Mandato, Blubrry.com
 Tags: podcasting, podcast, podcaster, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, ustream, podcasting, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry, wordpressmu, mu, wordpress mu, mediacaster, post, plugin, posts, simple, social, dashboard
 Requires at least: 2.6.0
-Tested up to: 2.9.2
-Stable tag: 1.0.8
+Tested up to: 3.0
+Stable tag: 1.0.9
 
 Blubrry PowerPress brings the essential features for podcasting to WordPress including full iTunes support, web audio/video media players and more.
 
@@ -138,7 +138,16 @@ To install Blubrry PowerPress manually, follow these steps:
 == Changelog ==
 
 = Announcement =
-* We are about 90% done updating PowerPress for translation. If you would like to have PowerPress translated into other languages, please contact Angelo: cio [at] rawvoice.com.
+* Translation support has been completed for Blubrry PowerPress. If you would like to have PowerPress translated into other languages, please contact Angelo: cio [at] rawvoice.com.
+
+= 1.0.9 =
+* Released on 7/2/2010
+* Updated WP supported version tag to 3.0, we have yet to find any issues between PowerPress and the latest version of WordPress.
+* Fixed minor bug when clicking 'Add Podcasting to Category' when category not selected.
+* Added Media Redirect URL option for Category feeds and pages. The Redirect URL also works with single pages if only one category is selected for the post.
+* Finished adding translation support. Want to translate PowerPress into you language? Please email cio [at] rawvoice.com for details.
+* Improved error reporting for the 'Verify' button feature.
+
 
 = 1.0.8 =
 * Released on 5/10/2010

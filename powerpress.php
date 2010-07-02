@@ -3,7 +3,7 @@
 Plugin Name: Blubrry PowerPress
 Plugin URI: http://www.blubrry.com/powerpress/
 Description: <a href="http://www.blubrry.com/powerpress/" target="_blank">Blubrry PowerPress</a> adds podcasting support to your blog. Features include: media player, 3rd party statistics, iTunes integration, Blubrry Services (Media Statistics and Hosting) integration and a lot more.
-Version: 1.0.8
+Version: 1.0.9
 Author: Blubrry
 Author URI: http://www.blubrry.com/
 Change Log:
@@ -33,7 +33,7 @@ if( !function_exists('add_action') )
 	die("access denied.");
 	
 // WP_PLUGIN_DIR (REMEMBER TO USE THIS DEFINE IF NEEDED)
-define('POWERPRESS_VERSION', '1.0.8' );
+define('POWERPRESS_VERSION', '1.0.9' );
 
 /////////////////////////////////////////////////////
 // The following define options should be placed in your
@@ -1742,7 +1742,7 @@ function powerpress_do_pinw($pinw, $process_podpress)
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-	<title>Blubrry PowerPress Player</title>
+	<title><?php echo __('Blubrry PowerPress Player', 'powerpress'); ?></title>
 <?php wp_head(); ?>
 <style type="text/css">
 body { font-size: 13px; font-family: Arial, Helvetica, sans-serif; }
@@ -1754,7 +1754,7 @@ body { font-size: 13px; font-family: Arial, Helvetica, sans-serif; }
 	$GeneralSettings = get_option('powerpress_general');
 	if( !$EpisodeData )
 	{
-		echo '<p>Unable to retrieve media information.</p>';
+		echo '<p>'.  __('Unable to retrieve media information.', 'powerpress') .'</p>';
 	}
 	else if( !empty($GeneralSettings['premium_caps']) && !powerpress_premium_content_authorized($feed_slug) )
 	{
@@ -2133,14 +2133,37 @@ function powerpress_add_redirect_url($MediaURL, $GeneralSettings = false)
 	{
 		global $powerpress_general_settings;
 		if( !$powerpress_general_settings )
+		{
 			$powerpress_general_settings = get_option('powerpress_general');
+			if( !empty($powerpress_general_settings['cat_casting']) ) // If category podcasting...
+			{
+				if( is_category() ) // Special case where we want to track the category separately
+				{
+					$FeedCatSettings = get_option('powerpress_cat_feed_'.get_query_var('cat') );
+					if( $FeedCatSettings && !empty($FeedCatSettings['redirect']) )
+						$powerpress_general_settings['redirect0'] = $FeedCatSettings['redirect'];
+				}
+				else if( is_single() )
+				{
+					$categories = wp_get_post_categories( get_the_ID() );
+					if( count($categories) == 1 )
+					{
+						list($null,$cat_id) = each($categories);
+						$FeedCatSettings = get_option('powerpress_cat_feed_'.$cat_id );
+						if( $FeedCatSettings && !empty($FeedCatSettings['redirect']) )
+							$powerpress_general_settings['redirect0'] = $FeedCatSettings['redirect'];
+						// See if only one category is associated with this post
+					}
+				}
+			}
+		}
 		$GeneralSettings = $powerpress_general_settings;
 	}
 	
-	for( $x = 3; $x > 0; $x-- )
+	for( $x = 3; $x >= 0; $x-- )
 	{
 		$key = sprintf('redirect%d', $x);
-		if( $GeneralSettings[ $key ] )
+		if( !empty($GeneralSettings[ $key ]) )
 		{
 			$RedirectClean = str_replace('http://', '', trim($GeneralSettings[ $key ]) );
 			if( !strstr($NewURL, $RedirectClean) )
