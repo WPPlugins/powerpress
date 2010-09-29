@@ -3,7 +3,7 @@ Contributors: Angelo Mandato, Blubrry.com
 Tags: podcasting, podcast, podcaster, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, ustream, podcasting, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry, wordpressmu, mu, wordpress mu, mediacaster, post, plugin, posts, simple, social, dashboard
 Requires at least: 2.6.0
 Tested up to: 3.0
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 
 Blubrry PowerPress brings the essential features for podcasting to WordPress including full iTunes support, web audio/video media players and more.
 
@@ -142,6 +142,11 @@ To install Blubrry PowerPress manually, follow these steps:
 
 = Announcement =
 * Translation support is now complete. Please visit the following link if you would like to have a version in your language: [http://www.blubrry.com/powerpress_translate/](http://www.blubrry.com/powerpress_translate/)
+
+
+= 1.0.11 =
+* Released on 9/29/2010
+* Fix bug introduced by the addition of Custom Post Type where Custom Podcast Channels do not appear.
 
 
 = 1.0.10 =
