@@ -134,26 +134,7 @@ function powerpress_admin_capabilities()
 	asort($capnames);
 	return $capnames;
 }
-$g_SupportUploads = null;
-function powerpressadmin_support_uploads()
-{
-	global $g_SupportUploads;
-	if( $g_SupportUploads != null )
-		return $g_SupportUploads;
-	
-	$g_SupportUploads = false;
-	$UploadArray = wp_upload_dir();
-	if( false === $UploadArray['error'] )
-	{
-		$upload_path =  $UploadArray['basedir'].'/powerpress/';
-		
-		if( !file_exists($upload_path) )
-			$g_SupportUploads = @wp_mkdir_p( rtrim($upload_path, '/') );
-		else
-			$g_SupportUploads = true;
-	}
-	return $g_SupportUploads;
-}
+
 
 // powerpressadmin_editfeed.php
 function powerpress_admin_editfeed($feed_slug=false, $cat_ID =false)
@@ -211,14 +192,15 @@ function powerpress_admin_editfeed($feed_slug=false, $cat_ID =false)
 ?>
 <div id="powerpress_settings_page" class="powerpress_tabbed_content"> 
   <ul class="powerpress_settings_tabs">
-		<li><a href="#feed_tab_feed"><span><?php echo __('Feed Settings', 'powerpress'); ?></span></a></li>
-		<li><a href="#feed_tab_itunes"><span><?php echo __('iTunes Settings', 'powerpress'); ?></span></a></li>
+		<li><a href="#feed_tab_feed"><span><?php echo htmlspecialchars(__('Feed Settings', 'powerpress')); ?></span></a></li>
+		<li><a href="#feed_tab_itunes"><span><?php echo htmlspecialchars(__('iTunes Settings', 'powerpress')); ?></span></a></li>
+		<li><a href="#feed_tab_tv"><span><?php echo htmlspecialchars(__('T.V.', 'powerpress')); ?></span></a></li>
 	<?php if( $feed_slug ) { ?>
-		<li><a href="#feed_tab_appearance"><span><?php echo __('Appearance', 'powerpress'); ?></span></a></li>
-		<li><a href="#feed_tab_other"><span><?php echo __('Other Settings', 'powerpress'); ?></span></a></li> 
+		<li><a href="#feed_tab_appearance"><span><?php echo htmlspecialchars(__('Media Appearance', 'powerpress')); ?></span></a></li>
+		<li><a href="#feed_tab_other"><span><?php echo htmlspecialchars(__('Other Settings', 'powerpress')); ?></span></a></li> 
 	<?php } ?>
 	<?php if( $cat_ID ) { ?>
-		<li><a href="#feed_tab_other"><span><?php echo __('Other Settings', 'powerpress'); ?></span></a></li> 
+		<li><a href="#feed_tab_other"><span><?php echo htmlspecialchars(__('Other Settings', 'powerpress')); ?></span></a></li> 
 	<?php } ?>
   </ul>
 	
@@ -237,6 +219,12 @@ function powerpress_admin_editfeed($feed_slug=false, $cat_ID =false)
 		if( $feed_slug != 'podcast' )
 			powerpressadmin_edit_itunes_general($General, $FeedSettings, $feed_slug, $cat_ID);
 		powerpressadmin_edit_itunes_feed($FeedSettings, $General, $feed_slug, $cat_ID);
+		?>
+	</div>
+	
+	<div id="feed_tab_tv" class="powerpress_tab">
+		<?php
+		powerpressadmin_edit_tv($FeedSettings, $feed_slug);
 		?>
 	</div>
 	
@@ -301,15 +289,10 @@ function powerpressadmin_edit_category_feed($FeedSettings, $General)
 
 function powerpressadmin_edit_feed_general($FeedSettings, $General)
 {
-	$AdvancedMode = $General['advanced_mode'];
 ?>
 <h3>Podcast Feeds</h3>
 <table class="form-table">
 
-<?php
-	if( @$General['advanced_mode'] )
-	{
-?>
 <tr valign="top">
 <th scope="row">
 
@@ -346,15 +329,14 @@ function powerpressadmin_edit_feed_general($FeedSettings, $General)
 <?php echo __('Main Site Feed', 'powerpress'); ?></th> 
 <td>
 	<p style="margin-top: 5px; margin-bottom: 0;"><?php echo __('Main RSS2 Feed', 'powerpress'); ?>: <a href="<?php echo get_bloginfo('rss2_url'); ?>" title="<?php echo __('Main RSS 2 Feed', 'powerpress'); ?>" target="_blank"><?php echo get_bloginfo('rss2_url'); ?></a> | <a href="http://www.feedvalidator.org/check.cgi?url=<?php echo urlencode(get_bloginfo('rss2_url')); ?>" target="_blank"><?php echo __('validate', 'powerpress'); ?></a></p>
+	<p><?php echo __('Note: We do not recommend submitting your main site feed to podcast directories such as iTunes. iTunes and many other podcast directories work best with feeds that do not have regular blog posts mixed in.', 'powerpress');  ?></p>
 </td>
 </tr>
-<?php
-	}
-?>
+
 <tr valign="top">
 <th scope="row">
 
-<?php echo __('Podcast Channel Feeds', 'powerpress'); ?></th> 
+<?php echo __('Podcast Feeds', 'powerpress'); ?></th> 
 <td>
 <?php
 	
@@ -530,10 +512,7 @@ else
 </td>
 </tr>
 
-<?php
-	if( @$General['advanced_mode'] )
-	{
-?>
+<!-- start advanced features -->
 <tr valign="top">
 <th scope="row">
 
@@ -566,10 +545,36 @@ if( isset($Languages[ $rss_language ]) )
 <input type="text" name="Feed[copyright]" style="width: 60%;" value="<?php echo $FeedSettings['copyright']; ?>" maxlength="250" />
 </td>
 </tr>
-<?php
-	} // end advanced_mode
-?>
+<!-- end advanced features -->
+
 </table>
+
+<!-- Location and frequency information -->
+<?php
+	if( !isset($FeedSettings['location']) )
+		$FeedSettings['location'] = '';
+	if( !isset($FeedSettings['frequency']) )
+		$FeedSettings['frequency'] = '';
+?>
+<h3><?php echo __('Basic Show Information', 'powerpress'); ?></h3>
+<div id="rawvoice_basic_options">
+<table class="form-table">
+<tr valign="top">
+<th scope="row"><?php echo __('Location', 'powerpress'); ?> <?php echo powerpressadmin_new(); ?></th> 
+<td>
+	<input type="text" style="width: 300px;" name="Feed[location]" value="<?php echo $FeedSettings['location']; ?>" maxlength="50" /> (<?php echo __('optional', 'powerpress'); ?>)
+	<p><?php echo __('e.g. Cleveland, Ohio', 'powerpress'); ?></p>
+</td>
+</tr>
+<tr valign="top">
+<th scope="row"><?php echo __('Episode Frequency', 'powerpress'); ?> <?php echo powerpressadmin_new(); ?></th> 
+<td>
+	<input type="text" style="width: 300px;" name="Feed[frequency]" value="<?php echo $FeedSettings['frequency']; ?>" maxlength="50" /> (<?php echo __('optional', 'powerpress'); ?>)
+	<p><?php echo __('e.g. Weekly', 'powerpress'); ?></p>
+</td>
+</tr>
+</table>
+</div>
 <?php
 }
 
@@ -766,12 +771,19 @@ function powerpressadmin_edit_itunes_feed($FeedSettings, $General, $feed_slug=fa
 	
 ?>
 <h3><?php echo __('iTunes Feed Settings', 'powerpress'); ?></h3>
-<table class="form-table">
-	
+
 <?php
-	if( !empty($General['advanced_mode']) )
-	{
+	$AdvancediTunesSettings = !empty($FeedSettings['itunes_summary']);
+	if( !empty($FeedSettings['itunes_subtitle']) )
+		$AdvancediTunesSettings = true;
+	
+	if( !$AdvancediTunesSettings ) {
 ?>
+	<div style="margin-left: 230px; margin-bottom: 10px; font-weight: bold;"><a href="#" onclick="document.getElementById('advanced_itunes_settings').style.display='block';return false;"><?php echo __('Show Advanced iTunes Settings', 'powerpress'); ?></a></div>
+<?php } ?>
+<!-- start advanced features -->
+<div id="advanced_itunes_settings" <?php echo ($AdvancediTunesSettings?'':'style="display: none;"'); ?>>
+<table class="form-table">
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Program Subtitle', 'powerpress'); ?> <br />
@@ -805,7 +817,7 @@ function powerpressadmin_edit_itunes_feed($FeedSettings, $General, $feed_slug=fa
 	<?php echo __('Creates a friendlier view of your post/episode content by converting web links and images to clickable links in the iTunes application.', 'powerpress'); ?>
 </p>
 <p><strong>
-	<?php echo __('Note: With the recent laungh of iTunes web site during the summer of 2010, Optimize iTunes Summary\'s clickable links do not appear online in the same way they do in the iTunes application. For this reason, we no longer recommend using this feature.', 'powerpress'); ?>
+	<?php echo __('Note: With the recent launch of iTunes web site during the summer of 2010, Optimize iTunes Summary\'s clickable links do not appear online in the same way they do in the iTunes application. For this reason, we no longer recommend using this feature.', 'powerpress'); ?>
 </strong></p>
 <?php } else { ?>
 
@@ -818,9 +830,11 @@ function powerpressadmin_edit_itunes_feed($FeedSettings, $General, $feed_slug=fa
 <?php } ?>
 </td>
 </tr>
-<?php
-	}
-?>
+</table>
+</div>
+<!-- end advanced features -->
+
+<table class="form-table">
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Program Keywords', 'powerpress'); ?> <br />
@@ -836,8 +850,14 @@ function powerpressadmin_edit_itunes_feed($FeedSettings, $General, $feed_slug=fa
 <?php echo __('iTunes Category', 'powerpress'); ?> 
 </th>
 <td>
-<select name="Feed[itunes_cat_1]" style="width: 60%;">
+<select name="Feed[itunes_cat_1]" class="bpp_input_med">
 <?php
+
+$MoreCategories = false;
+if( !empty($FeedSettings['itunes_cat_2']) )
+	$MoreCategories = true;
+else if( !empty($FeedSettings['itunes_cat_3']) ) 
+	$MoreCategories = true;
 
 $Categories = powerpress_itunes_categories(true);
 
@@ -849,19 +869,24 @@ while( list($value,$desc) = each($Categories) )
 reset($Categories);
 ?>
 </select>
+<?php
+	if( !$MoreCategories ) { ?>
+	<a href="#" onclick="document.getElementById('more_itunes_cats').style.display='block';return false;"><?php echo __('more', 'powerpress'); ?></a>
+<?php } ?>
 </td>
 </tr>
+</table>
 
-<?php
-	if( @$General['advanced_mode'] )
-	{
-?>
+
+<!-- start advanced features -->
+<div id="more_itunes_cats" style="display: <?php echo ($MoreCategories?'block':'none'); ?>;">
+<table class="form-table">
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Category 2', 'powerpress'); ?> 
 </th>
 <td>
-<select name="Feed[itunes_cat_2]" style="width: 60%;">
+<select name="Feed[itunes_cat_2]" class="bpp_input_med">
 <?php
 
 
@@ -882,7 +907,7 @@ reset($Categories);
 <?php echo __('iTunes Category 3', 'powerpress'); ?> 
 </th>
 <td>
-<select name="Feed[itunes_cat_3]" style="width: 60%;">
+<select name="Feed[itunes_cat_3]" class="bpp_input_med">
 <?php
 
 echo '<option value="">'. __('Select Category', 'powerpress') .'</option>';
@@ -895,10 +920,12 @@ reset($Categories);
 </select>
 </td>
 </tr>
-<?php
-	} // end advanced_mode
-?>
+</table>
+</div>
+<!-- end advanced features -->
 
+
+<table class="form-table">
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Explicit', 'powerpress'); ?> 
@@ -922,9 +949,9 @@ while( list($value,$desc) = each($explicit) )
 </th>
 <td>
 <input type="text" id="itunes_image" name="Feed[itunes_image]" style="width: 60%;" value="<?php echo @$FeedSettings['itunes_image']; ?>" maxlength="250" />
-<a href="#" onclick="javascript: window.open( document.getElementById('itunes_image').value ); return false;">preview</a>
+<a href="#" onclick="javascript: window.open( document.getElementById('itunes_image').value ); return false;"><?php echo __('preview', 'powerpress'); ?></a>
 
-<p><?php echo __('Place the URL to the iTunes image above.', 'powerpress'); ?> <?php echo __('Example', 'powerpress'); ?>: http://mysite.com/images/itunes.jpg<br /><br />
+<p><?php echo __('Place the URL to the iTunes image above.', 'powerpress'); ?> <?php echo __('Example', 'powerpress'); ?>: http://example.com/images/itunes.jpg<br /><br />
 <?php echo __('iTunes prefers square .jpg or .png images that are at 600 x 600 pixels (prevously 300 x 300), which is different than what is specified for the standard RSS image.', 'powerpress'); ?></p>
 
 <p><?php echo __('Note: It may take some time (days or even a month) for iTunes to cache modified or replaced iTunes images in the iTunes Podcast Directory.', 'powerpress'); ?>
@@ -932,44 +959,38 @@ while( list($value,$desc) = each($explicit) )
 <?php if( $SupportUploads ) { ?>
 <p><input name="itunes_image_checkbox" type="checkbox" onchange="powerpress_show_field('itunes_image_upload', this.checked)" value="1" /> <?php echo __('Upload new image', 'powerpress'); ?> </p>
 <div style="display:none" id="itunes_image_upload">
-	<label for="itunes_image"><?php echo __('Choose file', 'powerpress'); ?>:</label><input type="file" name="itunes_image_file"  />
+	<label for="itunes_image_file"><?php echo __('Choose file', 'powerpress'); ?>:</label><input type="file" name="itunes_image_file"  />
 </div>
 <?php } ?>
 </td>
 </tr>
 
-<?php
-	if( @$General['advanced_mode'] )
-	{
-?>
+
+<!-- start advanced features -->
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Talent Name', 'powerpress'); ?> <br />
 </th>
 <td>
-<input type="text" name="Feed[itunes_talent_name]"style="width: 60%;"  value="<?php echo $FeedSettings['itunes_talent_name']; ?>" maxlength="250" /><br />
+<input type="text" name="Feed[itunes_talent_name]" class="bpp_input_med" value="<?php echo $FeedSettings['itunes_talent_name']; ?>" maxlength="250" /><br />
 <div><input type="checkbox" name="Feed[itunes_author_post]" value="1" <?php echo ( !empty($FeedSettings['itunes_author_post'])?'checked ':''); ?>/> <?php echo __('Use blog post author\'s name for individual episodes.', 'powerpress'); ?></div>
 
 </td>
 </tr>
-<?php
-	}
-?>
+<!-- end advanced features -->
+
 
 <tr valign="top">
 <th scope="row">
 <?php echo __('iTunes Email', 'powerpress'); ?>
 </th>
 <td>
-<input type="text" name="Feed[email]"  style="width: 60%;" value="<?php echo $FeedSettings['email']; ?>" maxlength="250" />
+<input type="text" name="Feed[email]" class="bpp_input_med" value="<?php echo $FeedSettings['email']; ?>" maxlength="250" />
 <div>(<?php echo __('iTunes will email this address when your podcast is accepted into the iTunes Directory.', 'powerpress'); ?>)</div>
 </td>
 </tr>
 
-<?php
-	if( @$General['advanced_mode'] )
-	{
-?>
+<!-- start advanced features -->
 	<tr valign="top">
 	<th scope="row" >
 
@@ -977,6 +998,14 @@ while( list($value,$desc) = each($explicit) )
 	<td>
 		<div id="new_feed_url_step_1" style="display: <?php echo ( !empty($FeedSettings['itunes_new_feed_url']) || !empty($FeedSettings['itunes_new_feed_url_podcast'])  ?'none':'block'); ?>;">
 			 <p style="margin-top: 5px;"><strong><a href="#" onclick="return powerpress_new_feed_url_prompt();"><?php echo __('Set iTunes New Feed URL', 'powerpress'); ?></a></strong></p>
+			 <p><strong>
+			 <?php echo __('The iTunes New Feed URL option works primarily for Apple\'s iTunes application only, and should only be used if you are unable to implement a HTTP 301 redirect.', 'powerpress'); ?>
+			 <?php echo __('A 301 redirect will route <u>all podcast clients including iTunes</u> to your new feed address.', 'powerpress'); ?>
+			 </strong> 
+			 </p>
+			 <p>
+			 <?php echo __('Learn more:', 'powerpress'); ?> <a href="http://www.podcastfaq.com/syndicating-your-podcast/changing-your-podcast-rss-feed-address-url/" target="_blank"><?php echo __('Changing Your Podcast RSS Feed Address (URL)', 'powerpress'); ?></a>
+			</p>
 		</div>
 		<div id="new_feed_url_step_2" style="display: <?php echo ( !empty($FeedSettings['itunes_new_feed_url']) || !empty($FeedSettings['itunes_new_feed_url_podcast'])  ?'block':'none'); ?>;">
 			<p style="margin-top: 5px;"><strong><?php echo __('WARNING: Changes made here are permanent. If the New Feed URL entered is incorrect, you will lose subscribers and will no longer be able to update your listing in the iTunes Store.', 'powerpress'); ?></strong></p>
@@ -1028,9 +1057,7 @@ while( list($value,$desc) = each($explicit) )
 		</div>
 	</td>
 	</tr>
-<?php
-	} // end advanced_mode
-?>
+	<!-- end advanced features -->
 
 </table>
 <?php

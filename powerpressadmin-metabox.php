@@ -21,6 +21,11 @@ function powerpress_meta_box($object, $box)
 	$iTunesExplicit = '';
 	$NoPlayer = false;
 	$NoLinks = false;
+	$IsHD = false;
+	$IsVideo = false;
+	$Width = false;
+	$Height = false;
+	$WebMSrc = false;
 	$GeneralSettings = get_option('powerpress_general');
 	if( !isset($GeneralSettings['set_size']) )
 		$GeneralSettings['set_size'] = 0;
@@ -86,6 +91,14 @@ function powerpress_meta_box($object, $box)
 					$iTunesExplicit = $ExtraData['explicit'];
 				if( isset($ExtraData['image']) )	
 					$CoverImage = $ExtraData['image'];
+				if( isset($ExtraData['ishd']) )	
+					$IsHD = $ExtraData['ishd'];
+				if( isset($ExtraData['height']) )	
+					$Height = $ExtraData['height'];
+				if( isset($ExtraData['width']) )	
+					$Width = $ExtraData['width'];
+				if( isset($ExtraData['webm_src']) )	
+					$WebMSrc = $ExtraData['webm_src'];
 			}
 		}
 		
@@ -102,6 +115,12 @@ function powerpress_meta_box($object, $box)
 				$DurationMM = '';
 			if( $DurationHH == '' && $DurationMM == '' && ltrim($DurationSS, '0') == 0 )
 				$DurationSS = '';
+		}
+		
+		// Check for HD Video formats
+		if( preg_match('/\.(mp4|m4v|webm|ogg|ogv)$/i', $EnclosureURL ) )
+		{
+			$IsVideo = true;
 		}
 	}
 	
@@ -126,7 +145,7 @@ function powerpress_meta_box($object, $box)
 	{
 ?>
 	<div class="powerpress_row">
-		<label>Remove</label>
+		<label><?php echo __('Remove', 'powerpress'); ?></label>
 		<div class="powerpress_row_content">
 			<input type="checkbox" name="Powerpress[<?php echo $FeedSlug; ?>][remove_podcast]" id="powerpress_remove" value="1"  onchange="javascript:document.getElementById('powerpress_podcast_edit_<?php echo $FeedSlug; ?>').style.display=(this.checked?'none':'block');" />
 			<?php echo __('Podcast episode will be removed from this post upon save', 'powerpress'); ?>
@@ -141,7 +160,7 @@ function powerpress_meta_box($object, $box)
 		<div class="powerpress_row">
 			<label for="Powerpress[<?php echo $FeedSlug; ?>][url]"><?php echo __('Media URL', 'powerpress'); ?></label>
 			<div class="powerpress_row_content">
-				<input id="powerpress_url_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][url]" value="<?php echo $EnclosureURL; ?>" onchange="powerpress_check_url(this.value,'powerpress_warning_<?php echo $FeedSlug; ?>')" <?php echo (@$ExtraData['hosting']==1?'readOnly':''); ?> style="width: 70%; font-size: 90%;" />
+				<input id="powerpress_url_<?php echo $FeedSlug; ?>" class="powerpress-url" name="Powerpress[<?php echo $FeedSlug; ?>][url]" value="<?php echo $EnclosureURL; ?>" <?php echo (@$ExtraData['hosting']==1?'readOnly':''); ?> style="width: 70%; font-size: 90%;" />
 				<?php if( @$GeneralSettings['blubrry_hosting'] == 1 ) { ?>
 				<a href="<?php echo admin_url(); ?>?action=powerpress-jquery-media&podcast-feed=<?php echo $FeedSlug; ?>&KeepThis=true&TB_iframe=true&modal=true" title="<?php echo __('Browse Media File', 'powerpress'); ?>" class="thickbox"><img src="<?php echo powerpress_get_root_url(); ?>/images/blubrry_folder.png" alt="<?php echo __('Browse Media Files', 'powerpress'); ?>" /></a>
 				<?php } ?>
@@ -152,40 +171,48 @@ function powerpress_meta_box($object, $box)
 				<div id="powerpress_hosting_note_<?php echo $FeedSlug; ?>" style="margin-left: 2px; padding-bottom: 2px; padding-top: 2px; display: <?php echo (@$ExtraData['hosting']==1?'block':'none'); ?>"><em><?php echo __('Media file hosted by blubrry.com.', 'powerpress'); ?>
 					(<a href="javascript:void();" title="<?php echo __('Remove Blubrry.com hosted media file', 'powerpress'); ?>" onclick="powerpress_remove_hosting('<?php echo $FeedSlug; ?>');return false;"><?php echo __('remove', 'powerpress'); ?></a>)
 				</em></div>
+				
+
+				<div style="padding-bottom: 2px; padding-top: 2px;">
+					<span id="powerpress_ishd_<?php echo $FeedSlug; ?>_span" style="margin-left: 20px; display: <?php echo ($IsVideo?'inline':'none'); ?>; "><input id="powerpress_ishd_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][ishd]" value="1" type="checkbox" <?php echo ($IsHD==1?'checked':''); ?> /> <?php echo __('Video is HD (720p/1080i/1080p)', 'powerpress'); ?></span>
 <?php
 
-	if( $GeneralSettings['episode_box_mode'] == 2 && ( !empty($GeneralSettings['episode_box_no_player']) || !empty($GeneralSettings['episode_box_no_links']) || !empty($GeneralSettings['episode_box_no_player_and_links']) ) )
+	if( !empty($GeneralSettings['episode_box_no_player']) || !empty($GeneralSettings['episode_box_no_links']) || !empty($GeneralSettings['episode_box_no_player_and_links']) )
 	{
-?>
-	<div style="margin-left: 2px; padding-bottom: 2px; padding-top: 2px;">
-		<?php
 		if( $GeneralSettings['episode_box_no_player_and_links'] )
 		{
 		?>
-		<span><input id="powerpress_no_player_and_links_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_player_and_links]" value="1" type="checkbox" <?php echo ($NoPlayer==1&&$NoLinks==1?'checked':''); ?> /> <?php echo __('Do not display player and media links', 'powerpress'); ?></span>
+		<span style="margin-left: 20px;"><input id="powerpress_no_player_and_links_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_player_and_links]" value="1" type="checkbox" <?php echo ($NoPlayer==1&&$NoLinks==1?'checked':''); ?> /> <?php echo __('Do not display player and media links', 'powerpress'); ?></span>
 		<?php
 		}
 		if( $GeneralSettings['episode_box_no_player']  )
 		{
 		?>
-		<span style="margin-right: 20px;"><input id="powerpress_no_player_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_player]" value="1" type="checkbox" <?php echo ($NoPlayer==1?'checked':''); ?> /> <?php echo __('Do not display player', 'powerpress'); ?></span>
+		<span style="margin-left: 20px;"><input id="powerpress_no_player_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_player]" value="1" type="checkbox" <?php echo ($NoPlayer==1?'checked':''); ?> /> <?php echo __('Do not display player', 'powerpress'); ?></span>
 		<?php
 		}
 		if( @$GeneralSettings['episode_box_no_links']  )
 		{
 		?>
-		<span><input id="powerpress_no_links_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_links]" value="1" type="checkbox" <?php echo ($NoLinks==1?'checked':''); ?> /> <?php echo __('Do not display media links', 'powerpress'); ?></span>
+		<span style="margin-left: 20px;"><input id="powerpress_no_links_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][no_links]" value="1" type="checkbox" <?php echo ($NoLinks==1?'checked':''); ?> /> <?php echo __('Do not display media links', 'powerpress'); ?></span>
 		<?php
 		}
-		?>
-	</div>
-<?php
 	}
 ?>
+				</div>
+			</div><!-- end powerpress_row_content -->
+		</div><!-- end powerpress_row -->
+		<div class="powerpress_row" id="powerpress_webm_<?php echo $FeedSlug; ?>" style="display: <?php echo ($WebMSrc != '' || (preg_match('/\.(mp4|m4v)$/i', $EnclosureURL) ) ?'block':'none'); ?>;">
+			<label for="Powerpress[<?php echo $FeedSlug; ?>][webm_src]"><?php echo __('Alt WebM URL', 'powerpress'); ?></label>
+			<div class="powerpress_row_content">
+				<input id="powerpress_webm_src_<?php echo $FeedSlug; ?>" class="powerpress-webm-src" name="Powerpress[<?php echo $FeedSlug; ?>][webm_src]" value="<?php echo $WebMSrc; ?>" style="width: 70%; font-size: 90%;" />
+			</div>
+			<div class="powerpress_row_content">
+				<em><?php echo __('For HTML5 Video fallback, enter an alternative WebM media URL above. (optional)', 'powerpress'); ?></em>
 			</div>
 		</div>
 <?php
-	if( $GeneralSettings['episode_box_mode'] != 1 )
+	if( $GeneralSettings['episode_box_mode'] != 1 ) // If not simple mode
 	{
 ?>
 		<div class="powerpress_row">
@@ -213,9 +240,9 @@ function powerpress_meta_box($object, $box)
 				<div style="margin-bottom: 4px;">
 					<input id="powerpress_set_duration_1_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][set_duration]" value="1" type="radio" <?php echo ($GeneralSettings['set_duration']==1?'checked':''); ?> />
 					<?php echo __('Specify', 'powerpress').': '; ?>
-					<input id="powerpress_duration_hh_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][duration_hh]" maxlength="2" value="<?php echo $DurationHH; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" /><strong>:</strong> 
-					<input id="powerpress_duration_mm_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][duration_mm]" maxlength="2" value="<?php echo $DurationMM; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" /><strong>:</strong> 
-					<input id="powerpress_duration_ss_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][duration_ss]" maxlength="10" value="<?php echo $DurationSS; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" /> HH:MM:SS
+					<input id="powerpress_duration_hh_<?php echo $FeedSlug; ?>" class="powerpress-duration-hh" name="Powerpress[<?php echo $FeedSlug; ?>][duration_hh]" maxlength="2" value="<?php echo $DurationHH; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" /><strong>:</strong> 
+					<input id="powerpress_duration_mm_<?php echo $FeedSlug; ?>" class="powerpress-duration-mm" name="Powerpress[<?php echo $FeedSlug; ?>][duration_mm]" maxlength="2" value="<?php echo $DurationMM; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" /><strong>:</strong> 
+					<input id="powerpress_duration_ss_<?php echo $FeedSlug; ?>" class="powerpress-duration-ss" name="Powerpress[<?php echo $FeedSlug; ?>][duration_ss]" maxlength="10" value="<?php echo $DurationSS; ?>" style="width: 24px; font-size: 90%; text-align: right;" onchange="javascript:jQuery('#powerpress_set_duration_1_<?php echo $FeedSlug; ?>').attr('checked', true);" />
 				</div>
 				<div>
 					<input id="powerpress_set_duration_2_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][set_duration]" value="-1" type="radio" <?php echo ($GeneralSettings['set_duration']==-1?'checked':''); ?> />
@@ -233,11 +260,41 @@ function powerpress_meta_box($object, $box)
 <?php
 	}
 
-	
-	if( $GeneralSettings['episode_box_mode'] == 2 )
-	{
+		// Video Coverart Image (Poster)
+		if( @$GeneralSettings['episode_box_cover_image'] || $CoverImage )
+		{
+			$form_action_url = admin_url("media-upload.php?type=powerpress_image&tab=type&post_id={$object->ID}&powerpress_feed={$FeedSlug}&TB_iframe=true&width=450&height=200");
+?>
+		<div class="powerpress_row">
+			<label for "Powerpress[<?php echo $FeedSlug; ?>][image]"><?php echo __('Poster Image', 'powerpress'); ?></label>
+			<div class="powerpress_row_content">
+				<input id="powerpress_image_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][image]" value="<?php echo htmlspecialchars($CoverImage); ?>" style="width: 70%; font-size: 90%;" size="250" />
+				<a href="<?php echo $form_action_url; ?>" class="thickbox powerpress-image-browser" id="powerpress_image_browser_<?php echo $FeedSlug; ?>" title="<?php echo __('Select Poster Image', 'powerpress'); ?>"><img src="images/media-button-image.gif" /></a>
+			</div>
+			<div class="powerpress_row_content">
+				<em><?php echo __('Poster image for video (m4v, mp4, ogv, webm, etc..). e.g. http://example.com/path/to/image.jpg', 'powerpress'); ?></em>
+			</div>
+		</div>
+<?php
+		}
+
+		// Player width/height
+		if( $GeneralSettings['episode_box_player_size'] || $Width || $Height )
+		{
+?>
+		<div class="powerpress_row">
+			<label><?php echo __('Player Size', 'powerpress'); ?></label>
+			<div class="powerpress_row_content">
+				<input id="powerpress_player_width_<?php echo $FeedSlug; ?>" class="powerpress-player-width" name="Powerpress[<?php echo $FeedSlug; ?>][width]" value="<?php echo htmlspecialchars($Width); ?>" style="width: 50px; font-size: 90%;" size="5" />
+				x
+				<input id="powerpress_player_height_<?php echo $FeedSlug; ?>" class="powerpress-player-height" name="Powerpress[<?php echo $FeedSlug; ?>][height]" value="<?php echo htmlspecialchars($Height); ?>" style="width: 50px; font-size: 90%;" size="5" />
+			</div>
+		</div>
+<?php
+		}
+		
 		// Embed option, enter your own embed code provided by sites such as YouTube, Viddler and Blip.tv
-		if( $GeneralSettings['episode_box_embed'] )
+		if( $GeneralSettings['episode_box_embed'] || $Embed )
 		{
 ?>
 		<div class="powerpress_row">
@@ -249,22 +306,7 @@ function powerpress_meta_box($object, $box)
 <?php
 		}
 		
-		if( @$GeneralSettings['episode_box_cover_image'] )
-		{
-?>
-		<div class="powerpress_row">
-			<label for "Powerpress[<?php echo $FeedSlug; ?>][image]"><?php echo __('Cover Image', 'powerpress'); ?></label>
-			<div class="powerpress_row_content">
-				<input id="powerpress_image_<?php echo $FeedSlug; ?>" name="Powerpress[<?php echo $FeedSlug; ?>][image]" value="<?php echo htmlspecialchars($CoverImage); ?>" style="width: 90%; font-size: 90%;" size="250" />
-			</div>
-			<div class="powerpress_row_content">
-				<em><?php echo __('Cover image for Quicktime (m4v, mov, etc..) video only. e.g. http://example.com/path/to/image.jpg', 'powerpress'); ?></em>
-			</div>
-		</div>
-<?php
-		}
-	
-		if( $GeneralSettings['episode_box_keywords'] )
+		if( $GeneralSettings['episode_box_keywords'] || $iTunesKeywords )
 		{
 ?>
 		<div class="powerpress_row">
@@ -279,7 +321,7 @@ function powerpress_meta_box($object, $box)
 <?php
 		}
 		
-		if( $GeneralSettings['episode_box_subtitle'] )
+		if( $GeneralSettings['episode_box_subtitle'] || $iTunesSubtitle )
 		{
 ?>
 		<div class="powerpress_row">
@@ -294,7 +336,7 @@ function powerpress_meta_box($object, $box)
 <?php
 		}
 		
-		if( !empty($GeneralSettings['episode_box_summary']) )
+		if( !empty($GeneralSettings['episode_box_summary']) || $iTunesSummary )
 		{
 ?>
 		<div class="powerpress_row">
@@ -309,7 +351,7 @@ function powerpress_meta_box($object, $box)
 <?php
 		}
 		
-		if( !empty($GeneralSettings['episode_box_author']) )
+		if( !empty($GeneralSettings['episode_box_author']) || $iTunesAuthor )
 		{
 ?>
 		<div class="powerpress_row">
@@ -324,7 +366,7 @@ function powerpress_meta_box($object, $box)
 <?php
 		}
 		
-		if( $GeneralSettings['episode_box_explicit'] )
+		if( $GeneralSettings['episode_box_explicit'] || $iTunesExplicit )
 		{
 ?>
 		<div class="powerpress_row">
@@ -343,7 +385,6 @@ while( list($value,$desc) = each($explicit_array) )
 		</div>
 <?php
 		}
-	}
 ?>
 	</div>
 </div>
@@ -353,5 +394,140 @@ jQuery('#powerpress-<?php echo $FeedSlug; ?>').css( {'background-color' : '<?php
 </script><?php } ?>
 <?php
 }
+
+/**
+ * {@internal Missing Short Description}}
+ *
+ * @since unknown
+ *
+ * @return unknown
+ */
+function media_upload_powerpress_image() {
+	$errors = array();
+	$id = 0;
+
+	if ( isset($_POST['html-upload']) && !empty($_FILES) ) {
+		// Upload File button was clicked
+		$id = media_handle_upload('async-upload', $_REQUEST['post_id']);
+		unset($_FILES);
+		if ( is_wp_error($id) ) {
+			$errors['upload_error'] = $id;
+			$id = false;
+		}
+	}
+
+	return wp_iframe( 'powerpress_media_upload_type_form', 'powerpress_image', $errors, $id );
+}
+
+add_action('media_upload_powerpress_image', 'media_upload_powerpress_image');
+
+/**
+ * {@internal Missing Short Description}}
+ *
+ * @since unknown
+ *
+ * @param unknown_type $html
+ */
+function powerpress_send_to_episode_entry_box($url) {
+?>
+<script type="text/javascript">
+/* <![CDATA[ */
+var win = window.dialogArguments || opener || parent || top;
+if( win.powerpress_send_to_poster_image )
+	win.powerpress_send_to_poster_image('<?php echo addslashes($url); ?>');
+/* ]]> */
+</script>
+<?php
+	exit;
+}
+
+
+/**
+ * {@internal Missing Short Description}}
+ *
+ * @since unknown
+ *
+ * @param unknown_type $tabs
+ * @return unknown
+ */
+function powerpress_update_media_upload_tabs($tabs) {
+	
+	if( isset($_GET['type'] ) )
+	{
+		if( $_GET['type'] == 'powerpress_image' ) // We only want to allow uploads
+		{
+			unset($tabs['type_url']);
+			unset($tabs['gallery']);
+			unset($tabs['library']);
+		}
+	}
+	return $tabs;
+}
+add_filter('media_upload_tabs', 'powerpress_update_media_upload_tabs', 100);
+
+/**
+ * {@internal Missing Short Description}}
+ *
+ * @since unknown
+ *
+ * @param unknown_type $type
+ * @param unknown_type $errors
+ * @param unknown_type $id
+ */
+function powerpress_media_upload_type_form($type = 'file', $errors = null, $id = null)
+{
+	media_upload_header();
+
+	$post_id = isset( $_REQUEST['post_id'] )? intval( $_REQUEST['post_id'] ) : 0;
+
+	$form_action_url = admin_url("media-upload.php?type=$type&tab=type&post_id=$post_id");
+	$form_action_url = apply_filters('media_upload_form_url', $form_action_url, $type);
+	
+	if ( $id && !is_wp_error($id) ) {
+		$image_url = wp_get_attachment_url($id);
+		powerpress_send_to_episode_entry_box( $image_url );
+	}
+
+?>
+
+<form enctype="multipart/form-data" method="post" action="<?php echo esc_attr($form_action_url); ?>" class="media-upload-form type-form validate" id="<?php echo $type; ?>-form">
+<input type="submit" class="hidden" name="save" value="" />
+<input type="hidden" name="post_id" id="post_id" value="<?php echo (int) $post_id; ?>" />
+<?php wp_nonce_field('media-form'); ?>
+
+<h3 class="media-title"><?php echo __('Select poster image from your computer.', 'powerpress'); ?></h3>
+
+<?php media_upload_form( $errors ); ?>
+
+<script type="text/javascript">
+//<![CDATA[
+jQuery(document).ready( function() {
+	jQuery('#sidemenu').css('display','none');
+	jQuery('body').css('margin','0px 20px');
+	jQuery('body').css('height','auto');
+	jQuery('html').css('height','auto'); // Elimate the weird scroll bar
+});
+//]]>
+</script>
+<div id="media-items">
+<?php
+	if ( $id && is_wp_error($id) ) {
+		echo '<div id="media-upload-error">'.esc_html($id->get_error_message()).'</div>';
+	}
+?>
+</div>
+</form>
+<?php
+}
+
+function powerpress_media_upload_use_flash($flash) {
+	if( isset($_GET['type']) && $_GET['type'] == 'powerpress_image' )
+	{
+		return false;
+	}
+	return $flash;
+}
+
+add_filter('flash_uploader', 'powerpress_media_upload_use_flash');
 
 ?>

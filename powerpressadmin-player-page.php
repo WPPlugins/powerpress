@@ -1,14 +1,39 @@
 <?php
 // PowerPress Player settings page
+
+require_once( POWERPRESS_ABSPATH. '/powerpress-player.php'); // Include, if not included already
+
+function powerpressplayer_flowplayer_info()
+{
+?>
+	<p>
+		<?php echo __('Flow Player Classic is an open source flash player that supports both audio (mp3 and m4a) and video (mp4, m4v and flv) media files. It includes all the necessary features for playback including a play/pause button, scrollable position bar, ellapsed time, total time, mute button and volume control.', 'powerpress'); ?>
+	</p>
 	
-function powerpress_admin_players()
+	<p>
+		<?php echo __('Flow Player Classic was chosen as the default player in Blubrry PowerPress because if its backwards compatibility with older versions of Flash and support for both audio and video.', 'powerpress'); ?>
+	</p>
+<?php
+}
+	
+function powerpress_admin_players($type='audio')
 {
 	$General = powerpress_get_settings('powerpress_general');
 	$select_player = false;
 	if( isset($_GET['sp']) )
 		$select_player = true;
-	else if( !isset($General['player']) )
-		$select_player = true;
+
+	if( $type == 'video' )
+	{
+		if( !isset($General['video_player']) )
+			$select_player = true;
+	}
+	else
+	{
+		if( !isset($General['player']) )
+			$select_player = true;
+	}
+	
 		
 	$Audio = array();
 	$Audio['default'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/FlowPlayerClassic.mp3';
@@ -17,7 +42,11 @@ function powerpress_admin_players()
 	$Audio['simple_flash'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/Simple_Flash_MP3_Player.mp3';
 	$Audio['audioplay'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/AudioPlay.mp3';
 		
-		
+	
+	$Video = array();
+	$Video['flare-player'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/FlarePlayer.mp4';
+	$Video['flow-player-classic'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/FlowPlayerClassic.flv';
+	$Video['html5video'] = 'http://media.blubrry.com/blubrry/content.blubrry.com/blubrry/HTML5Video.mp4';
 		/*
 		<div><
 		object classid="clsid:D27CDB6E-AE6D-11cf-96B8-444553540000" codebase="http://download.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=10,0,0,0" width="30" height="30">
@@ -30,6 +59,8 @@ function powerpress_admin_players()
 <script type="text/javascript" src="<?php echo powerpress_get_root_url(); ?>3rdparty/colorpicker/js/colorpicker.js"></script>
 <script type="text/javascript" src="<?php echo powerpress_get_root_url(); ?>player.js"></script>
 <script type="text/javascript">
+
+powerpress_url = '<?php echo powerpress_get_root_url(); ?>';
 
 function rgb2hex(rgb) {
  
@@ -104,6 +135,34 @@ input#colorpicker-value-input {
 	padding: 0;
 	margin: 0;
 	font-size: 12px;
+	border-spacing: 0;
+	border-width: 0;
+}
+table.html5formats {
+	width: 600px;
+	margin: 0;
+	padding: 0;
+}
+table.html5formats tr {
+	margin: 0;
+	padding: 0;
+}
+table.html5formats tr th {
+	font-weight: bold;
+	border-bottom: 1px solid #000000;
+	margin: 0;
+	padding: 0 5px;
+	width: 25%;
+}
+table.html5formats tr td {
+	
+	border-right: 1px solid #000000;
+	border-bottom: 1px solid #000000;
+	margin: 0;
+	padding: 0 10px;
+}
+table.html5formats tr > td:first-child {
+	border-left: 1px solid #000000;
 }
 </style>
 <?php
@@ -113,125 +172,91 @@ input#colorpicker-value-input {
 	if( $select_player )
 	{
 ?>
-<script language="javascript" type="text/javascript">
-function powerpress_activate_player(Player)
-{
-	jQuery('#player_'+Player).attr('checked', true);
-	jQuery("form:first").submit();
-	return false;
-}
-</script>
 <input type="hidden" name="action" value="powerpress-select-player" />
 <h2><?php echo __('Blubrry PowerPress Player Options', 'powerpress'); ?></h2>
 <p style="margin-bottom: 0;"><?php echo __('Select the media player you would like to use.', 'powerpress'); ?></p>
+
+<?php
+		if( $type == 'video' )
+		{
+?>
 <table class="form-table">
 <tr valign="top">
-<th scope="row"><?php echo __('Select Player', 'powerpress'); ?></th>  
+<th scope="row">&nbsp;</th>  
 <td>
-
 	<ul>
-		<li><label><input type="radio" name="Player[player]" id="player_default" value="default" <?php if( $General['player'] == 'default' || !isset($General['default']) ) echo 'checked'; ?> />
-		<?php echo __('Flow Player Classic (default)', 'powerpress'); ?></label>
-			 <strong style="padding-top: 8px; margin-left: 20px;"><a href="#" onclick="return powerpress_activate_player('default');"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		<li><label><input type="radio" name="VideoPlayer[video_player]" id="player_flow_player_classic_player" value="flow-player-classic" <?php if( @$General['video_player'] == 'flow-player-classic' ) echo 'checked'; ?> />
+		<?php echo __('Flow Player Classic', 'powerpress'); ?></label>
+			 <strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_flow_player_classic_player" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
 		</li>
 		<li style="margin-left: 30px; margin-bottom:16px;">
 			<p>
 <?php
-			$media_url = '';
-			$content = '';
-			$content .= '<div id="flow_player_classic"></div>'.PHP_EOL;
-			$content .= '<script type="text/javascript">'.PHP_EOL;
-			$content .= "pp_flashembed(\n";
-			$content .= "	'flow_player_classic',\n";
-			$content .= "	{src: '". powerpress_get_root_url() ."FlowPlayerClassic.swf', width: 320, height: 24 },\n";
-			$content .= "	{config: { autoPlay: false, autoBuffering: false, initialScale: 'scale', showFullScreenButton: false, showMenu: false, videoFile: '{$Audio['default']}', loop: false, autoRewind: true } }\n";
-			$content .= ");\n";
-			$content .= "</script>\n";
-			echo $content;
+		echo powerpressplayer_build_flowplayerclassic( $Video['flow-player-classic'] );
 ?>
 			</p>
-			<p>
-				<?php echo __('Flow Player Classic is an open source flash player that supports both audio (mp3 only) and video (flv only) media files. It includes all the necessary features for playback including a play/pause button, scrollable position bar, ellapsed time, total time, mute button and volume control.', 'powerpress'); ?>
-			</p>
-			<p>
-				<?php echo __('Flow Player Classic was chosen as the default player in Blubrry PowerPress because if its backwards compatibility with older versions of Flash and support for both audio and flash video.', 'powerpress'); ?>
-			</p>
+<?php
+	powerpressplayer_flowplayer_info();
+?>
 		</li>
 		
-		<li><label><input type="radio" name="Player[player]" id="player_audio_player" value="audio-player" <?php if( $General['player'] == 'audio-player' ) echo 'checked'; ?> /> <?php echo __('1 Pixel Out Audio Player', 'powerpress'); ?></label>
-			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" onclick="return powerpress_activate_player('audio_player');"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		<li><label><input type="radio" name="VideoPlayer[video_player]" id="player_html5video" value="html5video" <?php if( @$General['video_player'] == 'html5video' ) echo 'checked'; ?> /> <?php echo __('HTML5 Video Player', 'powerpress'); ?>  <?php echo powerpressadmin_new(); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_html5video" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
 		</li>
 		<li style="margin-left: 30px; margin-bottom:16px;">
 			<p>
-<script language="JavaScript" src="<?php echo powerpressplayer_get_root_url();?>audio-player.js"></script>
-<object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url();?>audio-player.swf" id="audioplayer1" height="24" width="290">
-<param name="movie" value="<?php echo powerpressplayer_get_root_url();?>/audio-player.swf" />
-<param name="FlashVars" value="playerID=1&amp;soundFile=<?php echo $Audio['audio-player']; ?>" />
-<param name="quality" value="high" />
-<param name="menu" value="false" />
-<param name="wmode" value="transparent" />
-</object>			</p>
-			<p>
-				<?php echo __('1 Pixel Out Audio Player is a popular customizable audio (mp3 only) flash player. Features include an animated play/pause button, scrollable position bar, ellapsed/remaining time, volume control and color styling options.', 'powerpress'); ?>
-			</p>
-		</li>
-		
-		<li><label><input type="radio" name="Player[player]" id="player_flashmp3_maxi" value="flashmp3-maxi" <?php if( $General['player'] == 'flashmp3-maxi' ) echo 'checked'; ?> /> <?php echo __('Mp3 Player Maxi', 'powerpress'); ?></label>
-			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" onclick="return powerpress_activate_player('flashmp3_maxi');"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
-		</li>
-		<li style="margin-left: 30px; margin-bottom:16px;">
-			<p>
-				<object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url(); ?>player_mp3_maxi.swf" width="200" height="20">
-    <param name="movie" value="<?php echo powerpressplayer_get_root_url(); ?>player_mp3_maxi.swf" />
-    <param name="bgcolor" value="#ffffff" />
-    <param name="FlashVars" value="mp3=<?php echo $Audio['flashmp3-maxi']; ?>&amp;showstop=1&amp;showinfo=1&amp;showvolume=1" />
-</object>
+            <?php
+						echo powerpressplayer_build_html5video($Video['html5video']);
+					?>
 			</p>
 			<p>
-				<?php echo __('Flash Mp3 Maxi Player is a customizable open source audio (mp3 only) flash player. Features include pause/play/stop/file info buttons, scrollable position bar, volume control and color styling options.', 'powerpress'); ?>
-			</p>
-		</li>
-		
-		<li><label><input type="radio" name="Player[player]" id="player_simple_flash" value="simple_flash" <?php if( $General['player'] == 'simple_flash' ) echo 'checked'; ?> /> <?php echo __('Simple Flash MP3 Player', 'powerpress'); ?></label>
-			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" onclick="return powerpress_activate_player('simple_flash');"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
-		</li>
-		<li style="margin-left: 30px; margin-bottom:16px;">
-			<p>
-
-    <object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url(); ?>simple_mp3.swf" width="150" height="50">
-    <param name="movie" value="<?php echo powerpressplayer_get_root_url(); ?>simple_mp3.swf" />
-    <param name="wmode" value="transparent" />
-    <param name="FlashVars" value="url=<?php echo $Audio['simple_flash']; ?>&amp;autostart=false" />
-    <param name="quality" value="high" />
-    <embed wmode="transparent" src="<?php echo get_bloginfo('url'); ?>?url=<?php echo $Audio['simple_flash']; ?>&amp;autostart=false" quality="high" pluginspage="http://www.macromedia.com/go/getflashplayer" type="application/x-shockwave-flash" width="150" height="50"></embed>
-</object>
+				<?php echo __('HTML5 Video is an element introduced in the latest HTML specification (HTML5) for the purpose of playing videos.', 'powerpress'); ?>
 			</p>
 			<p>
-				<?php echo __('Simple Flash MP3 Player is a free and simple audio (mp3 only) flash player. Features include play/pause and stop buttons.', 'powerpress'); ?>
+				<?php echo __('HTML5 Video Player is not format specific. See table below for a list of browsers and supported formats.', 'powerpress'); ?>
 			</p>
-		</li>
-		
-		<li><label><input type="radio" name="Player[player]" id="player_audioplay" value="audioplay" <?php if( $General['player'] == 'audioplay' ) echo 'checked'; ?> /> <?php echo __('AudioPlay', 'powerpress'); ?></label>
-			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" onclick="return powerpress_activate_player('audioplay');"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
-		</li>
-		<li style="margin-left: 30px; margin-bottom:16px;">
+			<table class="html5formats" border="0" cellpadding="0" cellspacing="0">
+				<tr>
+					<th><?php echo __('Browser', 'powerpress'); ?></th>
+					<th>H.264 (.mp4/.m4v)</th>
+					<th>WebM (.webm)</th>
+					<th>Theora (.ogg/.ogv)</th>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Internet Explorer', 'powerpress'); ?></i></td>
+					<td><strong>9.0+</strong></td>
+					<td>-</td>
+					<td>-</td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Firefox', 'powerpress'); ?></i></td>
+					<td>-</td>
+					<td><strong>4.0+</strong></td>
+					<td><strong>3.5+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Chrome', 'powerpress'); ?> <sup>1</sup></i></td>
+					<td>-</td>
+					<td><strong>6.0+</strong></td>
+					<td><strong>5.0+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Opera', 'powerpress'); ?></i></td>
+					<td>-</td>
+					<td><strong>10.6+</strong></td>
+					<td><strong>10.5+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Safari', 'powerpress'); ?> <sup>2</sup></i></td>
+					<td><strong>3.0+</strong></td>
+					<td>-</td>
+					<td>-</td>
+				</tr>
+			</table>
+			<div><sup>1</sup> <?php echo __('Chrome supported H.264 in previous versions, but no longer supports the format.', 'powerpress'); ?></div>
+			<div><sup>2</sup> <?php echo __('Safari requires QuickTime installed for HTML5 playback.', 'powerpress'); ?></div>
 			<p>
-                           <object classid="clsid:D27CDB6E-AE6D-11cf-96B8-444553540000" codebase="http://download.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=10,0,0,0" width="30" height="30">
-			<param name="movie" value="<?php echo powerpressplayer_get_root_url(); ?>audioplay.swf?buttondir=<?php echo powerpressplayer_get_root_url(); ?>buttons/negative" />
-			<param name="quality" value="high" />
-			<param name="bgcolor" value="#FFFFFF" />
-			
-                        <param name="FlashVars" value="buttondir=<?php echo powerpressplayer_get_root_url(); ?>buttons/negative&amp;mode=playstop" />
-			    <embed src="<?php echo powerpressplayer_get_root_url(); ?>audioplay.swf?file=<?php echo $Audio['audioplay']; ?>&amp;auto=no&amp;&sendstop=yes&amp;repeat=1&amp;mode=playpause&amp;buttondir=<?php echo powerpressplayer_get_root_url(); ?>buttons/negative" quality=high bgcolor=#FFFFFF width="30" height="30"
-				align="" TYPE="application/x-shockwave-flash"
-				pluginspage="http://www.macromedia.com/go/getflashplayer">
-			    </embed>
-
-		</object>
-
-			</p>
-			<p>
-				<?php echo __('AudioPlay is one button freeware audio (mp3 only) flash player. Features include a play/stop or play/pause button available in two sizes in either black or white.', 'powerpress'); ?>
+				<?php echo __('Flow Player Classic is used when HTML5 support is not available.', 'powerpress'); ?>
 			</p>
 		</li>
 		
@@ -241,6 +266,149 @@ function powerpress_activate_player(Player)
 </td>
 </tr>
 </table>
+<?php
+		}
+		else
+		{
+?>
+<table class="form-table">
+<tr valign="top">
+<th scope="row">&nbsp;</th>  
+<td>
+	<ul>
+		<li><label><input type="radio" name="Player[player]" id="player_default" value="default" <?php if( $General['player'] == 'default' || !isset($General['default']) ) echo 'checked'; ?> />
+		<?php echo __('Flow Player Classic (default)', 'powerpress'); ?></label>
+			 <strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_default" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+<?php
+			echo powerpressplayer_build_flowplayerclassic( $Audio['default'] );
+?>
+			</p>
+			<?php powerpressplayer_flowplayer_info(); ?>
+		</li>
+		
+		<li><label><input type="radio" name="Player[player]" id="player_audio_player" value="audio-player" <?php if( $General['player'] == 'audio-player' ) echo 'checked'; ?> /> <?php echo __('1 Pixel Out Audio Player', 'powerpress'); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_audio_player" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+				<?php  echo powerpressplayer_build_1pxoutplayer( $Audio['audio-player'] ); ?>
+			</p>
+			<p>
+				<?php echo __('1 Pixel Out Audio Player is a popular customizable audio (mp3 only) flash player. Features include an animated play/pause button, scrollable position bar, ellapsed/remaining time, volume control and color styling options.', 'powerpress'); ?>
+			</p>
+		</li>
+		
+		<li><label><input type="radio" name="Player[player]" id="player_flashmp3_maxi" value="flashmp3-maxi" <?php if( $General['player'] == 'flashmp3-maxi' ) echo 'checked'; ?> /> <?php echo __('Mp3 Player Maxi', 'powerpress'); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_flashmp3_maxi" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+				<?php  echo powerpressplayer_build_flashmp3maxi( $Audio['flashmp3-maxi'] ); ?>
+			</p>
+			<p>
+				<?php echo __('Flash Mp3 Maxi Player is a customizable open source audio (mp3 only) flash player. Features include pause/play/stop/file info buttons, scrollable position bar, volume control and color styling options.', 'powerpress'); ?>
+			</p>
+		</li>
+		
+		<li><label><input type="radio" name="Player[player]" id="player_simple_flash" value="simple_flash" <?php if( $General['player'] == 'simple_flash' ) echo 'checked'; ?> /> <?php echo __('Simple Flash MP3 Player', 'powerpress'); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_simple_flash" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+			<?php
+			echo powerpressplayer_build_simpleflash($Audio['simple_flash']);
+			?>
+			</p>
+			<p>
+				<?php echo __('Simple Flash MP3 Player is a free and simple audio (mp3 only) flash player. Features include play/pause and stop buttons.', 'powerpress'); ?>
+			</p>
+		</li>
+		
+		<li><label><input type="radio" name="Player[player]" id="player_audioplay" value="audioplay" <?php if( $General['player'] == 'audioplay' ) echo 'checked'; ?> /> <?php echo __('AudioPlay', 'powerpress'); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_audioplay" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+			<?php
+			echo powerpressplayer_build_audioplay($Audio['audioplay']);
+			?>
+			</p>
+			<p>
+				<?php echo __('AudioPlay is one button freeware audio (mp3 only) flash player. Features include a play/stop or play/pause button available in two sizes in either black or white.', 'powerpress'); ?>
+			</p>
+		</li>
+		
+		<li><label><input type="radio" name="Player[player]" id="player_html5audio" value="html5audio" <?php if( $General['player'] == 'html5audio' ) echo 'checked'; ?> /> <?php echo __('HTML5 Audio Player', 'powerpress'); ?>  <?php echo powerpressadmin_new(); ?></label>
+			<strong style="padding-top: 8px; margin-left: 20px;"><a href="#" id="activate_html5audio" class="activate-player"><?php echo __('Activate and Configure Now', 'powerpress'); ?></a></strong>
+		</li>
+		<li style="margin-left: 30px; margin-bottom:16px;">
+			<p>
+			<?php
+			echo powerpressplayer_build_html5audio($Audio['html5audio']);
+			?>
+			</p>
+			<p>
+				<?php echo __('HTML5 audio is an element introduced in the latest HTML specification (HTML5) for the purpose of playing audio.', 'powerpress'); ?>
+			</p>
+			<p>
+				<?php echo __('HTML5 Audio Player is not format specific. See table below for a list of browsers and supported formats.', 'powerpress'); ?>
+			</p>
+			<table class="html5formats" border="0" cellpadding="0" cellspacing="0">
+				<tr>
+					<th><?php echo __('Browser', 'powerpress'); ?></th>
+					<th>Mpeg3 (.mp3)</th>
+					<th>AAC (.m4a)</th>
+					<th>Vorbis (.ogg/.oga)</th>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Internet Explorer', 'powerpress'); ?></i></td>
+					<td><strong>9.0+</strong></td>
+					<td><strong>9.0+</strong></td>
+					<td>-</td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Firefox', 'powerpress'); ?></i></td>
+					<td>-</td>
+					<td>-</td>
+					<td><strong>3.5+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Chrome', 'powerpress'); ?> <sup>1</sup></i></td>
+					<td><strong>5.0+</strong></td>
+					<td>-</td>
+					<td><strong>5.0+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Opera', 'powerpress'); ?></i></td>
+					<td>-</td>
+					<td>-</td>
+					<td><strong>10.5+</strong></td>
+				</tr>
+				<tr>
+					<td><i><?php echo __('Safari', 'powerpress'); ?> <sup>2</sup></i></td>
+					<td><strong>3.0+</strong></td>
+					<td><strong>3.0+</strong></td>
+					<td>-</td>
+				</tr>
+			</table>
+			<div><sup>1</sup> <?php echo __('Chrome supported AAC in previous versions, but no longer supports the format.', 'powerpress'); ?></div>
+			<div><sup>2</sup> <?php echo __('Safari requires QuickTime installed for HTML5 playback.', 'powerpress'); ?></div>
+			<p>
+				<?php echo __('Flow Player Classic is used when HTML5 support is not available.', 'powerpress'); ?>
+			</p>
+		</li>
+		
+	</ul>
+
+</td>
+</tr>
+</table>
+<?php
+		}
+?>
 <h4 style="margin-bottom: 0;"><?php echo __('Click \'Save Changes\' to activate and configure selected player.', 'powerpress'); ?></h4>
 <?php
 	}
@@ -248,68 +416,53 @@ function powerpress_activate_player(Player)
 	{
 ?>
 <h2><?php echo __('Configure Player', 'powerpress'); ?></h2>
-<p style="margin-bottom: 20px;"><strong><a href="<?php echo admin_url("admin.php?page=powerpress/powerpressadmin_player.php&amp;sp=1"); ?>"><?php echo __('Select a different flash player', 'powerpress'); ?></a></strong></p>
+<?php if( $type == 'audio' ) { ?>
+<p style="margin-bottom: 20px;"><strong><a href="<?php echo admin_url("admin.php?page=powerpress/powerpressadmin_player.php&amp;sp=1"); ?>"><?php echo __('Select a different audio player', 'powerpress'); ?></a></strong></p>
+<?php } else { ?>
+<p style="margin-bottom: 20px;"><strong><a href="<?php echo admin_url("admin.php?page=powerpress/powerpressadmin_videoplayer.php&amp;sp=1"); ?>"><?php echo __('Select a different video player', 'powerpress'); ?></a></strong></p>
 <?php 
-		// Start adding logic here to display options based on the player selected...
+	}
+		
+	 // Start adding logic here to display options based on the player selected...
+	 if( $type == 'audio' )
+	 {
 		switch( $General['player'] )
 		{
 			case 'audio-player': {
 			
-            $PlayerSettings = powerpress_get_settings('powerpress_audio-player');
-            if($PlayerSettings == ""):
-                $PlayerSettings = array(
-                    'width'=>'290',
-                    'transparentpagebg' => 'yes',
-                    'lefticon' => '#333333',
-                    'leftbg' => '#CCCCCC',
-                    'bg' => '#E5E5E5',
-                    'voltrack' => '#F2F2F2',
-                    'volslider' => '#666666',
-                    'rightbg' => '#B4B4B4',
-                    'rightbghover' => '#999999',
-                    'righticon' => '#333333',
-                    'righticonhover' => '#FFFFFF',
-                    'loader' => '#009900',
-                    'track' => '#FFFFFF',
-                    'tracker' => '#DDDDDD',
-                    'border' => '#CCCCCC',
-                    'skip' => '#666666',
-                    'text' => '#333333',
-                    'pagebg' => '',
-                    'rtl' => 'no',
-										'initialvolume'=>'60',
-                    'animation'=>'yes',
-										'remaining'=>'no',
-                    );
-            endif;
-						
-						if( empty($PlayerSettings['remaining']) )
-							$PlayerSettings['remaining'] = 'no'; // New default setting
-						if( !isset($PlayerSettings['buffer']) )
-							$PlayerSettings['buffer'] = ''; // New default setting	
-							
-							
-                            $keys = array_keys($PlayerSettings);
-                    $flashvars ='';
-                foreach ($keys as $key) {
-                    if($PlayerSettings[$key] != "") {                        
-                        $flashvars .= '&amp;'. $key .'='. preg_replace('/\#/','',$PlayerSettings[$key]);
-                    }
-								}
+				$PlayerSettings = powerpress_get_settings('powerpress_audio-player');
+				if($PlayerSettings == ""):
+					$PlayerSettings = array(
+						'width'=>'290',
+						'transparentpagebg' => 'yes',
+						'lefticon' => '#333333',
+						'leftbg' => '#CCCCCC',
+						'bg' => '#E5E5E5',
+						'voltrack' => '#F2F2F2',
+						'volslider' => '#666666',
+						'rightbg' => '#B4B4B4',
+						'rightbghover' => '#999999',
+						'righticon' => '#333333',
+						'righticonhover' => '#FFFFFF',
+						'loader' => '#009900',
+						'track' => '#FFFFFF',
+						'tracker' => '#DDDDDD',
+						'border' => '#CCCCCC',
+						'skip' => '#666666',
+						'text' => '#333333',
+						'pagebg' => '',
+						'rtl' => 'no',
+						'initialvolume'=>'60',
+						'animation'=>'yes',
+						'remaining'=>'no',
+					);
+				endif;
 
-                if($PlayerSettings['pagebg'] != ""){
-                    $transparency = '<param name="bgcolor" value="'.$PlayerSettings['pagebg'].'" />';
-                    $PlayerSettings['transparentpagebg'] = "no";
-                    $flashvars .= '&amp;transparentpagebg=no';
-                    $flashvars .= '&amp;pagebg='.$PlayerSettings['pagebg'];
-                }
-                else {
-                    $PlayerSettings['transparentpagebg'] = "yes";
-                    $transparency = '<param name="wmode" value="transparent" />';
-                    $flashvars .= '&amp;transparentpagebg=yes';
-                }
+				if( empty($PlayerSettings['remaining']) )
+					$PlayerSettings['remaining'] = 'no'; // New default setting
+				if( !isset($PlayerSettings['buffer']) )
+					$PlayerSettings['buffer'] = ''; // New default setting	
 ?>
-
 <script type="text/javascript">
 
 function update_audio_player()
@@ -320,8 +473,8 @@ function update_audio_player()
 	if( myWidth < 10 || myWidth > 900 )
 		myWidth = 290;
 	
-	var out = '<object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url();?>/audio-player.swf" width="'+myWidth+'" height="24">'+"\n";
-	out += '    <param name="movie" value="<?php echo powerpressplayer_get_root_url();?>/audio-player.swf" />'+"\n";
+	var out = '<object type="application/x-shockwave-flash" data="<?php echo powerpress_get_root_url();?>/audio-player.swf" width="'+myWidth+'" height="24">'+"\n";
+	out += '    <param name="movie" value="<?php echo powerpress_get_root_url();?>/audio-player.swf" />'+"\n";
 	out += '    <param name="FlashVars" value="playerID=1&amp;soundFile=<?php echo $Audio['audio-player']; ?>';
 	
 	var x = 0;
@@ -369,7 +522,7 @@ function update_audio_player()
 
 function audio_player_defaults()
 {
- 	if( confirm('<?php echo __("Set defaults, are you sure?\n\nAll of the current settings will be overwritten!", 'powerpress'); ?>') )
+ 	if( confirm('<?php echo __("Set defaults, are you sure?\\n\\nAll of the current settings will be overwritten!", 'powerpress'); ?>') )
 	{
 		jQuery('#player_width').val('290');
 		UpdatePlayerPreview('player_width',jQuery('#player_width').val() );
@@ -470,15 +623,10 @@ function audio_player_defaults()
 		<th scope="row">
 			<?php echo __('Preview of Player', 'powerpress'); ?>
 		</th>
-		<td>
-			<div id="player_preview">
-<object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url();?>audio-player.swf" id="audioplayer1" height="24" width="<?php echo $PlayerSettings['width']; ?>">
-<param name="movie" value="<?php echo powerpressplayer_get_root_url();?>audio-player.swf" />
-<param name="FlashVars" value="playerID=1&amp;soundFile=<?php echo $Audio['audio-player']; ?><?php echo $flashvars;?>" />
-<param name="quality" value="high" />
-<param name="menu" value="false" />
-<?php echo $transparency; ?>
-</object>
+		<td><div id="player_preview">
+		<?php
+			echo powerpressplayer_build_1pxoutplayer($Audio['audio-player'], array('nodiv'=>true) );
+		?>
 			</div>
 		</td>
 	</tr>
@@ -788,22 +936,17 @@ function audio_player_defaults()
 
 <?php
 			}; break;
-                        case 'simple_flash':{ ?>
+                        case 'simple_flash': { ?>
 <table class="form-table">
 	<tr valign="top">
 		<th scope="row">
 			<?php echo __('Preview of Player', 'powerpress'); ?>
 		</th>
-		<td>
-			<p>
-    <object type="application/x-shockwave-flash" data="<?php echo powerpressplayer_get_root_url(); ?>simple_mp3.swf" width="150" height="50">
-    <param name="movie" value="<?php echo powerpressplayer_get_root_url(); ?>simple_mp3.swf" />
-    <param name="wmode" value="transparent" />
-    <param name="FlashVars" value="url=<?php echo $Audio['simple_flash']; ?>&amp;autostart=false" />
-    <param name="quality" value="high" />
-    <embed wmode="transparent" src="?url=<?php echo $Audio['simple_flash']; ?>&amp;autostart=false" quality="high" pluginspage="http://www.macromedia.com/go/getflashplayer" type="application/x-shockwave-flash" width="150" height="50"></embed>
-</object>
-
+		<td><p>
+		<?php
+		// TODO
+			echo powerpressplayer_build_simpleflash($Audio['simple_flash']);
+		?>
 			</p>
 		</td>
 	</tr>
@@ -820,115 +963,47 @@ function audio_player_defaults()
               <?php          }; break;
 
 			case 'flashmp3-maxi': {
-                            //get settings for Flash MP3 Maxi player
-                            $PlayerSettings = powerpress_get_settings('powerpress_flashmp3-maxi');
-                            
-                            
-                            //set array values for dropdown lists
-                            $options = array('0','1');
-                            $autoload = array('always'=>'Always','never'=>'Never','autohide'=>'Auto Hide');
-                            $volume = array('0'=>'0','25'=>'25','50'=>'50','75'=>'75','100'=>'100','125'=>'125','150'=>'150','175'=>'175','200'=>'200');
-                            
-                            //set array values for flash variables with no dependencies
-                            $keys = array('bgcolor1','bgcolor2','bgcolor','textcolor','buttoncolor','buttonovercolor','showstop','showinfo','showvolume','height','width','showloading','buttonwidth','volume','showslider');
-                            
-                            //set PlayerSettings as blank array for initial setup
-                                //This keeps the foreach loop from returning an error
-                            if($PlayerSettings == ""){
-                                $PlayerSettings = array(
-                                    'bgcolor1'=>'#7c7c7c',
-                                    'bgcolor2'=>'#333333',
-                                    'textcolor' => '#FFFFFF',
-                                    'buttoncolor' => '#FFFFFF',
-                                    'buttonovercolor' => '#FFFF00',
-                                    'showstop' => '0',
-                                    'showinfo' => '0',
-                                    'showvolume' => '1',
-                                    'height' => '20',
-                                    'width' => '200',
-                                    'showloading' => 'autohide',
-                                    'buttonwidth' => '26',
-                                    'volume' => '100',
-                                    'showslider' => '1',
-																		'slidercolor1'=>'#cccccc',
-																		'slidercolor2'=>'#888888',
-                                    'sliderheight' => '10',
-                                    'sliderwidth' => '20',
-                                    'loadingcolor' => '#FFFF00', 
-                                    'volumeheight' => '6',
-                                    'volumewidth' => '30',
-                                    'sliderovercolor' => '#eeee00'
-                                    );
-                            }
-
-                            $flashvars = '';
-                            $flashvars .= "mp3=".$Audio['flashmp3-maxi'];
-
-                            //set non-blank options without dependencies as flash variables for preview
-                            foreach($keys as $key) {
-                                if($PlayerSettings[$key] != "") {
-                                    $flashvars .= '&amp;'. $key .'='. preg_replace('/\#/','',$PlayerSettings[''.$key.'']);
-                                }
-                            }
-                            //set slider dependencies
-                            if($PlayerSettings['showslider'] != "0") {
-                                if($PlayerSettings['sliderheight'] != "") {
-                                    $flashvars .= '&amp;sliderheight='. $PlayerSettings['sliderheight'];
-                                }
-                                if($PlayerSettings['sliderwidth'] != "") {
-                                    $flashvars .= '&amp;sliderwidth='. $PlayerSettings['sliderwidth'];
-                                }
-                                if($PlayerSettings['sliderovercolor'] != ""){
-                                    $flashvars .= '&amp;sliderovercolor='. preg_replace('/\#/','',$PlayerSettings['sliderovercolor']);
-                                }
-                            }
-                            //set volume dependencies
-                            if($PlayerSettings['showvolume'] != "0") {
-                                if($PlayerSettings['volumeheight'] != "") {
-                                    $flashvars .= '&amp;volumeheight='. $PlayerSettings['volumeheight'];
-                                }
-                                if($PlayerSettings['volumewidth'] != "") {
-                                    $flashvars .= '&amp;volumewidth='. $PlayerSettings['volumewidth'];
-                                }
-                            }
-                            //set autoload dependencies
-                            if( @$PlayerSettings['showautoload'] != "never") {
-                                if($PlayerSettings['loadingcolor'] != "") {
-                                    $flashvars .= '&amp;laodingcolor='. preg_replace('/\#/','',$PlayerSettings['loadingcolor']);
-                                }
-                            }
-
-
-                            //set default width for object
-                            if($PlayerSettings['width'] == ""){
-                                $width = "200";
-                            }else{
-                                $width = $PlayerSettings['width'];
-                            }
-                            if($PlayerSettings['height'] == ""){
-                                $height = "20";
-                            }else{
-                                $height = $PlayerSettings['height'];
-                            }
-
-                            //set background transparency
-                            if($PlayerSettings['bgcolor'] != ""){
-                                $transparency = '<param name="bgcolor" value="'. $color7 .'" />';
-                            }else{
-                                $transparency = '<param name="wmode" value="transparent" />';
-                            }
-                            
-                            //set flashvars
-                            if($flashvars != ""){
-                                $flashvars= '<param name="FlashVars" value="'. $flashvars .'" />'.PHP_EOL;
-                            }
-
+				//get settings for Flash MP3 Maxi player
+				$PlayerSettings = powerpress_get_settings('powerpress_flashmp3-maxi');
+				
+				//set array values for dropdown lists
+				$autoload = array('always'=>'Always','never'=>'Never','autohide'=>'Auto Hide');
+				$volume = array('0'=>'0','25'=>'25','50'=>'50','75'=>'75','100'=>'100','125'=>'125','150'=>'150','175'=>'175','200'=>'200');
+				
+				//set PlayerSettings as blank array for initial setup
+						//This keeps the foreach loop from returning an error
+				if( empty($PlayerSettings) ){
+					$PlayerSettings = array(
+						'bgcolor1'=>'#7c7c7c',
+						'bgcolor2'=>'#333333',
+						'textcolor' => '#FFFFFF',
+						'buttoncolor' => '#FFFFFF',
+						'buttonovercolor' => '#FFFF00',
+						'showstop' => '0',
+						'showinfo' => '0',
+						'showvolume' => '1',
+						'height' => '20',
+						'width' => '200',
+						'showloading' => 'autohide',
+						'buttonwidth' => '26',
+						'volume' => '100',
+						'showslider' => '1',
+						'slidercolor1'=>'#cccccc',
+						'slidercolor2'=>'#888888',
+						'sliderheight' => '10',
+						'sliderwidth' => '20',
+						'loadingcolor' => '#FFFF00', 
+						'volumeheight' => '6',
+						'volumewidth' => '30',
+						'sliderovercolor' => '#eeee00'
+					);
+				}
 ?>
 <script type="text/javascript">
 
 function audio_player_defaults()
 {
-	if( confirm('<?php echo __("Set defaults, are you sure?\n\nAll of the current settings will be overwritten!'", 'powerpress'); ?>) )
+	if( confirm('<?php echo __("Set defaults, are you sure?\\n\\nAll of the current settings will be overwritten!'", 'powerpress'); ?>) )
 	{
 		jQuery('#bgcolor1').val('#7c7c7c');
 		UpdatePlayerPreview('bgcolor1',jQuery('#bgcolor1').val() );
@@ -1013,7 +1088,7 @@ function audio_player_defaults()
 
 </script>
 	<input type="hidden" name="action" value="powerpress-flashmp3-maxi" />
-	Configure the Flash Mp3 Maxi Player
+	<p><?php echo __('Configure Flash Mp3 Maxi Player', 'powerpress'); ?></p>
 <table class="form-table">
 	
 	<tr valign="top">
@@ -1021,18 +1096,7 @@ function audio_player_defaults()
 			<?php echo __('Preview of Player', 'powerpress'); ?> 
 		</th>
 		<td>
-			<div id="player_preview">
-<?php 
-
-$content = '<object type="application/x-shockwave-flash" data="'. powerpressplayer_get_root_url().'player_mp3_maxi.swf" width="'. $width.'" height="'. $height .'">'.PHP_EOL;
-$content .=  '<param name="movie" value="'. powerpressplayer_get_root_url().'player_mp3_maxi.swf" />'.PHP_EOL;
-$content .= $transparency.PHP_EOL;
-$content .= $flashvars;
-$content .= '</object>'.PHP_EOL;
-
-// print $content;
-?>
-                        </div>
+			<div id="player_preview"></div>
 
 <script type="text/javascript" src="<?php echo powerpress_get_root_url(); ?>3rdparty/maxi_player/generator.js"></script>
 <input type="hidden" id="gen_mp3" name="gen_mp3" value="<?php echo $Audio['flashmp3-maxi']; ?>" />
@@ -1047,14 +1111,14 @@ $content .= '</object>'.PHP_EOL;
 		<a href="#" onclick="audio_player_defaults();return false;"><?php echo __('Set Defaults', 'powerpress'); ?></a>
 	</div>
   <ul class="powerpress_settings_tabs"> 
-		<li><a href="#tab_general"><span>Basic Settings</span></a></li> 
-		<li><a href="#tab_buttons"><span>Button Settings</span></a></li> 
-		<li><a href="#tab_volume"><span>Volume Settings</span></a></li>
-		<li><a href="#tab_slider"><span>Slider Settings</span></a></li>
+		<li><a href="#tab_general"><span><?php echo __('Basic Settings', 'powerpress'); ?></span></a></li> 
+		<li><a href="#tab_buttons"><span><?php echo __('Button Settings', 'powerpress'); ?></span></a></li> 
+		<li><a href="#tab_volume"><span><?php echo __('Volume Settings', 'powerpress'); ?></span></a></li>
+		<li><a href="#tab_slider"><span><?php echo __('Slider Settings', 'powerpress'); ?></span></a></li>
   </ul>
 	
  <div id="tab_general" class="powerpress_tab">
-		<h3><?php echo __('General Settings'); ?></h3>
+		<h3><?php echo __('General Settings', 'powerpress'); ?></h3>
 		<table class="form-table">
         <tr valign="top">
             <td colspan="2">
@@ -1364,7 +1428,7 @@ $content .= '</object>'.PHP_EOL;
 
 <script type="text/javascript">
 
-	generator.player = '<?php echo powerpressplayer_get_root_url(); ?>player_mp3_maxi.swf';
+	generator.player = '<?php echo powerpress_get_root_url(); ?>player_mp3_maxi.swf';
 	generator.addParam("gen_mp3", "mp3", "url", '');
 	generator.addParam("player_height", "height", "int", "20");
 	generator.addParam("player_width", "width", "int", "200");
@@ -1398,41 +1462,13 @@ $content .= '</object>'.PHP_EOL;
 			
 			case 'audioplay': {
 				$PlayerSettings = powerpress_get_settings('powerpress_audioplay');
-                                if($PlayerSettings == "") {
-                                    $PlayerSettings = array(
-                                    'bgcolor' => '',
-                                    'buttondir' => 'negative',
-                                    'mode' => 'playpause'
-                                    );
-                                }
-                                
-                                // Set standard variables for player
-                                $flashvars = 'file='. $Audio['audioplay'];
-                                $flashvars .= '&amp;repeat=1';
-                                
-                                if($PlayerSettings['bgcolor'] == ""){
-                                    $flashvars .= "&amp;usebgcolor=no";
-                                    $transparency = '<param name="wmode" value="transparent" />';
-                                    $htmlbg = "";
-                                }
-                                else{
-                                    $flashvars .= "&amp;bgcolor=". preg_replace('/\#/','0x',$PlayerSettings['bgcolor']);
-                                    $transparency = '<param name="bgcolor" value="'. $PlayerSettings['bgcolor']. '" />';
-                                    $htmlbg = 'bgcolor="'. $PlayerSettings['bgcolor'].'"';
-
-                                }
-                                
-                                if($PlayerSettings['buttondir'] == "") {
-                                    $flashvars .= "&amp;buttondir=".powerpressplayer_get_root_url()."buttons/negative";
-                                }else{
-                                    $flashvars .= "&amp;buttondir=".powerpressplayer_get_root_url().'buttons/'.$PlayerSettings['buttondir'];
-                                    
-                                }
-																
-																$width = $height = (strstr($PlayerSettings['buttondir'], 'small')===false?30:15);
-                                
-                                $flashvars .= '&amp;mode='. $PlayerSettings['mode'];
-                                
+				if( empty($PlayerSettings) ) {
+					$PlayerSettings = array(
+						'bgcolor' => '',
+						'buttondir' => 'negative',
+						'mode' => 'playpause'
+					);
+				}
 ?>
         	<input type="hidden" name="action" value="powerpress-audioplay" />
 	<?php echo __('Configure the AudioPlay Player', 'powerpress'); ?><br clear="all" />
@@ -1447,15 +1483,7 @@ $content .= '</object>'.PHP_EOL;
 			<div id="player_preview">
                         
 <?php                                                                         
-$content = '<object type="application/x-shockwave-flash" width="'. $width .'" height="'. $height .'" data="'. powerpressplayer_get_root_url().'audioplay.swf?'.$flashvars.'">'.PHP_EOL;
-$content .= '<param name="movie" value="'. powerpressplayer_get_root_url().'audioplay.swf?'.$flashvars.'" />'.PHP_EOL;
-$content .= '<param name="quality" value="high" />'.PHP_EOL;
-$content .= $transparency.PHP_EOL;
-$content .= '<param name="FlashVars" value="'.$flashvars.'" />'.PHP_EOL;
-$content .= '<embed src="'. powerpressplayer_get_root_url().'audioplay.swf?'.$flashvars.'" quality="high"  width="30" height="30" type="application/x-shockwave-flash">'.PHP_EOL;
-$content .= "</embed>\n		</object>\n";
-
-print $content;
+	echo powerpressplayer_build_audioplay($Audio['audioplay']);
 ?>
                 </div>
             </td>
@@ -1525,7 +1553,7 @@ print $content;
                                             }
 
                                         }
-                                        echo '<tr><td><input type="radio" name="Player[buttondir]" value="'. $option .'"'. $selected .' /></td>'.$td.'<img src="'. powerpressplayer_get_root_url().'buttons/'.$option.'/playup.png" /></td><td>'.$name.' Button '.$warning.'</td></tr>';
+                                        echo '<tr><td><input type="radio" name="Player[buttondir]" value="'. $option .'"'. $selected .' /></td>'.$td.'<img src="'. powerpress_get_root_url().'buttons/'.$option.'/playup.png" /></td><td>'.$name.' Button '.$warning.'</td></tr>';
                                 }?>
                                 
                             </table>
@@ -1536,11 +1564,10 @@ print $content;
 </table>
 <?php
 			}; break;
-		
-			default: {
+			case 'html5audio': {
 			
 ?>
-
+<p><?php echo __('Configure HTML5 Audio Player', 'powerpress'); ?></p>
 <table class="form-table">
 	<tr valign="top">
 		<th scope="row">
@@ -1549,36 +1576,189 @@ print $content;
 		<td>
 			<p>
 <?php
-			$media_url = '';
-			$content = '';
-			$content .= '<div id="flow_player_classic"></div>'.PHP_EOL;
-			$content .= '<script type="text/javascript">'.PHP_EOL;
-			$content .= "pp_flashembed(\n";
-			$content .= "	'flow_player_classic',\n";
-			$content .= "	{src: '". powerpress_get_root_url() ."FlowPlayerClassic.swf', width: 320, height: 24 },\n";
-			$content .= "	{config: { autoPlay: false, autoBuffering: false, initialScale: 'scale', showFullScreenButton: false, showMenu: false, videoFile: '{$Audio['default']}', loop: false, autoRewind: true } }\n";
-			$content .= ");\n";
-			$content .= "</script>\n";
-			echo $content;
+			echo powerpressplayer_build_html5audio( $Audio['default'] );
 ?>
 			</p>
 		</td>
 	</tr>
-	
-	<tr valign="top">
+		<tr valign="top">
 		<th scope="row">
 			&nbsp;
 		</th>
 		<td>
-			<p><?php echo __('Flow Player Classic has no additional settings.', 'powerpress'); ?></p>
+			<p><?php echo __('HTML5 Audio Player has no additional settings.', 'powerpress'); ?></p>
 		</td>
 	</tr>
 </table>
 
+<?php
+			}; break;
+		
+			default: {
+			
+?>
+<p><?php echo __('Configure Flow Player Classic', 'powerpress'); ?></p>
+<table class="form-table">
+	<tr valign="top">
+		<th scope="row">
+			<?php echo __('Preview of Player', 'powerpress'); ?> 
+		</th>
+		<td>
+			<p>
+<?php
+			echo powerpressplayer_build_flowplayerclassic( $Audio['default'] );
+?>
+			</p>
+		</td>
+	</tr>
+</table>
 
+<h2><?php echo __('General Settings', 'powerpress'); ?></h2>
+	<table class="form-table">
+        <tr valign="top">
+		<th scope="row">
+			<?php echo __('Width', 'powerpress'); ?>   
+		</th>
+		<td valign="top">
+				<input type="text" style="width: 50px;" id="player_width" name="General[player_width_audio]" class="player-width" value="<?php echo $General['player_width_audio']; ?>" maxlength="4" />
+			<?php echo __('Width of Audio mp3 player (leave blank for 320 default)', 'powerpress'); ?>
+		</td>
+	</tr>
+</table>
 <?php
 			} break;
 		}
+	 }
+	 else // Video
+	 {
+			switch( $General['video_player'] )
+			{
+				case 'flow-player-classic': {
+					?>
+					<p><?php echo __('Configure Flow Player Classic', 'powerpress'); ?></p>
+<table class="form-table">
+	<tr valign="top">
+		<th scope="row">
+			<?php echo __('Preview of Player', 'powerpress'); ?> 
+		</th>
+		<td>
+			<p>
+<?php
+			echo powerpressplayer_build_flowplayerclassic( $Video['flow-player-classic'] );
+?>
+			</p>
+		</td>
+	</tr>
+</table>
+
+					<?php
+				}; break;
+				case 'html5video': {
+					?>
+					<p><?php echo __('Configure HTML5 Video Player', 'powerpress'); ?></p>
+<table class="form-table">
+	<tr valign="top">
+		<th scope="row">
+			<?php echo __('Preview of Player', 'powerpress'); ?> 
+		</th>
+		<td>
+			<p>
+<?php
+				echo powerpressplayer_build_html5video( $Video['flare-player'] );
+?>
+			</p>
+		</td>
+	</tr>
+</table>
+
+					<?php
+				}; break;
+			}
+			
+			if( !isset($General['poster_play_image']) )
+				$General['poster_play_image'] = 1;
+?>
+<!-- Global Video Player settings (Appy to all video players -->
+<input type="hidden" name="action" value="powerpress-save-videocommon" />
+<h3><?php echo __('Common Settings', 'powerpress'); ?></h3>
+<p><?php echo __('The following video settings apply to the video player above as well as to classic video &lt;embed&gt; formats such as Microsoft Windows Media (.wmv), QuickTime (.mov) and RealPlayer.', 'powerpress'); ?></p>
+<table class="form-table">
+<tr valign="top">
+<th scope="row">
+<?php echo __('Player Width', 'powerpress'); ?>
+</th>
+<td>
+<input type="text" name="General[player_width]" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo $General['player_width']; ?>" maxlength="4" />
+<?php echo __('Width of player (leave blank for 400 default)', 'powerpress'); ?>
+</td>
+</tr>
+
+<tr valign="top">
+<th scope="row">
+<?php echo __('Player Height', 'powerpress'); ?>
+</th>
+<td>
+<input type="text" name="General[player_height]" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo $General['player_height']; ?>" maxlength="4" />
+<?php echo __('Height of player (leave blank for 225 default)', 'powerpress'); ?>
+</td>
+</tr>
+
+<tr valign="top">
+<th scope="row">
+<?php echo __('QuickTime Scale', 'powerpress'); ?></th>
+<td>
+	<select name="General[player_scale]" class="bpp_input_sm" onchange="javascript:jQuery('#player_scale_custom').css('display', (this.value=='tofit'||this.value=='aspect'? 'none':'inline' ))">
+<?php
+	$scale_options = array('tofit'=>__('ToFit (default)', 'powerpress'), 'aspect'=>__('Aspect', 'powerpress') ); 
+	if( !isset($General['player_scale']) )
+		$General['player_scale'] = 'tofit'; // Tofit works in almost all cases
+	
+	if( is_numeric($General['player_scale']) )
+		$scale_options[ $General['player_scale'] ]= __('Custom', 'powerpress');
+	else
+		$scale_options['custom']= __('Custom', 'powerpress');
+
+
+
+while( list($value,$desc) = each($scale_options) )
+	echo "\t<option value=\"$value\"". ($General['player_scale']==$value?' selected':''). ">$desc</option>\n";
+	
+	$SupportUploads = powerpressadmin_support_uploads();
+?>
+</select>
+<span id="player_scale_custom" style="display: <?php echo (is_numeric($General['player_scale'])?'inline':'none'); ?>">
+	<?php echo __('Scale:', 'powerpress'); ?> <input type="text" name="PlayerScaleCustom" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9.]/g, '');" value="<?php echo (is_numeric($General['player_scale'])?$General['player_scale']:''); ?>" maxlength="4" /> <?php echo __('e.g.', 'powerpress'); ?> 1.5
+</span>
+<p style="margin-top: 5px; margin-bottom: 0;">
+	<?php echo __('If you do not see video, adjust the width, height and scale settings above.', 'powerpress'); ?>
+</p>
+</td>
+</tr>
+
+<tr>
+<th scope="row">
+<?php echo __('Default Poster Image', 'powerpress'); ?></th>
+<td>
+
+<input type="text" id="poster_image" name="General[poster_image]" style="width: 60%;" value="<?php echo @$General['poster_image']; ?>" maxlength="250" />
+<a href="#" onclick="javascript: window.open( document.getElementById('poster_image').value ); return false;"><?php echo __('preview', 'powerpress'); ?></a>
+
+<p><?php echo __('Place the URL to the poster image above.', 'powerpress'); ?> <?php echo __('Example', 'powerpress'); ?>: http://example.com/images/poster.jpg<br /><br />
+<?php echo __('Image should be at minimum the same width/height as the player above. Leave blank to use default black background image.', 'powerpress'); ?></p>
+
+<?php if( $SupportUploads ) { ?>
+<p><input name="poster_image_checkbox" type="checkbox" onchange="powerpress_show_field('poster_image_upload', this.checked)" value="1" /> <?php echo __('Upload new image', 'powerpress'); ?> </p>
+<div style="display:none" id="poster_image_upload">
+	<label for="poster_image_file"><?php echo __('Choose file', 'powerpress'); ?>:</label><input type="file" name="poster_image_file"  />
+</div>
+<?php } ?>
+<p><input name="General[poster_play_image]" type="checkbox" value="1" <?php echo ($General['poster_play_image']?'checked':''); ?> /> <?php echo __('Include play icon over poster image when applicable.', 'powerpress'); ?> </p>
+</td>
+</tr>
+
+</table>
+<?php
+	 }
 ?>
 
 <?php
