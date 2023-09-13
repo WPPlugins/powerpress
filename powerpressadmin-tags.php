@@ -3,94 +3,95 @@
 
 function powerpress_admin_tags()
 {
-	
-		
 	$General = powerpress_get_settings('powerpress_general');
 	$TagSettings = powerpress_default_settings($General, 'tags');
+
+    // If we have powerpress credentials, check if the account has been verified
+    $creds = get_option('powerpress_creds');
+    powerpress_check_credentials($creds);
+    wp_enqueue_script('powerpress-admin', powerpress_get_root_url() . 'js/admin.js', array(), POWERPRESS_VERSION );
 ?>
-<script language="javascript">
+<script language="javascript"><!--
 function ToggleID3Tags(Obj)
 {
 	document.getElementById('edit_id3_tags').style.display=(Obj.checked?'block':'none');
 }
-
+//-->
 </script>
-<style type="text/css">
-items {
+    <div class="pp-settings-section">
+<h2><?php echo __('MP3 Tags', 'powerpress'); ?></h2>
 
-}
+<p class="pp-main" style="font-weight: normal;"><?php echo __('Blubrry Hosting users can configure how to have the service write their MP3 ID3 Tags before publishing episodes.', 'powerpress');
 
-.item-row {
-.	border-bottom-style: solid;
-	border-bottom-width: 1px;
-	min-height: 36px;
-	position: relative;
-	width: 100%;
-}
-</style>
-<input type="hidden" name="action" value="powerpress-save-tags" />
-<h2><?php echo __("MP3 Tags"); ?></h2>
+		echo __('ID3 tags contain useful information (title, artist, album, year, etc...) about your podcast as well as an image for display during playback in most media players.', 'powerpress');
+		echo ' ';
+		echo sprintf( __('Please visit the %s section of the %s to learn more about MP3 ID3 tags.', 'powerpress'),
+				'<a href="https://blubrry.com/manual/creating-podcast-media/audio/id3-tags-media-meta-data/" target="_blank">'. __('ID3 Tags and media meta data', 'powerpress') .'</a>',
+				'<a href="https://blubrry.com/manual/" target="_blank">' .  __('Podcasting Manual', 'powerpress') .'</a>'	);
 
-<p >Blubrry Hosting users can configure how to have the service write their MP3 ID3 Tags before publishing episodes.</p>
-
-<p style="margin-bottomd: 0;">
-		ID3 tags contain useful information (title, artist, album, year, etc...) about your podcast as well as an image for display during playback in most media players. 
-		Please visit the <a href="http://www.podcastfaq.com/creating-podcast/audio/edit-id3-tags/" title="PodcastFAQ.com" target="_blank">ID3 Tags</a>
-		section on <a href="http://www.podcastfaq.com/" title="PodcastFAQ.com" target="_blank">PodcastFAQ.com</a>
-		to learn more about MP3 ID3 tags.
+?>
 </p>
 <?php
-	if( !@$General['blubrry_hosting'] )
+	if( empty($General['blubrry_hosting']) || $General['blubrry_hosting'] === 'false' )
 	{
 ?>
-<table class="form-table">
-<tr valign="top">
-<th scope="row"><?php echo __("Write Tags"); ?></th> 
-<td>
-	<p>
-		<input name="NotAvailable" type="checkbox" value="1" onchange="alert('You must configure your Blubrry Services Account in the Blubrry PowerPress > Basic Settings page in order to utilize this feature.'); this.checked=false; return false;" /> 
-		Use Blubrry Hosting services to write MP3 ID3 tags to your media.
-	</p>
-</td>
-</tr>
-</table>
+        <input name="NotAvailable" class="pp-settings-checkbox" type="checkbox" value="1" onchange="alert('<?php echo __('You must configure your Blubrry Services Account in the Blubrry PowerPress > Basic Settings page in order to utilize this feature.', 'powerpress'); ?>'); this.checked=false; return false;" />
+        <div class="pp-settings-subsection">
+            <p class="pp-main"><?php echo __('Write Tags', 'powerpress'); ?></p>
+            <p class="pp-sub"><?php echo __('Use Blubrry Hosting services to write MP3 ID3 tags to your media.', 'powerpress'); ?></p>
+        </div>
 
 <?php
 	}
 	else
 	{
 ?>
-<table class="form-table">
-<tr valign="top">
-<th scope="row"><?php echo __("Write Tags"); ?></th> 
-<td>
-	<p>
-		<input name="General[write_tags]" type="checkbox" value="1" <?php if($General['write_tags']) echo 'checked '; ?> onchange="ToggleID3Tags(this);" /> 
-		Use Blubrry Hosting services to write MP3 ID3 tags to your media.
-	</p>
-</td>
-</tr>
-</table>
+        <input name="General[write_tags]" class="pp-settings-checkbox" type="checkbox" value="1" <?php if( !empty($General['write_tags']) ) echo 'checked '; ?> onchange="ToggleID3Tags(this);" />
+        <div class="pp-settings-subsection">
+            <p class="pp-main"><?php echo __('Write Tags', 'powerpress'); ?></p>
+            <p class="pp-sub"><?php echo __('Use Blubrry Hosting services to write MP3 ID3 tags to your media.', 'powerpress'); ?></p>
+        </div>
 <?php } ?>
-<table class="form-table" id="edit_id3_tags" style="display:<?php echo ($General['blubrry_hosting']?($General['write_tags']?'block':'none'):'block'); ?>;">
+
+<div id="edit_id3_tags" style="display:<?php echo ( !empty($General['blubrry_hosting'])&& $General['blubrry_hosting']!=='false' ?( !empty($General['write_tags'])?'block':'none'):'block'); ?>;">
 
 <?php
+	if( empty($General['tag_title']) )
+		$General['tag_title'] = '';
+	if( empty($General['tag_artist']) )
+		$General['tag_artist'] = '';
+	if( empty($General['tag_album']) )
+		$General['tag_album'] = '';
+	if( empty($General['tag_genre']) )
+		$General['tag_genre'] = '';
+	if( empty($General['tag_year']) )
+		$General['tag_year'] = '';
+	if( empty($General['tag_track']) )
+		$General['tag_track'] = '';
+	if( empty($General['tag_composer']) )
+		$General['tag_composer'] = '';
+	if( empty($General['tag_copyright']) )
+		$General['tag_copyright'] = '';
+	if( empty($General['tag_url']) )
+		$General['tag_url'] = '';
+	if( empty($General['tag_coverart']) )
+		$General['tag_coverart'] = '';
 	
-	powerpressadmin_tag_option('tag_title', $General['tag_title'], 'Title Tag', 'Use blog post title' );
-	powerpressadmin_tag_option('tag_artist', $General['tag_artist'], 'Artist Tag', 'Use Feed Talent Name' );
-	powerpressadmin_tag_option('tag_album', $General['tag_album'], 'Album Tag', 'Use blog title: '.  get_bloginfo('name') .'' );
-	powerpressadmin_tag_option('tag_genre', $General['tag_genre'], 'Genre Tag', 'Use genre \'Podcast\'' );
-	powerpressadmin_tag_option('tag_year', $General['tag_year'], 'Year Tag', 'Use current year' );
-	//powerpressadmin_tag_option('tag_comment', $General['tag_comment'], 'Comment Tag', 'Use iTunes subtitle' ); // too compilcated at this point
-	powerpressadmin_tag_option('tag_track', $General['tag_track'], 'Track Tag', 'Do not specify track number' );
-	powerpressadmin_tag_option('tag_composer', $General['tag_composer'], 'Composer Tag', 'Use Feed Talent Name' );
-	powerpressadmin_tag_option('tag_copyright', $General['tag_copyright'], 'Copyright Tag', 'Use &copy; Talent Name' );
-	powerpressadmin_tag_option('tag_url', $General['tag_url'], 'URL Tag', 'Use main blog URL: '.  get_bloginfo('url') .'' );
-	powerpressadmin_tag_option('tag_coverart', $General['tag_coverart'], 'Coverart Tag', '' );
+	powerpressadmin_tag_option('tag_title', $General['tag_title'], __('Title Tag', 'powerpress'), __('Use blog post title', 'powerpress') );
+	powerpressadmin_tag_option('tag_artist', $General['tag_artist'], __('Artist Tag', 'powerpress'), __('Use Feed Talent Name', 'powerpress') );
+	powerpressadmin_tag_option('tag_album', $General['tag_album'], __('Album Tag', 'powerpress'), __('Use blog title', 'powerpress') .': '.  get_bloginfo('name') .'' );
+	powerpressadmin_tag_option('tag_genre', $General['tag_genre'], __('Genre Tag', 'powerpress'), __('Use genre \'Podcast\'', 'powerpress') );
+	powerpressadmin_tag_option('tag_year', $General['tag_year'], __('Year Tag', 'powerpress'), __('Use current year', 'powerpress') );
+	powerpressadmin_tag_option('tag_track', $General['tag_track'], __('Track Tag', 'powerpress'), __('Do not specify track number', 'powerpress') );
+	powerpressadmin_tag_option('tag_composer', $General['tag_composer'], __('Composer Tag', 'powerpress'), __('Use Feed Talent Name', 'powerpress') );
+	powerpressadmin_tag_option('tag_copyright', $General['tag_copyright'], __('Copyright Tag', 'powerpress'), __('Use &copy; Talent Name', 'powerpress') );
+	powerpressadmin_tag_option('tag_url', $General['tag_url'], __('URL Tag', 'powerpress'), __('Use main blog URL', 'powerpress') .': '.  get_bloginfo('url') .'' );
+	powerpressadmin_tag_option('tag_coverart', $General['tag_coverart'], __('Coverart Tag', 'powerpress'), '' );
 	
 ?>
 
-</table>
+</div>
+    </div>
 <?php
 } // End powerpress_admin_appearance()
 
@@ -117,11 +118,11 @@ function powerpressadmin_tag_option($tag, $value, $label, $default_desc )
 		}
 	}
 ?>
-<tr valign="top">
-<th scope="row">
+    <div class="pp-settings-subsection" style="margin-left: 3em;">
+<p class="pp-main">
 <?php echo $label; ?>
-</th>
-<td>
+</p>
+<p class="pp-sub">
 <?php
 	if( !$file )
 	{
@@ -147,25 +148,25 @@ function powerpressadmin_tag_option($tag, $value, $label, $default_desc )
 		}
 ?>
 <input type="radio" name="General[<?php echo $tag; ?>]" value="0" <?php if( $value == '' ) echo 'checked'; ?> />
-Do not add a coverart image.<br />
+<?php echo __('Do not add a coverart image.', 'powerpress'); ?><br />
 <input type="radio" id="<?php echo $tag; ?>_specify" name="General[<?php echo $tag; ?>]" value="1" <?php if( $value != '' ) echo 'checked'; ?> />
 
-<input type="text" id="coverart_image" name="TagValues[<?php echo $tag; ?>]" style="width: 50%;" value="<?php echo $value; ?>" maxlength="250" />
-<a href="#" onclick="javascript: window.open( document.getElementById('coverart_image').value ); return false;">preview</a>
+<input type="text" id="coverart_image" name="TagValues[<?php echo $tag; ?>]" style="width: 50%;" value="<?php echo esc_attr($value); ?>" maxlength="250" />
+<a href="#" onclick="javascript: window.open( document.getElementById('coverart_image').value ); return false;"><?php echo __('preview', 'powerpress'); ?></a>
 
-<p>Place the URL to the Coverart image above. e.g. http://mysite.com/images/coverart.jpg<br /><br />Coverart images may be saved as either .gif, .jpg or .png images of any size, 
-though 300 x 300 or 600 x 600 in either png or jpg format is recommended.
-</p>
-<p>
+<p class="pp-label-bottom" style="margin-bottom: 0;"><?php echo __('Place the URL to the Coverart image above. e.g. http://mysite.com/images/coverart.jpg', 'powerpress'); ?></P>
+<p class="pp-label-bottom" style="margin-bottom: 0;"><?php echo __('Coverart images may be saved as either .gif, .jpg or .png images of any size, though 300 x 300 or 600 x 600 in either png or jpg format is recommended.', 'powerpress'); ?></p>
+<p class="pp-label-bottom" style="margin-bottom: 0;">
 <?php if( $FeedSettings['itunes_image'] ) { ?>
-<a href="#" title="" onclick="document.getElementById('coverart_image').value='<?php echo $FeedSettings['itunes_image']; ?>';document.getElementById('tag_coverart_specify').checked=true;return false;">Click here</a>
-to use your current iTunes image.
+<input type="hidden" name="NULL[current_coverart_image]" id="current_coverart_image" value="<?php echo htmlspecialchars($FeedSettings['itunes_image']); ?>" />
+<a href="#" title="" onclick="document.getElementById('coverart_image').value=document.getElementById('current_coverart_image').value;document.getElementById('tag_coverart_specify').checked=true;return false;"><?php echo __('Click here to use your current iTunes image.', 'powerpress'); ?></a>
+
 <?php } ?>
 </p>
 <?php if( $SupportUploads ) { ?>
-<p><input name="coverart_image_checkbox" type="checkbox" onchange="powerpress_show_field('coverart_image_upload', this.checked)" value="1" /> Upload new image </p>
+<p class="pp-label-bottom" style="margin-bottom: 0;"><input name="coverart_image_checkbox" type="checkbox" onchange="powerpress_show_field('coverart_image_upload', this.checked)" value="1" /> <?php echo __('Upload new image', 'powerpress'); ?> </p>
 <div style="display:none" id="coverart_image_upload">
-	<label for="coverart_image_file">Choose file:</label> <input type="file" name="coverart_image_file" />
+	<label for="coverart_image_file"><?php echo __('Choose file', 'powerpress'); ?>:</label> <input type="file" name="coverart_image_file" />
 </div>
 <?php } ?>
 
@@ -174,28 +175,26 @@ to use your current iTunes image.
 	
 	if( $track )
 	{
+		$PowerPressTrackNumber = get_option('powerpress_track_number');
 ?><br />
-<input type="radio" name="General[<?php echo $tag; ?>]" value="1" <?php if( $value != '' ) echo 'checked'; ?> /> Specify: 
-<input type="text" name="TagValues[<?php echo $tag; ?>]" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo ($value?$value:'1'); ?>" maxlength="5" />
+<input type="radio" name="General[<?php echo $tag; ?>]" value="1" <?php if( !empty($value) ) echo 'checked'; ?> /> <?php echo __('Specify', 'powerpress'); ?>: 
+<input type="text" name="PowerPressTrackNumber" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo esc_attr( !empty($PowerPressTrackNumber) ?$PowerPressTrackNumber:'1'); ?>" maxlength="5" />
 <?php
-		echo __('(value entered increments every episode)');
+		echo __('(value entered increments every episode)', 'powerpress');
 	}
 	
 	if( $other )
 	{
 ?><br />
-<input type="radio" name="General[<?php echo $tag; ?>]" value="1" <?php if( $value != '' ) echo 'checked'; ?> /> Specify: 
-<input type="text" name="TagValues[<?php echo $tag; ?>]" style="width: 300px" value="<?php echo htmlspecialchars($value); ?>" maxlength="250" />
+<input type="radio" name="General[<?php echo $tag; ?>]" value="1" <?php if( $value != '' ) echo 'checked'; ?> /> <?php echo __('Specify', 'powerpress'); ?>: 
+<input type="text" name="TagValues[<?php echo $tag; ?>]" style="width: 300px" value="<?php echo esc_attr($value); ?>" maxlength="250" />
 <?php
 	}
 	
 ?>
-</td>
-</tr>
+</p>
+    </div>
 <?php
-
-
-
 }
 
 ?>
