@@ -1,133 +1,630 @@
 <?php
 
+require_once(POWERPRESS_ABSPATH . '/views/components/sidenav.php');
+
 function powerpress_admin_basic()
 {
+    // ASSETS
+    powerpress_enqueue_assets([
+        // styles
+        'powerpress-variables' => ['path' => 'css/variables'],
+        'powerpress_settings_style' => ['path' => 'css/settings'],
+        'powerpress-admin-css' => ['path' => 'css/admin'],
+        'powerpress-program-card-css' => ['path' => 'css/components/program-card'],
+        'powerpress-stats-widget' => ['path' => 'css/components/stats-widget'],
+        'powerpress-news-widget' => ['path' => 'css/components/news-widget'],
+        'powerpress-sidenav' => ['path' => 'css/components/sidenav'],
+
+        // scripts
+        'chartjs' => ['type' => 'script', 'path' => '3rdparty/chart.min', 'no_suffix' => true, 'version' => '4.4.1'],
+        'powerpress-admin' => ['type' => 'script', 'path' => 'js/admin', 'deps' => ['jquery']],
+        'powerpress-program-card' => ['type' => 'script', 'path' => 'js/program-card', 'deps' => ['chartjs'], 'module' => true],
+    ]);
+
+    $FeedAttribs = array('type'=>'general', 'feed_slug'=>'', 'category_id'=>0, 'term_taxonomy_id'=>0, 'term_id'=>0, 'taxonomy_type'=>'', 'post_type'=>'');
+	// feed_slug = channel
+
 	$General = powerpress_get_settings('powerpress_general');
 	$General = powerpress_default_settings($General, 'basic');
-	
+
 	$FeedSettings = powerpress_get_settings('powerpress_feed');
 	$FeedSettings = powerpress_default_settings($FeedSettings, 'editfeed');
-?>
-<script type="text/javascript">
-function CheckRedirect(obj)
-{
-	if( obj.value )
+
+	$CustomFeed = get_option('powerpress_feed_'.'podcast', array()); // Get the custom podcast feed settings saved in the database
+	if( !empty($CustomFeed) ) // If they enabled custom podast channels...
 	{
-		if( obj.value.indexOf('rawvoice') == -1 && obj.value.indexOf('techpodcasts') == -1 && 
-			obj.value.indexOf('blubrry') == -1 && obj.value.indexOf('podtrac') == -1 )
+		$FeedSettings = powerpress_merge_empty_feed_settings($CustomFeed, $FeedSettings);
+		$FeedAttribs['channel_podcast'] = true;
+	}
+
+	$MultiSiteServiceSettings = false;
+	if( is_multisite() )
+	{
+		$MultiSiteSettings = get_site_option('powerpress_multisite');
+		if( !empty($MultiSiteSettings['services_multisite_only']) )
 		{
-			if( !confirm('<?php echo __('The redirect entered is not recongized as a supported statistics redirect service.', 'powerpress'); ?>\n\n<?php echo __('Are you sure you wish to continue with this redirect url?', 'powerpress'); ?>') )
-			{
-				obj.value = '';
-				return false;
-			}
+			$MultiSiteServiceSettings = true;
 		}
 	}
-	return true;
-}
 
-function SelectEmbedField(checked)
-{
-	if( checked )
-		jQuery('#embed_replace_player').removeAttr("disabled");
-	else
-		jQuery('#embed_replace_player').attr("disabled","disabled");
-}
+    powerpress_enqueue_assets([
+        'powerpress-admin' => [
+            'type' => 'script',
+            'path' => 'js/admin',
+        ],
+        'powerpress-post' => [
+            'type' => 'script',
+            'path' => 'js/post',
+            'module' => true,
+        ],
+    ]);
+
+?>
+<script type="text/javascript">
 
 jQuery(document).ready(function($) {
+
 	
 	jQuery('#episode_box_player_links_options').change(function () {
 		
-		if( jQuery(this).attr("checked") == true ) {
+		var objectChecked = jQuery('#episode_box_player_links_options').attr('checked');
+		if(typeof jQuery.prop === 'function') {
+			objectChecked = jQuery('#episode_box_player_links_options').prop('checked');
+		}
+		
+		if( objectChecked == true ) {
 			jQuery('#episode_box_player_links_options_div').css("display", 'block' );
 		}
 		else {
 			jQuery('#episode_box_player_links_options_div').css("display", 'none' );
 			jQuery('.episode_box_no_player_or_links').attr("checked", false );
 			jQuery('#episode_box_no_player_and_links').attr("checked", false );
+			if(typeof jQuery.prop === 'function') {
+				jQuery('.episode_box_no_player_or_links').prop("checked", false );
+				jQuery('#episode_box_no_player_and_links').prop("checked", false );
+			}
 		}
 	} );
 	
 	jQuery('#episode_box_no_player_and_links').change(function () {
 		
-		if( jQuery(this).attr("checked") == true ) {
+		var objectChecked = jQuery(this).attr("checked");
+		if(typeof jQuery.prop === 'function') {
+			objectChecked = jQuery(this).prop("checked");
+		}
+		
+		if( objectChecked == true ) {
 			jQuery('.episode_box_no_player_or_links').attr("checked", false );
+			if(typeof jQuery.prop === 'function') {
+				jQuery('.episode_box_no_player_or_links').prop("checked", false );
+			}
 		}
 	} );
 
 	jQuery('.episode_box_no_player_or_links').change(function () {
-		if( jQuery(this).attr("checked") == true) {
+		var objectChecked = jQuery(this).attr("checked");
+		if(typeof jQuery.prop === 'function') {
+			objectChecked = jQuery(this).prop("checked");
+		}
+		
+		if( objectChecked == true) {
 			jQuery('#episode_box_no_player_and_links').attr("checked", false );
+			if(typeof jQuery.prop === 'function') {
+				jQuery('#episode_box_no_player_and_links').prop("checked", false );
+			}
 		}
 	} );
+	
+	jQuery('#episode_box_feature_in_itunes').change( function() {
+		var objectChecked = jQuery('#episode_box_feature_in_itunes').attr('checked');
+		if(typeof jQuery.prop === 'function') {
+			objectChecked = jQuery('#episode_box_feature_in_itunes').prop('checked');
+		}
+		if( objectChecked ) {
+			jQuery("#episode_box_order").attr("disabled", true);
+		} else {
+			jQuery("#episode_box_order").removeAttr("disabled");
+		}
+	});
+
 } );
-
+//-->
 </script>
-
 <input type="hidden" name="action" value="powerpress-save-settings" />
-<input type="hidden" id="save_tab_pos" name="tab" value="<?php echo (empty($_POST['tab'])?0:$_POST['tab']); ?>" />
+<input type="hidden" name="General[pp-gen-settings-tabs]" value="1" />
+<input type="hidden" name="PlayerSettings[pp-gen-settings-tabs]" value="1" />
 
-<h2><?php echo __('Blubrry PowerPress Settings', 'powerpress'); ?></h2>
+<input type="hidden" id="save_tab_pos" name="tab" value="<?php echo (empty($_POST['tab']) ? "settings-welcome" : esc_attr($_POST['tab'])); ?>" />
+<input type="hidden" id="save_sidenav_pos" name="sidenav-tab" value="<?php echo (empty($_POST['sidenav-tab']) ? "" : esc_attr($_POST['sidenav-tab'])); ?>" />
 
-<div id="powerpress_settings_page" class="powerpress_tabbed_content"> 
-  <ul class="powerpress_settings_tabs">
-		<li><a href="#tab0"><span><?php echo htmlspecialchars(__('Welcome', 'powerpress')); ?></span></a></li> 
-		<li><a href="#tab1"><span><?php echo htmlspecialchars(__('Basic Settings', 'powerpress')); ?></span></a></li> 
-		<li><a href="#tab2"><span><?php echo htmlspecialchars(__('Services & Stats', 'powerpress')); ?></span></a></li>
-		<li><a href="#tab3"><span><?php echo htmlspecialchars(__('Media Appearance', 'powerpress')); ?></span></a></li>
-		<li><a href="#tab4"><span><?php echo htmlspecialchars(__('Feeds', 'powerpress')); ?></span></a></li>
-		<li><a href="#tab5"><span><?php echo htmlspecialchars(__('iTunes', 'powerpress')); ?></span></a></li>
-		<li><a href="#tab6"><span><?php echo htmlspecialchars(__('T.V.', 'powerpress')); ?></span></a></li>
-  </ul>
+<div id="powerpress_admin_header">
+<h2><?php echo __('Blubrry PowerPress Settings', 'powerpress'); ?></h2> 
+
+</div>
+
+<div id="powerpress_settings_page" class="powerpress_tabbed_content">
+    <div class="pp-tab">
+        <button type="button" id="welcome-tab" class="tablinks active" onclick="powerpress_openTab(event, 'settings-welcome')"><?php echo htmlspecialchars(__('Welcome', 'powerpress')); ?></button>
+        <!-- #tab1 deprecated. was episodes tab -->
+        <button type="button" id="feeds-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-feeds')"><?php echo htmlspecialchars(__('Feeds', 'powerpress')); ?></button>
+        <button type="button" id="website-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-website')"><?php echo htmlspecialchars(__('Website', 'powerpress')); ?></button>
+        <button type="button" id="destinations-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-destinations')"><?php echo htmlspecialchars(__('Destinations', 'powerpress')); ?></button>
+        <!-- <button type="button" id="analytics-tab" class="tablinks" onclick="openTab(event, 'settings-analytics')"><?php echo htmlspecialchars(__('Analytics', 'powerpress')); ?></button> -->
+        <button type="button" id="advanced-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-advanced')"><?php echo htmlspecialchars(__('Advanced', 'powerpress')); ?></button>
+        <button type="button" id="make-money-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-make-money')"><?php echo htmlspecialchars(__('Make Money', 'powerpress')); ?></button>
+        <?php
+        $hasChannels = isset($General['channels']) && $General['channels'] == 1;
+        $hasCats = isset($General['cat_casting']) && $General['cat_casting'] == 1;
+        $hasTax = isset($General['taxonomy_podcasting']) && $General['taxonomy_podcasting'] == 1;
+        $hasPT = isset($General['posttype_podcasting']) && $General['posttype_podcasting'] == 1;
+        $slug = $_GET['feed_slug'] ?? '';
+
+        if ((!$hasChannels && !$hasCats && !$hasTax && !$hasPT) || $slug == 'podcast') {
+        ?>
+        <button type="button" id="live-item-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-live-item')"><?php echo htmlspecialchars(__('Live Item', 'powerpress')); ?></button>
+        <?php } ?>
+        <button type="button" id="experimental-tab" class="tablinks" onclick="powerpress_openTab(event, 'settings-experimental')"><?php echo htmlspecialchars(__('Experimental', 'powerpress')); ?></button>
+    </div>
 	
-	<div id="tab0" class="powerpress_tab">
-	<?php	powerpressadmin_welcome($General); ?>
+	<div id="settings-welcome" class="pp-tabcontent active">
+        <?php powerpress_render_sidenav_container('welcome', 'Blubrry Services', $General); ?>
+        <button type="button" style="display: none;" id="welcome-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'welcome-all')"><img class="pp-nav-icon" style="width: 22px;" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/rss-symbol.svg"><?php echo htmlspecialchars(__('Hidden button', 'powerpress')); ?></button>
+        <div id="welcome-all" class="pp-sidenav-tab active">
+	        <?php powerpressadmin_welcome($General, $FeedSettings); ?>
+        </div>
 	</div>
+
+    <div id="settings-feeds" class="pp-tabcontent has-sidenav">
+        <div class="pp-sidenav-toggle-container">
+            <?php powerpress_render_sidenav_toggle('feeds', 'More Feed Settings and Blubrry Services'); ?>
+            <div class="pp-sidenav">
+                <div class="pp-sidenav-extra"><p class="pp-sidenav-extra-text"><b><?php echo htmlspecialchars(__('FEED SETTINGS', 'powerpress')); ?></b></p></div>
+                <button type="button" id="feeds-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'feeds-feeds')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/megaphone_gray.svg"><?php echo htmlspecialchars(__('Podcast Feeds', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-settings-tab" onclick="sideNav(event, 'feeds-settings')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/option_bar_settings_gray.svg"><?php echo htmlspecialchars(__('Feed Settings', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-artwork-tab" onclick="sideNav(event, 'feeds-artwork')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/camera_gray.svg"><?php echo htmlspecialchars(__('Podcast Artwork', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-seo-tab" onclick="sideNav(event, 'feeds-seo')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/fileboard_checklist_gray.svg"><?php echo htmlspecialchars(__('Podcast SEO', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-basic-tab" onclick="sideNav(event, 'feeds-basic')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/edit_gray.svg"><?php echo htmlspecialchars(__('Basic Show Information', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-rating-tab" onclick="sideNav(event, 'feeds-rating')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/star_favorite_gray.svg"><?php echo htmlspecialchars(__('Rating Settings', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="feeds-apple-tab" onclick="sideNav(event, 'feeds-apple')"><span id="apple-icon-feed" class="destinations-side-icon" style="margin-left: 2px;"></span><span class="destination-side-text" style="margin-left: 6px;"><?php echo htmlspecialchars(__('Apple Settings', 'powerpress')); ?></span></button>
+                <?php
+                powerpressadmin_edit_blubrry_services($General);
+                ?>
+                <div class="pp-sidenav-extra"><a href="https://www.blubrry.com/support/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('POWERPRESS DOCUMENTATION', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://www.blubrry.com/podcast-insider/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('PODCAST INSIDER BLOG', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/manual/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('PODCAST MANUAL', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/services/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY RESOURCES', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/support/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY SUPPORT', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://wordpress.org/support/plugin/powerpress/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY POWERPRESS FORUM', 'powerpress')); ?></a></div>
+            </div>
+        </div>
+        <div id="feeds-feeds" class="pp-sidenav-tab active">
+            <?php
+            powerpressadmin_edit_feed_general($FeedSettings, $General, $FeedAttribs);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-settings" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_edit_feed_settings($FeedSettings, $General, $FeedAttribs);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-artwork" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_edit_artwork($FeedSettings, $General);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-seo" class="pp-sidenav-tab">
+            <?php
+            require_once(POWERPRESS_ABSPATH . "/powerpressadmin-search.php");
+            powerpress_admin_search();
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-basic" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_edit_funding($FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-rating" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_edit_tv($FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="feeds-apple" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_edit_itunes_feed($FeedSettings, $General, $FeedAttribs);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+    </div>
+
+    <div id="settings-website" class="pp-tabcontent">
+        <div class="pp-sidenav-toggle-container">
+            <?php powerpress_render_sidenav_toggle('website', 'More Website Settings and Blubrry Services'); ?>
+            <div class="pp-sidenav">
+                <div class="pp-sidenav-extra"><p class="pp-sidenav-extra-text"><b><?php echo htmlspecialchars(__('WEBSITE SETTINGS', 'powerpress')); ?></b></p></div>
+                <button type="button" id="website-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'website-settings')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/desktop_gray.svg"><?php echo htmlspecialchars(__('Website Settings', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="website-blog-tab" onclick="sideNav(event, 'website-blog')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/file_gray.svg"><?php echo htmlspecialchars(__('Blog Posts and Pages', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="website-subscribe-tab" onclick="sideNav(event, 'website-subscribe')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/profile_plus_round_gray.svg"><?php echo htmlspecialchars(__('Subscribe Page', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="website-shortcodes-tab" onclick="sideNav(event, 'website-shortcodes')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/connection_pattern_gray.svg"><?php echo htmlspecialchars(__('PowerPress Shortcodes', 'powerpress')); ?></button>
+                <button type="button" class="pp-sidenav-tablinks" id="website-new-window-tab" onclick="sideNav(event, 'website-new-window')"><img class="pp-nav-icon" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/play_gray.svg"><?php echo htmlspecialchars(__('Play in New Window', 'powerpress')); ?></button>
+                <?php
+                powerpressadmin_edit_blubrry_services($General);
+                ?>
+                <div class="pp-sidenav-extra"><a href="https://www.blubrry.com/support/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('POWERPRESS DOCUMENTATION', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://www.blubrry.com/podcast-insider/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('PODCAST INSIDER BLOG', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/manual/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('PODCAST MANUAL', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/services/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY RESOURCES', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://blubrry.com/support/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY SUPPORT', 'powerpress')); ?></a></div>
+                <div class="pp-sidenav-extra"><a href="https://wordpress.org/support/plugin/powerpress/" class="pp-sidenav-extra-text"><?php echo htmlspecialchars(__('BLUBRRY POWERPRESS FORUM', 'powerpress')); ?></a></div>
+            </div>
+        </div>
+
+        <?php
+        if( $General === false )
+            $General = powerpress_get_settings('powerpress_general');
+        $General = powerpress_default_settings($General, 'appearance');
+        if( !isset($General['player_function']) )
+            $General['player_function'] = 1;
+        if( !isset($General['player_aggressive']) )
+            $General['player_aggressive'] = 0;
+        if( !isset($General['new_window_width']) )
+            $General['new_window_width'] = '';
+        if( !isset($General['new_window_height']) )
+            $General['new_window_height'] = '';
+        if( !isset($General['player_width']) )
+            $General['player_width'] = '';
+        if( !isset($General['player_height']) )
+            $General['player_height'] = '';
+        if( !isset($General['player_width_audio']) )
+            $General['player_width_audio'] = '';
+        if( !isset($General['disable_appearance']) )
+            $General['disable_appearance'] = false;
+        if( !isset($General['subscribe_links']) )
+            $General['subscribe_links'] = false;
+        if( !isset($General['subscribe_label']) )
+            $General['subscribe_label'] = '';
+        require_once( dirname(__FILE__).'/views/settings_tab_appearance.php' );
+
+        ?>
+
+
+        <div id="website-settings" class="pp-sidenav-tab active">
+            <?php
+            powerpressadmin_website_settings($General, $FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="website-blog" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_blog_settings($General, $FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="website-subscribe" class="pp-sidenav-tab">
+            <?php
+            powerpress_subscribe_settings($General, $FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="website-shortcodes" class="pp-sidenav-tab">
+            <?php
+            powerpress_shortcode_settings($General, $FeedAttribs);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+        <div id="website-new-window" class="pp-sidenav-tab">
+            <?php
+            powerpressadmin_new_window_settings($General, $FeedSettings);
+            powerpress_settings_tab_footer();
+            ?>
+        </div>
+    </div>
+
+    <div id="settings-destinations" class="pp-tabcontent">
+        <?php
+        powerpressadmin_edit_destinations($FeedSettings, $General, $FeedAttribs);
+        ?>
+    </div>
 	
-  <div id="tab1" class="powerpress_tab">
+	<div id="settings-analytics" class="pp-tabcontent">
+        <div class="pp-sidenav">
+            <?php
+            powerpressadmin_edit_blubrry_services($General);
+            ?>
+        </div>
 		<?php
-		powerpressadmin_edit_entry_options($General);
-		powerpressadmin_edit_podpress_options($General);
+	if( $MultiSiteServiceSettings && defined('POWERPRESS_MULTISITE_VERSION') )
+	{
+		PowerPressMultiSitePlugin::edit_blubrry_services($General);
+	}
+	else
+	{
+		//powerpressadmin_edit_media_statistics($General);
+	}
 		?>
 	</div>
-	
-	<div id="tab2" class="powerpress_tab">
-		<?php
-		powerpressadmin_edit_blubrry_services($General);
-		powerpressadmin_edit_media_statistics($General);
-		?>
-	</div>
-	
-	<div id="tab3" class="powerpress_tab">
-		<?php
-		powerpressadmin_appearance($General);
-		?>
-	</div>
-	
-	<div id="tab4" class="powerpress_tab">
-		<?php
-		powerpressadmin_edit_feed_general($FeedSettings, $General);
-		powerpressadmin_edit_feed_settings($FeedSettings, $General);
-		?>
-	</div>
-	
-	<div id="tab5" class="powerpress_tab">
-		<?php
-		powerpressadmin_edit_itunes_general($General);
-		powerpressadmin_edit_itunes_feed($FeedSettings, $General);
-		?>
-	</div>
-	
-	<div id="tab6" class="powerpress_tab">
-		<?php
-		powerpressadmin_edit_tv($FeedSettings, $feed_slug);
-		?>
-	</div>
-	
+
+	<div id="settings-advanced" class="pp-tabcontent">
+        <?php powerpress_render_sidenav_container('advanced', 'Blubrry Services', $General); ?>
+	<?php
+    powerpressadmin_advanced_options($General, false);
+    ?>
+    </div>
+
+    <div id="settings-make-money" class="pp-tabcontent">
+        <?php powerpress_render_sidenav_container('make-money', 'Blubrry Services', $General); ?>
+        <?php
+        $publisher_origin = rtrim(powerpress_get_publish_url(), '/'); ?>
+        <button type="button" style="display: none;" id="make-money-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'make-money-all')"><img class="pp-nav-icon" style="width: 22px;" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/rss-symbol.svg"><?php echo htmlspecialchars(__('Hidden button', 'powerpress')); ?></button>
+
+        <div id="make-money-all" class="pp-sidenav-tab active">
+            <div class="pp_container">
+                <h1 class="pp-heading"><?php echo __('Programmatic Advertising', 'powerpress'); ?></h1>
+                <br />
+                <p class="pp-sub"><?php echo __('Blubrry hosting customers have access to our Programmatic Advertising service, which automatically puts ads into your show and pays YOU out directly from Blubrry! Simply configure your shows in the Blubrry Publisher then use the link there to sync you WordPress site.', 'powerpress'); ?></p>
+                <br />
+                <p class="pp-main"><a class="pp-main" target="_blank"
+                   href="https://blubrry.com/services/programmatic-advertising/"
+                   class="pp_align-center"><?php echo __('Learn More', 'powerpress'); ?></a></p>
+                <br />
+                <p class="pp-main"><a class="pp-main"
+                   href="<?php echo $publisher_origin; ?>/partners/programmatic-advertising-management/"
+                   class="pp_align-center"><?php echo __('Configure Shows for Programmatic Ads', 'powerpress'); ?></a></p>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-live-item" class="pp-tabcontent">
+        <?php powerpress_render_sidenav_container('live-item', 'Blubrry Services', $General); ?>
+        <?php powerpressadmin_live_item_options($FeedSettings); ?>
+    </div>
+
+    <div id="settings-experimental" class="pp-tabcontent">
+        <?php powerpress_render_sidenav_container('experimental', 'Blubrry Services', $General); ?>
+        <?php
+        powerpressadmin_experimental_options($FeedSettings);
+        ?>
+    </div>
+
 </div>
 <div class="clear"></div>
 
 <?php
+}
+
+function powerpressadmin_live_item_options($Feed)
+{
+    $lit = isset($Feed['live_item']) ? $Feed['live_item'] : array(
+        'enabled' => '0',
+        'status' => 'Pending',
+        'guid' => '',
+        'start_date_time' => '',
+        'end_date_time' => '',
+        'timezone' => 'EST',
+        'title' => '',
+        'stream_link' => '',
+        'fallback_link' => '',
+        'episode_link' => '',
+        'cover_art' => '',
+        'stream_type' => 'audio/mpeg',
+        'description' => '',
+        'old_status' => 'Pending'
+    );
+
+    $litError = get_option('lit_error');
+
+    if ($litError)
+        update_option('lit_error', false);
+
+    $litErrorMsg = get_option('lit_error_msg');
+
+    if ($litErrorMsg != "")
+        update_option('lit_error_msg', '');
+
+    ?>
+    <style>
+        .alert {
+            font-size: 130%;
+            padding: .5%;
+            background-color: #f44336; /* Red */
+            color: white;
+            display: inline-block;
+            width: 99%;
+            /*margin-bottom: 1.5%;*/
+        }
+        .alert-danger {
+            background-color: #FEF7F8;
+            border-left: solid;
+            border-left-color: #E36F58;
+            color: #444444;
+            border-left-width: 10px;
+            max-width: 100%;
+        }
+    </style>
+    <div style="margin-left: 10px;">
+        <button type="button" style="display: none;" id="live-item-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'live-item-all')"><img class="pp-nav-icon" style="width: 22px;" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/rss-symbol.svg"><?php echo htmlspecialchars(__('Hidden button', 'powerpress')); ?></button>
+        <div id="live-item-all" class="pp-sidenav-tab active" style="width: 100%;">
+            <h1 class="pp-heading"><?php echo __('Live Item Tag', 'powerpress'); ?></h1>
+            <?php if ($litError) {
+                ?>
+                <div class="alert alert-danger" role="alert">
+                    <span><?php echo __($litErrorMsg, 'powerpress'); ?></span>
+                </div>
+            <?php } ?>
+            <p><?php echo __('This is a new initiative as part of Podcasting 2.0. The Live Item tag is for those with a live component to your show, whether it be an audio stream or a video stream. It is important to know that only apps that designate the LIT function at NewPodcastApps.com support this.', 'powerpress'); ?></p>
+            <p><?php echo __('Going live is a bigger part of podcasting now. What has been developed by Podcasting 2.0 is the ability for you to show up as live in the supported apps. Giving those listeners the ability to be notified in supported podcasting apps that you are live to be able to listen or watch within the podcasting apps that support this.', 'powerpress'); ?></p>
+            <div class="col">
+                <div class="row">
+                    <input type="hidden" name="Feed[live_item][enabled]" value="0">
+                    <input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="Feed[live_item][enabled]" value="1" <?php echo ( !empty($lit['enabled']) && $lit['enabled'] != '0' ?' checked':''); ?>>
+                    <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em; display: flex; align-items: center; justify-content: flex-start;"">
+                        <p class="pp-main">
+                            Enable Live Item Feature
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__('By enabling this, you will notify apps of the status of your event, be it Pending, Live, or Ended.', 'powerpress')); ?></span>
+                            </div>
+                        </p>
+                    </div>
+                </div>
+                <hr style="margin-left: -15px; margin-right: -15px;"/>
+                <div class="row">
+                    <h2><?php echo __('Live Item Settings', 'powerpress'); ?></h2>
+                </div>
+                <div class="row">
+                    <div class="col-lg-2 pl-0">
+                        <label for="lit-status" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Status", "powerpress"); ?></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;">
+                                    <?php echo esc_html(__("You must set your statuses for each part of the process.
+                                            Switching from Pending to Live to Ended is not automated.
+                                            You have to make these status changes to inform platforms of the current Live status.", "powerpress")); ?>
+                                    <br />
+                                    <br />
+                                    <?php echo __("Pending: Announce the parameters of when you expect to go live. This can be set hours or days before the event.", "powerpress")?>
+                                    <br/>
+                                    <br />
+                                    <?php echo __("Live: When you are moments away from going live, update your setting to Live. This will let the supported apps know that you are truly going live. Please note that deviations on when you are expected to go live and when you actually do can change. This will inform the apps you are indeed live.", "powerpress")?>
+                                    <br />
+                                    <br />
+                                    <?php echo __("Ended: Inform apps that your Live show has ended.", "powerpress")?>
+                                </span>
+                            </div>
+                        </label>
+                        <input type="hidden" name="Feed[live_item][old_status]" value="<?php echo !empty($lit['status']) ? $lit['status'] : 'Pending'; ?>" />
+                        <input type="hidden" name="Feed[live_item][podping_status]" value="<?php echo isset($lit['podping_status']) ? $lit['podping_status'] : -1; ?>" />
+                        <select name="Feed[live_item][status]" id="lit-status" class="pp-settings-select" style="width: 100% !important; font-size: 95%;">
+                            <option <?php echo (!empty($lit['status']) && $lit['status']  == 'Pending') || empty($lit['status']) ? 'selected' : '' ?> value="Pending"><?php echo __("Pending", "powerpress"); ?></option>
+                            <option <?php echo !empty($lit['status']) && $lit['status'] == 'Live' ? 'selected' : '' ?> value="Live"><?php echo __("Live", "powerpress"); ?></option>
+                            <option <?php echo !empty($lit['status']) && $lit['status'] == 'Ended' ? 'selected' : '' ?> value="Ended"><?php echo __("Ended", "powerpress"); ?></option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 pl-0"></div>
+                    <div class="col-lg-8 pl-0">
+                        <input type="hidden" name="Feed[live_item][guid]" value="<?php echo !empty($lit['guid']) ? $lit['guid'] : ''; ?>">
+                        <label for="lit-guid" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Live Item Guid", "powerpress"); ?></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__('Like every Podcast, Podcasting 2.0 assigns a GUID for your live events. This is informational only and highly technical but this GUID will stay with your live events for the life of your show.', 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <p><?php echo !empty($lit['guid']) ? $lit['guid'] : __("Your GUID will be created once you give your live item a title.", "powerpress"); ?></p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-4 pl-0">
+                        <label for="lit-start-date" style="margin: 0;"><h3><?php echo __("Start Date/Time", "powerpress"); ?><span style="color: red;">*</span></h3></label>
+                        <input id="lit-start-date" name="Feed[live_item][start_date_time]" class="pp-settings-text-input" type="datetime-local" value="<?php echo !empty($lit['start_date_time']) ? $lit['start_date_time'] : "" ?>" />
+                    </div>
+                    <div class="col-lg-4 pl-0">
+                        <label for="lit-end-date" style="margin: 0;"><h3><?php echo __("End Date/Time", "powerpress"); ?><span style="color: red;">*</span></h3></label>
+                        <input id="lit-end-date" name="Feed[live_item][end_date_time]" class="pp-settings-text-input" type="datetime-local" value="<?php echo !empty($lit['end_date_time']) ? $lit['end_date_time'] : "" ?>" />
+                    </div>
+                    <div class="col-lg-4 pl-0">
+                        <label for="lit-timezone" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Timezone", "powerpress"); ?><span style="color: red;">*</span></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__('Note: (EST, CST, MST, and PST) are from March 12th to Nov 15th, with (EDT, CDT, MDT, and PDT) from Nov 16th to March 11th)', 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <?php printTimezoneSelector(!empty($lit['timezone']) ? $lit['timezone'] : 'EST'); ?>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-12 pl-0">
+                        <label for="lit-title" style="margin: 0;"><h3><?php echo __("Livestream Title", "powerpress"); ?><span style="color: red;">*</span></h3></label>
+                        <input id="lit-title" maxlength="100" class="pp-settings-text-input" type="text" name="Feed[live_item][title]" value="<?php echo !empty($lit['title']) ? htmlspecialchars($lit['title']) : ''; ?>" maxlength="50" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-2 pl-0 pr-0">
+                        <label for="lit-stream-type" style="margin: 0;"><h3><?php echo __("Stream Type", "powerpress"); ?><span style="color: red;">*</span></h3></label>
+                        <select id="lit-stream-type" name="Feed[live_item][stream_type]" class="pp-settings-select" style="width: 100% !important; font-size: 95%;">
+                            <option <?php echo (!empty($lit['stream_type']) && $lit['stream_type'] == 'audio/mpeg') || empty($lit['stream_type']) ? 'selected' : '' ?> value="audio/mpeg">Audio - .mp3</option>
+                            <option <?php echo !empty($lit['stream_type']) && $lit['stream_type'] == 'audio/x-m4a' ? 'selected' : '' ?> value="audio/x-m4a">Audio - .m4a</option>
+                            <option <?php echo !empty($lit['stream_type']) && $lit['stream_type'] == 'video/mp4' ? 'selected' : '' ?> value="video/mp4">Video - .mp4</option>
+                            <option <?php echo !empty($lit['stream_type']) && $lit['stream_type'] == 'application/x-mpegURL' ? 'selected' : '' ?> value="application/x-mpegURL">HLS - .m3u8</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-5">
+                        <label for="lit-stream-link" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Audio/Video Steam Link", "powerpress"); ?><span style="color: red;">*</span></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__("This is the link to your livestream. It could be your live audio stream link if you're using Icecast/Shoutcast, or it can be a link to the video endpoint, which is typically an RTMP link. Live video is currently less supported than an audio stream.", 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <input id="lit-stream-link" class="pp-settings-text-input" type="text" name="Feed[live_item][stream_link]" value="<?php echo !empty($lit['stream_link']) ? htmlspecialchars($lit['stream_link']) : ''; ?>" />
+                    </div>
+                    <div class="col-lg-5 pl-0">
+                        <label for="lit-fallback-link" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Fallback Link", "powerpress"); ?><span style="color: red;">*</span></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__("If the podcast app does not support your livestream protocol, you need to link to your live YouTube episode or a dedicated page on your website with the live audio or video stream contained there.", 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <input id="lit-fallback-link" class="pp-settings-text-input" type="text" name="Feed[live_item][fallback_link]" value="<?php echo !empty($lit['fallback_link']) ? htmlspecialchars($lit['fallback_link']) : ''; ?>" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-2 pl-0 pr-0"></div>
+                    <div class="col-lg-5">
+                        <label for="lit-episode-link" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Episode Link (Optional)", "powerpress"); ?></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__("This is a URL to an episode page that supports the live event. If you do not have a dedicated page for your live event, you could push them to a dedicated page that shows the schedule of your live events. You can be creative here. For example: Link to a fallback link.", 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <input id="lit-episode-link" class="pp-settings-text-input" type="text" name="Feed[live_item][episode_link]" value="<?php echo !empty($lit['episode_link']) ? htmlspecialchars($lit['episode_link']) : ''; ?>" />
+                    </div>
+                    <div class="col-lg-5 pl-0">
+                        <label for="lit-cover-art" style="margin: 0; display: flex; align-items: center; justify-content: flex-start;">
+                            <h3><?php echo __("Cover Art (Optional)", "powerpress"); ?></h3>
+                            <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__("This is album art that will only be shown when you are live so if you want to have specific art shown while you live, you can provide a link to it. Minimum 1400x1400, similar to Apple podcast art but solely used for your live events.", 'powerpress')); ?></span>
+                            </div>
+                        </label>
+                        <input id="lit-cover-art" class="pp-settings-text-input" type="text" name="Feed[live_item][cover_art]" value="<?php echo !empty($lit['cover_art']) ? htmlspecialchars($lit['cover_art']) : ''; ?>" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-12 pl-0">
+                        <label for="lit-description" style="margin: 0;"><h3><?php echo __("Description (Optional)", "powerpress"); ?></h3></label>
+                        <textarea id="lit-description" name="Feed[live_item][description]" class="pp-settings-text-input" rows="10"><?php echo !empty($lit['description']) ? htmlspecialchars($lit['description']) : ""; ?></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <?php powerpress_settings_tab_footer(); ?>
+        </div>
+    </div>
+
+    <?php
+}
+
+function printTimezoneSelector($timezoneVal) {
+    $tzlist = DateTimeZone::listAbbreviations();
+    echo '<select name="Feed[live_item][timezone]" id="lit-timezone" class="pp-settings-select" style="width: 100% !important; font-size: 95%;">';
+    foreach ($tzlist as $tz => $value) {
+        if (strtoupper($tz) == $timezoneVal)
+            echo '<option selected value="' . strtoupper($tz) . '">' . strtoupper($tz) . '</option>';
+        else
+            echo '<option value="' . strtoupper($tz) . '">' . strtoupper($tz) . '</option>';
+
+        if ($tz == 'ywt')
+            break;
+    }
+    echo '</select>';
+}
+
+function powerpressadmin_advanced_options($General, $link_account = false)
+{
+	// Break the bottom section here out into it's own function
 	$ChannelsCheckbox = '';
 	if( !empty($General['custom_feeds']) )
 		$ChannelsCheckbox = ' onclick="alert(\''.  __('You must delete all of the Podcast Channels to disable this option.', 'powerpress')  .'\');return false;"';
@@ -135,270 +632,307 @@ jQuery(document).ready(function($) {
 	//if( !empty($General['custom_cat_feeds']) ) // Decided ont to include this warning because it may imply that you have to delete the actual category, which is not true.
 	//	$CategoryCheckbox = ' onclick="alert(\'You must remove podcasting from the categories to disable this option.\');return false;"';
 ?>
-<div style="margin-left: 10px;">
-	<h3>Advanced Options</h3>
-	<div style="margin-left: 50px;">
+<script language="javascript">
+
+jQuery(document).ready( function() {
+	
+	jQuery('.pp-expand-section').click( function(e) {
+		e.preventDefault();
+		
+		if( jQuery(this).hasClass('pp-expand-section-expanded') ) {
+			jQuery(this).removeClass('pp-expand-section-expanded');
+			jQuery(this).parent().next('div').hide(400);
+			jQuery(this).blur();
+		} else {
+			jQuery(this).addClass('pp-expand-section-expanded');
+			jQuery(this).parent().next('div').show(400);
+			jQuery(this).blur();
+		}
+	});
+});
+
+function goToPodcastSEO() {
+    jQuery("#feeds-tab").click();
+    jQuery("#feeds-seo-tab").click();
+    return false;
+}
+</script>
+    <button type="button" style="display: none;" id="advanced-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'advanced-all')"><img class="pp-nav-icon" style="width: 22px;" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/rss-symbol.svg"><?php echo htmlspecialchars(__('Hidden button', 'powerpress')); ?></button>
+	<div id="advanced-all" class="pp-sidenav-tab active">
+        <h1 class="pp-heading"><?php echo __('Advanced Settings', 'powerpress'); ?></h1>
+
+        <div>
+			<input type="hidden" name="General[network_mode]" value="0" />
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[network_mode]" value="1" <?php echo ( !empty($General['network_mode']) ?' checked':''); ?>/>
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('Multi-Program Mode', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('This feature allows you to publish to multiple Blubrry-hosted shows from a single user account.', 'powerpress'); ?></p>
+            </div>
+		</div>
+        <div>
+            <input type="hidden" name="General[use_caps]" value="0" />
+            <input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[use_caps]" value="1" <?php echo ( !empty($General['use_caps']) ?' checked':''); ?>/>
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('User Role Management', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Adding User Role Management will allow administrators, editors and authors access to create and configure podcast episodes. 
+                    This feature is supported by WordPress Roles and Capabilities.', 'powerpress'); ?>
+                </p>
+            </div>
+        </div>
 		<div>
-			<input type="checkbox" name="NULL[player_options]" value="1" checked disabled /> 
-			<strong><?php echo __('Audio Player Options', 'powerpress'); ?></strong> - 
-			<?php echo __('Select from 6 different web based audio players.', 'powerpress'); ?> 
-			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)</span>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="NULL[import_podcast]" value="1" checked disabled />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_import_feed.php'); ?>"><?php echo __('Import Podcast', 'powerpress'); ?></a></p>
+                <p class="pp-sub"><?php echo __('Import podcast feed from SoundCloud, LibSyn, PodBean or other podcast service.', 'powerpress'); ?></p>
+            </div>
 		</div>
 		<div>
-			<input type="checkbox" name="NULL[video_player_options]" value="1" checked disabled /> 
-			<strong><?php echo __('Video Player Options', 'powerpress'); ?></strong> - 
-			<?php echo __('Select from 2 different web based video players.', 'powerpress'); ?> 
-			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)</span>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="NULL[migrate_media]" value="1" checked disabled />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_migrate.php'); ?>"><?php echo __('Migrate Media', 'powerpress'); ?></a></p>
+                <p class="pp-sub"><?php echo __('Migrate media files to Blubrry Podcast Media Hosting with only a few clicks.', 'powerpress'); ?></p>
+            </div>
 		</div>
 		<div>
-			<input type="checkbox" name="General[channels]" value="1" <?php echo ($General['channels']?' checked':''); echo $ChannelsCheckbox; ?> /> 
-			<strong><?php echo __('Custom Podcast Channels', 'powerpress'); ?></strong> - 
-			<?php echo __('Manage multiple media files and/or formats to one blog post.', 'powerpress'); ?> 
-			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)</span>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="NULL[podcasting_seo]" value="1" checked disabled />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><a id="advanced-tab-seo-link" onclick="goToPodcastSEO();return false;"><?php echo __('Podcasting SEO', 'powerpress'); ?></a></p>
+                <p class="pp-sub"><?php echo __('Optimize how your podcast appears in Internet search results.', 'powerpress'); ?></p>
+            </div>
+		</div>
+		
+		<div>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="NULL[player_options]" value="1" checked disabled />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('Audio Player Options', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Select from 3 different web based audio players.', 'powerpress'); ?>
+                    <b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_player.php&sp=1'); ?>">(<?php echo __('configure audio player', 'powerpress'); ?>)</a></b></p>
+            </div>
 		</div>
 		<div>
-			<input type="checkbox" name="General[cat_casting]" value="1" <?php echo ($General['cat_casting']?' checked':'');  echo $CategoryCheckbox;  ?> /> 
-			<strong><?php echo __('Category Podcasting', 'powerpress'); ?></strong> - 
-			<?php echo __('Manage category podcast feeds.', 'powerpress'); ?> 
-			<span style="font-size: 85%;">(<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)</span>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="NULL[video_player_options]" value="1" checked disabled />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('Video Player Options', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Select from 3 different web based video players.', 'powerpress'); ?>
+                <b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_videoplayer.php&sp=1'); ?>">(<?php echo __('configure video player', 'powerpress'); ?>)</a></b></p>
+            </div>
 		</div>
+		<div>
+			<input type="hidden" name="General[disable_wptexturize]" value="0" />
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[disable_wptexturize]" value="1" <?php echo ( !empty($General['disable_wptexturize']) ?' checked':''); ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <div style="display: flex; align-items: center;">
+                    <p class="pp-main" style="margin: 0;"><?php echo __('Disable Smart Typography', 'powerpress'); ?></p>
+                    <div class="pp-tooltip-right" style="height: 16px; width: 16px; margin-left: 5px;">i
+                        <span class="text-pp-tooltip" style="top: -50%; min-width: 250px;"><?php echo esc_html(__('PowerPress uses a WordPress feature which automatically converts straight quotes into "smart" punctuation. Some publishers require plain ASCII characters, so this option disables that behavior in podcast feeds.', 'powerpress')); ?></span>
+                    </div>
+                </div>
+                <p class="pp-sub"><?php echo __('Keeps quotes and punctuation exactly as you entered them in RSS feeds. Helpful if you submit content to syndication partners that don\'t allow "smart" punctuation (e.g., AP, NYT).', 'powerpress'); ?></p>
+            </div>
+		</div>
+		<div>
+			<input type="hidden" name="General[channels]" value="0" />
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[channels]" value="1" <?php echo ( !empty($General['channels']) ?' checked':''); echo $ChannelsCheckbox; ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('Custom Podcast Channels', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Manage multiple media files and/or formats to one blog post.', 'powerpress'); ?>
+                <?php if( empty($General['channels']) ) { ?>
+                (<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)
+                <?php } else { ?>
+                <b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_customfeeds.php'); ?>">(<?php echo __('configure podcast channels', 'powerpress'); ?>)</a></b>
+                <?php } ?>
+                </p>
+            </div>
+		</div>
+		<div>
+			<input type="hidden" name="General[cat_casting]" value="0" />
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[cat_casting]" value="1" <?php echo ( !empty($General['cat_casting']) ?' checked':'');  echo $CategoryCheckbox;  ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('Category Podcasting', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Manage podcasting for specific categories.', 'powerpress'); ?>
+                <?php if( empty($General['cat_casting']) ) { ?>
+                (<?php echo __('feature will appear in left menu when enabled', 'powerpress'); ?>)
+                <?php } else { ?>
+                <b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_categoryfeeds.php'); ?>">(<?php echo __('configure podcast categories', 'powerpress'); ?>)</a></b>
+                <?php } ?>
+                </p>
+            </div>
+		</div>
+		
+		
+		<?php if (!empty($General['taxonomy_podcasting'])) { ?>
+		<div id="pp-taxonomy-podcasting-section">
+			<input type="hidden" name="General[taxonomy_podcasting]" value="1" />
+			<input class="pp-settings-checkbox pp-deprecated-feature-checkbox" data-feature="taxonomy_podcasting" style="margin-top: 3em;" type="checkbox" value="1" checked />
+			<div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+				<p class="pp-main"><?php echo __('Taxonomy Podcasting', 'powerpress'); ?></p>
+				<p class="pp-sub"><?php echo __('Manage podcasting for specific taxonomies.', 'powerpress'); ?>
+				<b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_taxonomyfeeds.php'); ?>">(<?php echo __('configure taxonomy podcasting', 'powerpress'); ?>)</a></b>
+				</p>
+				<p class="pp-sub" style="color: #996800; font-style: italic;"><?php echo __("We're phasing this out. If you disable it, it can't be re-enabled later.", 'powerpress'); ?></p>
+			</div>
+		</div>
+		<?php } ?>
+		<?php if (!empty($General['posttype_podcasting'])) { ?>
+		<div id="pp-posttype-podcasting-section">
+			<input type="hidden" name="General[posttype_podcasting]" value="1" />
+			<input class="pp-settings-checkbox pp-deprecated-feature-checkbox" data-feature="posttype_podcasting" style="margin-top: 3em;" type="checkbox" value="1" checked />
+			<div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+				<p class="pp-main"><?php echo __('Post Type Podcasting', 'powerpress'); ?></p>
+				<p class="pp-sub"><?php echo __('Manage podcasting for specific post types.', 'powerpress'); ?>
+				<b><a href="<?php echo admin_url('admin.php?page=powerpress/powerpressadmin_posttypefeeds.php'); ?>">(<?php echo __('configure post type podcasting', 'powerpress'); ?>)</a></b>
+				</p>
+				<p class="pp-sub" style="color: #996800; font-style: italic;"><?php echo __("We're phasing this out. If you disable it, it can't be re-enabled later.", 'powerpress'); ?></p>
+			</div>
+		</div>
+		<?php } ?>
+
+		<!-- DEPRECATED FEATURE CONFIRMATION MODAL -->
+		<?php if (!empty($General['taxonomy_podcasting']) || !empty($General['posttype_podcasting'])) { ?>
+		<div id="pp-deprecated-feature-modal" class="pp-modal" style="display:none;">
+			<div class="pp-modal-content">
+				<h3><?php echo __('Disable deprecated feature?', 'powerpress'); ?></h3>
+				<p><?php echo __("If you turn this off, you won't be able to re-enable it later.", 'powerpress'); ?></p>
+				<div class="pp-modal-options">
+					<label><input type="radio" name="pp_deprecated_confirm" value="keep" checked /> <?php echo __('Keep Enabled', 'powerpress'); ?></label>
+					<label><input type="radio" name="pp_deprecated_confirm" value="disable" /> <?php echo __('Disable', 'powerpress'); ?></label>
+				</div>
+				<div class="pp-modal-actions">
+					<button type="button" id="pp-deprecated-confirm-btn" class="button button-primary"><?php echo __('Confirm', 'powerpress'); ?></button>
+				</div>
+			</div>
+		</div>
+		<input type="hidden" id="pp-deprecated-nonce" value="<?php echo wp_create_nonce('powerpress-disable-deprecated'); ?>" />
+		<?php } ?>
+		<div>
+			<input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[playlist_player]" value="1" <?php echo ( !empty($General['playlist_player']) ?' checked':''); ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('PowerPress Playlist Player', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Create playlists for your podcasts.', 'powerpress'); ?>
+                <b><a href="https://blubrry.com/support/powerpress-documentation/powerpress-playlist-shortcode/" target="_blank">(<?php echo __('learn more', 'powerpress'); ?>)</a></b>
+                </p>
+            </div>
+		</div>
+        <div>
+            <input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[powerpress_network]" value="1" <?php echo ( !empty($General['powerpress_network']) ?' checked':''); ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php echo __('PowerPress Network', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php echo __('Create a network of podcasts.', 'powerpress'); ?>
+                    <?php if (empty($General['powerpress_network'])): ?>
+                        (<?php _e('feature will appear in left menu when enabled', 'powerpress'); ?>)
+                        <b><a href="https://blubrry.com/support/powerpress-documentation/podcast-network/" target="_blank">(<?php echo __('learn more', 'powerpress'); ?>)</a></b>
+                    <?php else: ?>
+                        <b><a href="<?php echo admin_url('admin.php?page=network-plugin'); ?>">(<?php _e('Configure PowerPress Network', 'powerpress'); ?>)</a></b>
+                    <?php endif; ?>
+                </p>
+            </div>
+        </div>
+        <div>
+            <input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[powerpress_accept_json]" value="1" <?php echo ( !empty($General['powerpress_accept_json']) ?' checked':''); ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php esc_html_e('Allow JSON uploads', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php esc_html_e('Check this box if you plan to upload chapter files to your WordPress site.', 'powerpress'); ?>
+                </p>
+            </div>
+        </div>
+        <div>
+            <input class="pp-settings-checkbox" style="margin-top: 3em;" type="checkbox" name="General[powerpress_self_hosted_media]" value="1" <?php echo ( !empty($General['powerpress_self_hosted_media']) ?' checked':''); ?> />
+            <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 2em;">
+                <p class="pp-main"><?php esc_html_e('Allow media on this site\'s own domain when it resolves to a private address', 'powerpress'); ?></p>
+                <p class="pp-sub"><?php esc_html_e('Check this box if your podcast media is served from this WordPress site\'s own domain and that domain resolves to a private address on your network (split DNS). Other private addresses stay blocked.', 'powerpress'); ?>
+                </p>
+            </div>
+        </div>
+        <?php
+        powerpressadmin_edit_media_statistics($General);
+        powerpress_settings_tab_footer(); ?>
 	</div>
-</div>
 
 <?php
-	if( $General['timestamp'] > 0 && $General['timestamp'] < ( time()- (60*60*24*14) ) ) // Lets wait 14 days before we annoy them asking for support
-	{
-?>
-<div style="margin-left: 10px;">
-	<h3 style="margin-bottom: 5px;"><?php echo __('Like The Plugin?', 'powerpress'); ?></h3>
-	<p style="margin-top: 0;">
-		<?php echo __('This plugin is great, don\'t you think? If you like the plugin we\'d be ever so grateful if you\'d give it your support. Here\'s how:', 'powerpress'); ?>
-	</p>
-	<ul id="powerpress_support">
-		<li><?php echo sprintf(__('Rate this plugin 5 stars in the %s.', 'powerpress'), 
-			'<a href="http://wordpress.org/extend/plugins/powerpress/" target="_blank">'. __('WordPress Plugins Directory', 'powerpress') .'</a>');
-		
-		?>
-		</li>
-		<li><?php echo __('Tell the world about PowerPress by writing about it on your blog', 'powerpress'); ?>, 
-		<a href="http://twitter.com/home/?status=<?php echo urlencode( __('I\'m podcasting with Blubrry PowerPress (http://blubrry.com/powerpress/) #powerpress #wordpress', 'powerpress') ); ?>" target="_blank"><?php echo __('Twitter', 'powerpress'); ?></a>, 
-		<a href="http://www.facebook.com/share.php?u=<?php echo urlencode('http://www.blubrry.com/powerpress/'); ?>&t=<?php echo urlencode( __('I podcast with Blubrry PowerPress', 'powerpress')); ?>" target="_blank"><?php echo __('Facebook', 'powerpress'); ?></a>,
-		<a href="http://digg.com/submit?phase=2&url=<?php echo urlencode('http://www.blubrry.com/powerpress'); ?>&title=<?php echo urlencode( __('Blubrry PowerPress Podcasting Plugin for WordPress', 'powerpress') ); ?>" target="_blank"><?php echo __('Digg', 'powerpress'); ?></a>,
-		etc...</li>
-		<li><a href="http://www.blubrry.com/contact.php" target="_blank"><?php echo __('Send us feedback', 'powerpress'); ?></a> (<?php echo __('we love getting suggestions for new features!', 'powerpress'); ?>)</li>
-	</ul>
-</div>
-<?php
-	}
 }
 
-function powerpressadmin_edit_entry_options($General)
+function powerpressadmin_experimental_options($General, $feed_slug = 'podcast', $link_account = false)
 {
-	if( !isset($General['default_url']) )
-		$General['default_url'] = '';
-	if( !isset($General['episode_box_mode']) )
-		$General['episode_box_mode'] = 0; // Default not set, 1 = no duration/file size, 2 = yes duration/file size (default if not set)
-	if( !isset($General['episode_box_embed']) )
-		$General['episode_box_embed'] = 0;
-	if( !isset($General['set_duration']) )
-		$General['set_duration'] = 0;
-	if( !isset($General['set_size']) )
-		$General['set_size'] = 0;
-	if( !isset($General['auto_enclose']) )
-		$General['auto_enclose'] = 0;
-	if( !isset($General['episode_box_player_size']) )
-		$General['episode_box_player_size'] = 0;
-?>
-<h3><?php echo __('Episode Entry Options', 'powerpress'); ?></h3>
+    $valueError = isset($General['value_error']) ? $General['value_error'] : "no";
+    $valueError = $valueError == "yes";
+    $valueErrorMsg = isset($General['value_error_message']) ? $General['value_error_message'] : "";
+    ?>
+    <style>
+        .value-btn:hover {
+            cursor: pointer;
+        }
+    </style>
+    <div style="margin-left: 10px;">
+        <button type="button" style="display: none;" id="experimental-default-open" class="pp-sidenav-tablinks active" onclick="sideNav(event, 'experimental-all')"><img class="pp-nav-icon" style="width: 22px;" alt="" src="<?php echo powerpress_get_root_url(); ?>images/settings_nav_icons/rss-symbol.svg"><?php echo htmlspecialchars(__('Hidden button', 'powerpress')); ?></button>
+        <div id="experimental-all" class="pp-sidenav-tab active">
+            <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
+                <h1 class="pp-heading"><?php echo __('Value4Value (V4V)', 'powerpress'); ?></h1>
+                <a href="https://blubrry.com/support/podcasting-2-0-introduction/" style="color: inherit; text-decoration: none;" target="_blank"><div class="pp-tooltip-right" style="height: 20px; width: 20px; margin: 1ch 0 0 1ch;">i</div></a>
+            </div>
 
+            <?php
+            if ($valueError) {
+            ?>
+                <div class="alert alert-danger" role="alert">
+                    <span><?php echo __($valueErrorMsg, 'powerpress'); ?></span>
+                </div>
+            <?php } ?>
+            <div class="row mr-0 ml-0">
+                <p class="pp-sub">
+                    <?php
+                    echo __('The Value Tag is part of the Podcasting 2.0 initiative geared at helping podcasters receive contributions from their listeners.
+                We highly recommend you review our dedicated documentation on the Value Tag as it is a complex topic.
+                Blubrry has partnered with Alby to participate in the Value 4 Value podcast model. Signing up with Alby 
+                    Signing up with ', 'powerpress');
+                    echo '<a href="http://getalby.com/">'.__('Alby', 'powerpress').'</a> ';
+                    echo __('gives you the code snippet you need in the Value Tag box. There is a small monthly fee to have an Alby Hub/Wallet.', 'powerpress');
+                    ?>
+                </p>
+            </div>
+            <div class="row mr-0 ml-0 mt-4">
+                <p class="pp-sub">
+                    <?php
+                    echo __('Alby and Fountain users only need to enter their Alby or Fountain address and click the arrow, and we will pre-populate the appropriate fields.', 'powerpress');
+                    ?>
+                </p>
+            </div>
+            <div class="row mr-0 ml-0 mt-4">
+                <p class="pp-sub">
+                    <?php echo __('Note:', 'powerpress'); ?>
+                    <?php echo __('Powerpress adds an automatic 3% split to support the development of the plug-in . Thanks for your support!', 'powerpress'); ?>
+                </p>
+            </div>
+            <div class="row mr-0 ml-0 mt-4">
+                <p class="pp-sub">
+                    <strong><?php echo __('Warning:', 'powerpress'); ?></strong>
+                    <?php echo __('For those entering the data manually, you should check with your vendor on the valid entries for each field.', 'powerpress'); ?>
+                </p>
+            </div>
 
-<table class="form-table">
-<tr valign="top">
-<th scope="row">
+            <!-- 
+            Value4Value Template Renderer
+            -->
+            <?php
+            powerpress_render_template([
+                'type' => 'v4v',
+                'context' => 'channel',
+                'FeedSlug' => $feed_slug,
+                'Data' => $General,
+                'NamePrefix' => "Feed",
+                'hide_section_header' => true,
+                'show_inherit_checkbox' => false
+            ]);
+            ?>
+            <?php powerpress_settings_tab_footer(); ?>
+        </div>
+    </div>
+    <script defer>
+        document.addEventListener('DOMContentLoaded', function() {
+            initValueRecipientManager( '<?php echo $feed_slug; ?>');
+        });
+    </script>
 
-<?php echo __('Podcast Entry Box', 'powerpress'); ?></th> 
-<td>
-	<p style="margin-top: 5px;">
-		<?php echo __('Configure your podcast episode entry box with the options that fit your needs.', 'powerpress'); ?>
-	</p>
-				<div id="episode_box_mode_adv">
-				
-					<p style="margin-top: 15px;"><input class="episode_box_option" name="Null[ignore]" type="checkbox" value="1" checked onclick="return false" onkeydown="return false" /> <?php echo __('Media URL', 'powerpress'); ?>
-						(<?php echo __('Specify URL to episode\'s media file', 'powerpress'); ?>)</p>
-					
-					<p style="margin-top: 15px;"><input id="episode_box_cover_image" class="episode_box_option" name="General[episode_box_mode]" type="checkbox" value="2" <?php if( @$General['episode_box_mode'] != 1 ) echo ' checked'; ?> /> <?php echo __('Media File Size and Duration', 'powerpress'); ?>
-						(<?php echo __('Specify episode\'s media file size and duration', 'powerpress'); ?>)</p>
-						
-					<p style="margin-top: 15px; margin-bottom: 0;"><input id="episode_box_embed" class="episode_box_option" name="General[episode_box_embed]" type="checkbox" value="1"<?php if( !empty($General['episode_box_embed']) ) echo ' checked'; ?> onclick="SelectEmbedField(this.checked);"  /> <?php echo __('Embed Field', 'powerpress'); ?>
-						(<?php echo __('Enter embed code from sites such as YouTube, Viddler and Blip.tv', 'powerpress'); ?>)</p>
-							<p style="margin-top: 5px; margin-left: 20px; font-size: 90%;"><input id="embed_replace_player" class="episode_box_option" name="General[embed_replace_player]" type="checkbox" value="1"<?php if( !empty($General['embed_replace_player']) ) echo ' checked'; ?> /> <?php echo __('Replace Player with Embed', 'powerpress'); ?>
-								(<?php echo __('Do not display default player if embed present for episode.', 'powerpress'); ?>)</p>
-					
-					<p style="margin-top: 15px;"><input id="episode_box_player_links_options" class="episode_box_option" name="episode_box_player_links_options" type="checkbox" value="1"<?php if( !empty($General['episode_box_no_player_and_links']) || !empty($General['episode_box_no_player']) || !empty($General['episode_box_no_links']) ) echo ' checked'; ?> /> <?php echo __('Display Player and Links Options', 'powerpress'); ?>
-					</p>
-					<div id="episode_box_player_links_options_div" style="margin-left: 20px;<?php if( empty($General['episode_box_no_player_and_links']) && empty($General['episode_box_no_player']) && empty($General['episode_box_no_links']) ) echo 'display:none;'; ?>">
-						
-						<p style="margin-top: 0px; margin-bottom: 5px;"><input id="episode_box_no_player_and_links" class="episode_box_option" name="General[episode_box_no_player_and_links]" type="checkbox" value="1"<?php if( !empty($General['episode_box_no_player_and_links']) ) echo ' checked'; ?> /> <?php echo htmlspecialchars(__('No Player & Links Option', 'powerpress')); ?>
-							(<?php echo __('Disable media player and links on a per episode basis', 'powerpress'); ?>)</p>
-						
-						<p style="margin-top: 0; margin-bottom: 0; margin-left: 20px;"><?php echo __('- or -', 'powerpress'); ?></p>
-						
-						<p style="margin-top: 5px;  margin-bottom: 10px;"><input id="episode_box_no_player" class="episode_box_option episode_box_no_player_or_links" name="General[episode_box_no_player]" type="checkbox" value="1"<?php if( !empty($General['episode_box_no_player']) ) echo ' checked'; ?> /> <?php echo __('No Player Option', 'powerpress'); ?>
-							(<?php echo __('Disable media player on a per episode basis', 'powerpress'); ?>)</p>
-						
-						<p style="margin-top: 5px;  margin-bottom: 20px;"><input id="episode_box_no_links" class="episode_box_option episode_box_no_player_or_links" name="General[episode_box_no_links]" type="checkbox" value="1"<?php if( !empty($General['episode_box_no_links']) ) echo ' checked'; ?> /> <?php echo __('No Links Option', 'powerpress'); ?>
-							(<?php echo __('Disable media links on a per episode basis', 'powerpress'); ?>)</p>
-						
-					</div>
-				
-					<p style="margin-top: 15px;"><input id="episode_box_cover_image" class="episode_box_option" name="General[episode_box_cover_image]" type="checkbox" value="1"<?php if( @$General['episode_box_cover_image'] ) echo ' checked'; ?> /> <?php echo __('Video Poster Image', 'powerpress'); ?>
-						(<?php echo __('Specify URL to poster artwork specific to each episode', 'powerpress'); ?>)</p>
-						
-					<p style="margin-top: 15px;"><input id="episode_box_player_size" class="episode_box_option" name="General[episode_box_player_size]" type="checkbox" value="1"<?php if( @$General['episode_box_player_size'] ) echo ' checked'; ?> /> <?php echo __('Player Width and Height', 'powerpress'); ?> <?php echo powerpressadmin_new(); ?>
-						(<?php echo __('Customize player width and height on a per episode basis', 'powerpress'); ?>)</p>
-					
-					<p style="margin-top: 15px;"><input id="episode_box_keywords" class="episode_box_option" name="General[episode_box_keywords]" type="checkbox" value="1"<?php if( !empty($General['episode_box_keywords']) ) echo ' checked'; ?> /> <?php echo __('iTunes Keywords Field', 'powerpress'); ?>
-						(<?php echo __('Leave unchecked to use your blog post tags', 'powerpress'); ?>)</p>
-					<p style="margin-top: 15px;"><input id="episode_box_subtitle" class="episode_box_option" name="General[episode_box_subtitle]" type="checkbox" value="1"<?php if( !empty($General['episode_box_subtitle']) ) echo ' checked'; ?> /> <?php echo __('iTunes Subtitle Field', 'powerpress'); ?>
-						(<?php echo __('Leave unchecked to use the first 250 characters of your blog post', 'powerpress'); ?>)</p>
-					<p style="margin-top: 15px;"><input id="episode_box_summary" class="episode_box_option" name="General[episode_box_summary]" type="checkbox" value="1"<?php if( !empty($General['episode_box_summary']) ) echo ' checked'; ?> /> <?php echo __('iTunes Summary Field', 'powerpress'); ?>
-						(<?php echo __('Leave unchecked to use your blog post', 'powerpress'); ?>)</p>
-					<p style="margin-top: 15px;"><input id="episode_box_author" class="episode_box_option" name="General[episode_box_author]" type="checkbox" value="1"<?php if( !empty($General['episode_box_author']) ) echo ' checked'; ?> /> <?php echo __('iTunes Author Field', 'powerpress'); ?>
-						(<?php echo __('Leave unchecked to the post author name', 'powerpress'); ?>)</p>
-					<p style="margin-top: 15px;"><input id="episode_box_explicit" class="episode_box_option" name="General[episode_box_explicit]" type="checkbox" value="1"<?php if( !empty($General['episode_box_explicit']) ) echo ' checked'; ?> /> <?php echo __('iTunes Explicit Field', 'powerpress'); ?>
-						(<?php echo __('Leave unchecked to use your feed\'s explicit setting', 'powerpress'); ?>)</p>	
-					
-					<em><?php echo __('NOTE: An invalid entry into any of the iTunes fields may cause problems with your iTunes listing. It is highly recommended that you validate your feed using feedvalidator.org everytime you modify any of the iTunes fields listed above.', 'powerpress'); ?></em><br />
-					<em><strong><?php echo __('USE THE ITUNES FIELDS ABOVE AT YOUR OWN RISK.', 'powerpress'); ?></strong></em>
-				</div>
-				
-
-</td>
-</tr>
-</table>
-<script language="javascript">
-SelectEmbedField(<?php echo $General['episode_box_embed']; ?>);
-</script>
-
-<?php
-	
-	$AdvanecdOptions = false;
-	if( !empty($General['default_url']) )
-		$AdvanecdOptions = true;
-	if( !empty($General['set_duration']) )
-		$AdvanecdOptions = true;
-	if( !empty($General['set_size']) )
-		$AdvanecdOptions = true;
-	if( !empty($General['auto_enclose']) )
-		$AdvanecdOptions = true;
-	if( !empty($General['permalink_feeds_only']) )
-		$AdvanecdOptions = true;
-		
-
-	if( !$AdvanecdOptions ) {
-?>
-	<div style="margin-left: 10px; font-weight: bold;"><a href="#" onclick="document.getElementById('advanced_basic_options').style.display='block';return false;"><?php echo __('Show Advanced Episode Entry Settings', 'powerpress'); ?></a></div>
-<?php } ?>
-<!-- start advanced features -->
-<div id="advanced_basic_options" <?php echo ($AdvanecdOptions?'':'style="display:none;"'); ?>>
-<table class="form-table">
-<tr valign="top">
-<th scope="row"><?php echo __('Default Media URL', 'powerpress'); ?></th> 
-<td>
-	<input type="text" style="width: 80%;" name="General[default_url]" value="<?php echo $General['default_url']; ?>" maxlength="250" />
-	<p><?php echo __('e.g. http://example.com/mediafolder/', 'powerpress'); ?></p>
-	<p><?php echo __('URL above will prefix entered file names that do not start with \'http://\'. URL above must end with a trailing slash. You may leave blank if you always enter the complete URL to your media when creating podcast episodes.', 'powerpress'); ?>
-	</p>
-</td>
-</tr>
-</table>
-
-<div id="episode_entry_settings">
-<table class="form-table">
-<tr valign="top">
-<th scope="row">
-
-<?php echo __('File Size Default', 'powerpress'); ?></th> 
-<td>
-		<select name="General[set_size]" class="bpp_input_med">
-<?php
-$options = array(0=>__('Auto detect file size', 'powerpress'), 1=>__('User specify', 'powerpress') );
-	
-while( list($value,$desc) = each($options) )
-	echo "\t<option value=\"$value\"". ($General['set_size']==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-		</select> (<?php echo __('specify default file size option when creating a new episode', 'powerpress'); ?>)
-</td>
-</tr>
-
-<tr valign="top">
-<th scope="row">
-<?php echo __('Duration Default', 'powerpress'); ?></th> 
-<td>
-		<select name="General[set_duration]" class="bpp_input_med">
-<?php
-$options = array(0=>__('Auto detect duration (mp3\'s only)', 'powerpress'), 1=>__('User specify', 'powerpress'), -1=>__('Not specified (not recommended)', 'powerpress') );
-	
-while( list($value,$desc) = each($options) )
-	echo "\t<option value=\"$value\"". ($General['set_duration']==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-		</select> (<?php echo __('specify default duration option when creating a new episode', 'powerpress'); ?>)
-</td>
-</tr>
-</table>
-</div>
-
-<table class="form-table">
-<tr valign="top">
-<th scope="row">
-<?php echo __('Auto Add Media', 'powerpress'); ?></th> 
-<td>
-		<select name="General[auto_enclose]" class="bpp_input_med">
-<?php
-$options = array(0=>__('Disabled (default)', 'powerpress'), 1=>__('First media link found in post content', 'powerpress'), 2=>__('Last media link found in post content', 'powerpress') );
-	
-while( list($value,$desc) = each($options) )
-	echo "\t<option value=\"$value\"". ($General['auto_enclose']==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-		</select>
-		<p><?php echo __('When enabled, the first or last media link found in the post content is automatically added as your podcast episode.', 'powerpress'); ?></p>
-		<p style="margin-bottom: 0;"><em><?php echo __('NOTE: Use this feature with caution. Links to media files could unintentionally become podcast episodes.', 'powerpress'); ?></em></p>
-		<p><em><?php echo __('WARNING: Episodes created with this feature will <u>not</u> include Duration (total play time) information.', 'powerpress'); ?></em></p>
-</td>
-</tr>
-<?php
-		global $wp_rewrite;
-		if( $wp_rewrite->permalink_structure ) // Only display if permalinks is enabled in WordPress
-		{
-?>
-<tr valign="top">
-<th scope="row">
-<?php echo __('Podcast Permalinks', 'powerpress'); ?></th> 
-<td>
-		<select name="General[permalink_feeds_only]" class="bpp_input_med">
-<?php
-$options = array(0=>__('Default WordPress Behavior', 'powerpress'), 1=>__('Match Feed Name to Page/Category', 'powerpress') );
-	
-while( list($value,$desc) = each($options) )
-	echo "\t<option value=\"$value\"". ($General['permalink_feeds_only']==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-		</select>
-		<p><?php echo sprintf(__('When configured, %s/podcast/ is matched to page/category named \'podcast\'.', 'powerpress'), get_bloginfo('url') ); ?></p>
-</td>
-</tr>
-<?php
-		}
-?>
-
-</table>
-</div>
-<!-- end advanced features -->
-
-<?php
+    <?php
 }
 
 function powerpressadmin_edit_podpress_options($General)
@@ -422,14 +956,14 @@ function powerpressadmin_edit_podpress_options($General)
 <?php
 $options = array(0=>__('Ignore', 'powerpress'), 1=>__('Include in Posts and Feeds', 'powerpress') );
 
-while( list($value,$desc) = each($options) )
+foreach( $options as $value => $desc )
 	echo "\t<option value=\"$value\"". ($General['process_podpress']==$value?' selected':''). ">$desc</option>\n";
 	
 ?>
 </select>  (<?php echo __('includes podcast episodes previously created in PodPress', 'powerpress'); ?>)
 </td>
 </tr>
-	<?php if( @$General['podpress_stats'] || powerpress_podpress_stats_exist() ) { ?>
+	<?php if( !empty($General['podpress_stats']) || powerpress_podpress_stats_exist() ) { ?>
 	<tr valign="top">
 	<th scope="row">
 
@@ -439,7 +973,7 @@ while( list($value,$desc) = each($options) )
 	<?php
 	$options = array(0=>__('Hide', 'powerpress'), 1=>__('Display', 'powerpress') );
 
-	while( list($value,$desc) = each($options) )
+	foreach( $options as $value => $desc )
 		echo "\t<option value=\"$value\"". ($General['podpress_stats']==$value?' selected':''). ">$desc</option>\n";
 		
 	?>
@@ -452,359 +986,251 @@ while( list($value,$desc) = each($options) )
 	}
 }
 
-
-function powerpressadmin_edit_itunes_general($General, $FeedSettings = false, $feed_slug='podcast', $cat_ID=false)
+function powerpressadmin_edit_itunes_general($FeedSettings, $General, $FeedAttribs = array() )
 {
 	// Set default settings (if not set)
-	if( $FeedSettings )
+	if( !empty($FeedSettings) )
 	{
-		if( !isset($FeedSettings['ping_itunes']) )
-			$FeedSettings['ping_itunes'] = 0;
 		if( !isset($FeedSettings['itunes_url']) )
 			$FeedSettings['itunes_url'] = '';
 	}
 	if( !isset($General['itunes_url']) )
 		$General['itunes_url'] = '';
-	if( !isset($General['ping_itunes']) )	
-		$General['ping_itunes'] = 0;
-		
+	else if( !isset($FeedSettings['itunes_url']) ) // Should almost never happen
+		$FeedSettings['itunes_url'] = $General['itunes_url'];
 	
-	$OpenSSLSupport = extension_loaded('openssl');
-	if( !$OpenSSLSupport && function_exists('curl_version') )
-	{
-		$curl_info = curl_version();
-		$OpenSSLSupport = ($curl_info['features'] & CURL_VERSION_SSL );
-	}
-		
-	if( $OpenSSLSupport == false )
-	{
-?>
-<div class="error powerpress-error"><?php echo __('Ping iTunes requires OpenSSL in PHP. Please refer to your php.ini to enable the php_openssl module.', 'powerpress'); ?></div>
-<?php } // End if !$OpenSSLSupport ?>
-
-<h3><?php echo __('iTunes Listing Information', 'powerpress'); ?></h3>
-<table class="form-table">
-<tr valign="top">
-<th scope="row"><?php echo __('iTunes Subscription URL', 'powerpress'); ?></th> 
-<td>
-<?php
-	if( $FeedSettings ) {
-?>
-<input type="text" style="width: 80%;" name="Feed[itunes_url]" value="<?php echo $FeedSettings['itunes_url']; ?>" maxlength="250" />
-<?php } else { ?>
-<input type="text" style="width: 80%;" name="General[itunes_url]" value="<?php echo $General['itunes_url']; ?>" maxlength="250" />
-<?php } ?>
-<p><?php echo sprintf(__('e.g. %s', 'powerpress'), 'http://itunes.apple.com/podcast/title-of-podcast/id<strong>000000000</strong>'); ?></p>
-
-<p><?php echo sprintf(__('You may use the older style Subscription URL: %s', 'powerpress'), 'http://itunes.apple.com/WebObjects/MZStore.woa/wa/viewPodcast?id=<strong>000000000</strong>'); ?></p>
-
-<p><?php echo sprintf( __('Click the following link to %s.', 'powerpress'), '<a href="https://phobos.apple.com/WebObjects/MZFinance.woa/wa/publishPodcast" target="_blank">'. __('Publish a Podcast on iTunes', 'powerpress') .'</a>'); ?>
- <?php echo __('iTunes will email your Subscription URL to the <em>iTunes Email</em> entered below when your podcast is accepted into the iTunes Directory.', 'powerpress'); ?>
-</p>
-<p>
-<?php echo __('Recommended feed to submit to iTunes: ', 'powerpress'); ?>
-<?php
-	if( $cat_ID )
-	{
-		echo get_category_feed_link($cat_ID);
-	}
-	else
-	{
-		echo get_feed_link($feed_slug);
-	}
-?>
-</p>
-
-</td>
-</tr>
-</table>
-
-<!-- start advanced features -->
-<table class="form-table">
-<tr valign="top">
-<th scope="row">
-
-<?php echo __('Update iTunes Listing', 'powerpress'); ?></th> 
-<td>
-<p style="margin-top: 5px;"><?php echo __('This option is no longer available.', 'powerpress'); ?> 
-	<?php echo __('Learn more:', 'powerpress'); ?> <a href="http://blog.blubrry.com/2011/02/11/apple-drops-itunes-podcast-directory-update-listing-ping-functionality/" target="_blank"><?php echo __('Apple Drops iTunes Podcast Directory Update Listing/Ping (pingPodcast) Function', 'powerpress'); ?></a>
-</p>
-<?php
-/*
-	if( $FeedSettings )
-	{
-?>
-<select name="Feed[ping_itunes]"<?php if( $OpenSSLSupport == false ) echo ' disabled'; ?> class="bpp_input_sm">
-<?php } else { ?>
-<select name="General[ping_itunes]"<?php if( $OpenSSLSupport == false ) echo ' disabled'; ?> class="bpp_input_sm">
-<?php
-	}
-$options = array(0=>__('No', 'powerpress'), 1=>__('Yes', 'powerpress') );
-
-$ping_itunes = ($FeedSettings?$FeedSettings['ping_itunes']:$General['ping_itunes']);
-if( $OpenSSLSupport == false )
-	$value = 0;
+	$feed_slug = $FeedAttribs['feed_slug'];
+	$cat_ID = $FeedAttribs['category_id'];
 	
-while( list($value,$desc) = each($options) )
-	echo "\t<option value=\"$value\"". ($ping_itunes==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-</select>  <?php echo __('Notify (ping) iTunes when you publish a new episode.', 'powerpress'); ?>
-<p><input name="TestiTunesPing" type="checkbox" value="1"<?php if( $OpenSSLSupport == false ) echo ' disabled'; ?> /> <?php echo __('Test Update iTunes Listing (recommended)', 'powerpress'); ?></p>
-<?php 
-	$itunes_subscribe_url = ($FeedSettings?$FeedSettings['itunes_url']:$General['itunes_url']);
-	if( !empty($itunes_subscribe_url) )
+	if( $feed_slug == 'podcast' && $FeedAttribs['type'] == 'general' )
 	{
-		$AppleID = powerpress_get_apple_id($itunes_subscribe_url);
-		if( $AppleID )
-			$ping_url = 'https://phobos.apple.com/WebObjects/MZFinance.woa/wa/pingPodcast?id='. $AppleID;
-?>
-<p><?php echo __('You may also update your iTunes listing by using the following link:', 'powerpress'); ?> <a href="#" onclick="javascript: window.open('<?php echo $ping_url; ?>'); return false;"><?php echo __('Ping iTunes in New Window', 'powerpress'); ?></a></p>
+		if( empty($FeedSettings['itunes_url']) && !empty($General['itunes_url']) )
+			$FeedSettings['itunes_url'] = $General['itunes_url'];
+	}
+	
+	$itunes_feed_url = '';
 
-<?php
-		if( preg_match('/id=(\d+)/', $itunes_subscribe_url, $matches) )
-		{
-			$FEEDID = $matches[1];
-			$Logging = get_option('powerpress_log');
-			
-			if( isset($Logging['itunes_ping_'. $FEEDID ]) )
-			{
-				$PingLog = $Logging['itunes_ping_'. $FEEDID ];
-?>
-		<h3><?php echo __('Latest Update iTunes Listing Status:', 'powerpress'); ?> <?php if( $PingLog['success'] ) echo '<span style="color: #006505;">'. __('Successful', 'powerpress') .'</span>'; else echo '<span style="color: #f00;">'. __('Error', 'powerpress') .'</span>';  ?></h3>
-		<div style="font-size: 85%; margin-left: 20px;">
-			<p>
-				<?php echo sprintf( __('iTunes notified on %s at %s', 'powerpress'), date(get_option('date_format'), $PingLog['timestamp']), date(get_option('time_format'), $PingLog['timestamp'])); ?>
-<?php
-					if( $PingLog['post_id'] )
-					{
-						$post = get_post($PingLog['post_id']);
-						if( $post )
-							echo ' '. __('for post:', 'powerpress') .' '. htmlspecialchars($post->post_title); 
-					}
-?>
-			</p>
-<?php if( $PingLog['success'] ) { ?>
-			<p><?php echo __('Feed pulled by iTunes:', 'powerpress'); ?> <?php echo $PingLog['feed_url']; ?>
-			</p>
-			<?php
-				
-			?>
-<?php } else { ?>
-			<p><?php echo __('Error:', 'powerpress'); ?> <?php echo htmlspecialchars($PingLog['content']); ?></p>
-<?php } ?>
-		</div>
-<?php
-			}
+	switch( $FeedAttribs['type'] )
+	{
+		case 'ttid': {
+			$itunes_feed_url = get_term_feed_link($FeedAttribs['term_taxonomy_id'], $FeedAttribs['taxonomy_type'], 'rss2');
+		}; break;
+		case 'category': {
+			if( !empty($General['cat_casting_podcast_feeds']) )
+				$itunes_feed_url = get_category_feed_link($cat_ID, 'podcast');
+			else
+				$itunes_feed_url = get_category_feed_link($cat_ID);
+		}; break;
+		case 'channel': {
+			$itunes_feed_url = get_feed_link($feed_slug);
+		}; break;
+		case 'post_type': {
+			$itunes_feed_url = get_post_type_archive_feed_link($FeedAttribs['post_type'], $feed_slug);
+		}; break;
+		case 'general':
+		default: {
+			$itunes_feed_url = get_feed_link('podcast');
 		}
+	}
+	
 ?>
+<h3><?php echo __('iTunes Listing Information', 'powerpress'); ?></h3>
 
-
-<?php }
-*/
-?>
-</td>
-</tr>
-</table>
-<!-- end advanced features -->
-<?php
-
-?>
 <?php
 } // end itunes general
 
-function powerpressadmin_edit_blubrry_services($General)
+function powerpressadmin_edit_blubrry_services($General, $action_url = false, $action = false)
 {
-	
-	$ModeDesc = 'None';
-	if( !empty($General['blubrry_auth']) )
-		$ModeDesc = 'Media Statistics Only';
-	if( !empty($General['blubrry_hosting']) )
-		$ModeDesc = 'Media Statistics and Hosting';
-	$StatsInDashboard = true;
-	if( !empty($General['disable_dashboard_widget']) )
-		$StatsInDashboard = false;
-		
+	$DisableStatsInDashboard = false;
+	if( !empty($General['disable_dashboard_stats']) )
+		$DisableStatsInDashboard = true;
+
 ?>
-<h3><?php echo __('Integrate Blubrry Services', 'powerpress'); ?>  &nbsp; <span style="color: #CC0000; font-size: 11px;"><?php echo __('optional', 'powerpress'); ?></span></h3>
-<p style="margin-bottom: 0;">
-	<?php echo __('Add Blubrry Media Statistics to your WordPress dashboard.','powerpress'); ?>
-</p>
-<p style="margin-top: 5px;">
-	<?php echo __('Blubrry Media Hosting users can also quickly upload and publish media directly from their blog.','powerpress'); ?>
-</p>
+<div id="connect-blubrry-services">
+    <?php
+    $creds = get_option('powerpress_creds');
+    if( $creds ) { ?>
+        <div id="blubrry-services-connected-settings">
+            <div style="margin-bottom: 1em;">
+                <span><img src="<?php echo powerpress_get_root_url(); ?>images/done_24px.svg" style="margin: 0 0 0 8%;vertical-align: text-bottom;"  alt="<?php echo __('Enabled!', 'powerpress'); ?>" /></span>
+                <p id="connected-blubrry-blurb"><?php echo __("Connected to <b>Blubrry</b>", 'powerpress'); ?></p>
+            </div>
+            <a style="display: block;" class="thickbox" title="<?php echo esc_attr(__('Blubrry Services Integration', 'powerpress')); ?>" href="<?php echo admin_url(); echo wp_nonce_url( "admin.php?action=powerpress-jquery-account-edit", 'powerpress-jquery-account-edit'); ?>&amp;KeepThis=true&amp;TB_iframe=true&amp;width=600&amp;height=400&amp;modal=true" target="_blank"><?php echo __('Blubrry Hosting Settings', 'powerpress'); ?></a>
+        </div>
+    <?php
+    }
+	else // Not signed up for hosting?
+	{
+?>
+        <div id="connect-see-options">
+            <img id="blubrry-logo-connect" alt="" src="<?php echo powerpress_get_root_url(); ?>images/blubrry_icon.png">
+            <h4><?php echo sprintf(__('<b>PowerPress</b> works best with <b>Blubrry</b>', 'powerpress')); ?></h4>
+            <p id="connect-blubrry-blurb"><?php echo sprintf(__('Get access to detailed analytics and more by <b>connecting to your Blubrry Hosting Account.</b>', 'powerpress')); ?></p>
+            <p style="font-size: 125%; margin: 1ch 0 0 1ch">
+                <strong><a class="button-primary  button-blubrry" id="connect-blubrry-button-options"
+                           title="<?php echo esc_attr(__('Blubrry Services Info', 'powerpress')); ?>"
+                           href="https://blubrry.com/services/podcast-hosting/"
+                           target="_blank"><?php echo __('SEE MY OPTIONS', 'powerpress'); ?></a></strong>
+            </p>
+        </div>
+        <div id="connect-blubrry-button-container">
+            <p style="margin-top: 1ch;" class="pp-settings-text-no-margin"><?php echo __('Already have a Blubrry account?', 'powerpress'); ?></p>
+            <p style="font-size: 125%; margin-top: 5px;">
+                <strong><button class="button-primary  button-blubrry" id="connect-blubrry-button-options"
+                           type="submit" name="blubrry-login" value="1"
+                           title="<?php echo esc_attr(__('Blubrry Services Integration', 'powerpress')); ?>">
+                        <?php echo __('LET\'S CONNECT', 'powerpress'); ?></button></strong>
 
-<div style="margin-left: 40px;">
-	<p>
-		<?php echo __('Have an account on Blubrry.com?','powerpress'); ?>
-	</p>
-	<p style="font-size: 110%;">
-		<strong><a href="<?php echo admin_url(); echo wp_nonce_url( "admin.php?action=powerpress-jquery-account", 'powerpress-jquery-account'); ?>&amp;KeepThis=true&amp;TB_iframe=true&amp;width=500&amp;height=400&amp;modal=true" target="_blank" class="thickbox" style="color: #3D517E;"><?php echo __('Click here to configure your Blubrry settings', 'powerpress'); ?></a></strong>
-	</p>
-	<p style="margin-left: 40px;">
-		<input name="StatsInDashboard" type="checkbox" value="1"<?php if( $StatsInDashboard == true ) echo ' checked'; ?> /> 
-		<?php echo __('Display Blubrry Media Statistics in your dashboard', 'powerpress'); ?>
-	</p>
-	<p style="margin-bottom: 0;">
-		<?php echo __('Don\'t have an account at Blubrry.com?','powerpress'); ?>
-	</p>
-	<p style="margin-top: 5px;">
-		<?php
-		echo sprintf(__('%s offers an array of services to media creators including a %s %s. Our %s, which includes U.S. downloads, trending, exporting, is available for $5 month. Need a reliable place to host your media? %s media hosting packages start at $12. %s', 'powerpress'),
-			'<a href="http://www.blubrry.com/" target="_blank">Blubrry.com</a>',
-			'<strong style="color: #CC0000;">'.__('FREE','powerpress').'</strong>',
-			'<a href="http://www.blubrry.com/podcast_statistics/" target="_blank">'. __('Basic Stats Service', 'powerpress') .'</a>',
-			'<a href="https://secure.blubrry.com/podcast-statistics-premium/" target="_blank">'. __('Premium Media Statistics', 'powerpress') .'</a>',
-			'<a href="https://secure.blubrry.com/podcast-publishing-premium-with-hosting/" target="_blank" style="text-decoration: none;">'. __('Blubrry Media Hosting', 'powerpress') .'</a>',
-			'<a href="https://secure.blubrry.com/podcast-publishing-premium-with-hosting/" target="_blank">'. __('Learn More', 'powerpress') .'</a>'
-		);
-		?>
-	</p>
-</div>
-
-<?php /*  ?>
-<p>
-	<?php //echo sprintf(
-		__('Adds %s to your blog\'s %s plus features for %s users to quickly upload and publish media directly from their blog.', 'powerpress'),
-		'<a href="http://www.blubrry.com/podcast_statistics/" target="_blank">'. __('Blubrry Media Statistics', 'powerpress') .'</a>',
-		'<a href="'. admin_url() .'">'. __('WordPress Dashboard', 'powerpress') .'</a>',
-		'<a href="https://secure.blubrry.com/podcast-publishing-premium-with-hosting/" target="_blank">'. __('Blubrry Media Hosting', 'powerpress') .'</a>' );
-	?>
-</p>
-<p>
-	<em><?php echo __('Note: <b>No membership or service is required</b> to use this free open source podcasting plugin.', 'powerpress'); ?></em>
-</p>
-<table class="form-table">
-	<tr valign="top">
-	<th scope="row">
-	<?php echo __('Blubrry Services', 'powerpress'); ?>*
-	</th>
-	<td>
-		<p style="margin-top: 5px;"><span id="service_mode"><?php echo $ModeDesc; ?></span> (<strong><a href="<?php echo admin_url(); echo wp_nonce_url( "admin.php?action=powerpress-jquery-account", 'powerpress-jquery-account'); ?>&amp;KeepThis=true&amp;TB_iframe=true&amp;width=500&amp;height=400&amp;modal=true" target="_blank" class="thickbox" style="color: #3D517E;"><?php echo __('Click here to configure Blubrry Services', 'powerpress'); ?></a></strong>)</p>
-	</td>
-	</tr>
-	
-	<tr valign="top">
-	<th scope="row">
-	<?php echo __('Dashboard Integration', 'powerpress'); ?> 
-	</th>
-	<td>
-		<p style="margin-top: 5px;"><input name="StatsInDashboard" type="checkbox" value="1"<?php if( $StatsInDashboard == true ) echo ' checked'; ?> /> 
-		<?php echo __('Display Statistics in WordPress Dashboard', 'powerpress'); ?></p>
-	</td>
-	</tr>
-</table>
-<p>
-*<em>The Blubrry basic statistics service is FREE. Our 
-<a href="https://secure.blubrry.com/podcast-statistics-premium/" target="_blank">Premium Statistics Service</a>,
-which includes U.S. downloads, trending and exporting, is available for $5 month. Blubrry
-<a href="https://secure.blubrry.com/podcast-publishing-premium-with-hosting/" target="_blank">Media Hosting</a>
-packages start at $12.</em>
-</p>
+            </p>
+            <p style="margin-top: 1ch;" class="pp-settings-text-no-margin"><?php echo __('If you are not Hosting with Blubrry or using Blubrry Statistics, there is no need to connect to Blubrry here.', 'powerpress'); ?></p>
+        </div>
 <?php
-	*/
+	} // end not signed up for hosting
+	
+?>
+
+</div>
+<?php
+    if (time() < strtotime('August 1 2023')) {
+        $pp_notif = new PowerPress_Notification_Manager();
+        $pp_notif->print_one_notice('more-test', true);
+    }
 }
 
 function powerpressadmin_edit_media_statistics($General)
 {
-	if( !isset($General['redirect1']) )
-		$General['redirect1'] = '';
-	if( !isset($General['redirect2']) )
-		$General['redirect2'] = '';
-	if( !isset($General['redirect3']) )
-		$General['redirect3'] = '';
-?>
-<h3><?php echo __('Media Statistics', 'powerpress'); ?>  &nbsp; <span style="color: #CC0000; font-size: 11px;"><?php echo __('optional', 'powerpress'); ?></span></h3>
-<div style="margin-left: 40px;">
-	<p>
-	<?php echo __('Enter your Redirect URL issued by your media statistics service provider below.', 'powerpress'); ?>
-	</p>
 
-	<div style="position: relative; margin-left: 40px; padding-bottom: 10px;">
-		<table class="form-table">
-		<tr valign="top">
-		<th scope="row">
-		<?php echo __('Redirect URL 1', 'powerpress'); ?> 
-		</th>
-		<td>
-		<input type="text" style="width: 60%;" name="General[redirect1]" value="<?php echo $General['redirect1']; ?>" onChange="return CheckRedirect(this);" maxlength="250" /> 
-		</td>
-		</tr>
-		</table>
-		<?php if( empty($General['redirect2']) && empty($General['redirect3']) ) { ?>
-		<div style="position: absolute;bottom: -2px;left: -40px;" id="powerpress_redirect2_showlink">
-			<a href="javascript:void();" onclick="javascript:document.getElementById('powerpress_redirect2_table').style.display='block';document.getElementById('powerpress_redirect2_showlink').style.display='none';return false;"><?php echo __('Add Another Redirect', 'powerpress'); ?></a>
+	if( !isset($General['redirect1']) ) {
+        $General['redirect1'] = '';
+    } elseif (is_chartable_url($General['redirect1'])) {
+        $General['redirect1'] = '';
+    }
+
+	if( !isset($General['redirect2']) ) {
+        $General['redirect2'] = '';
+    } elseif (is_chartable_url($General['redirect2'])) {
+        $General['redirect2'] = '';
+    }
+
+	if( !isset($General['redirect3']) ) {
+        $General['redirect3'] = '';
+    } elseif (is_chartable_url($General['redirect3'])) {
+        $General['redirect3'] = '';
+    }
+
+    $DisableStatsInDashboard = false;
+    if( !empty($General['disable_dashboard_stats']) )
+        $DisableStatsInDashboard = true;
+
+    $StatsIntegrationURL = '';
+	if( !empty($General['blubrry_program_keyword']) )
+		$StatsIntegrationURL = 'https://media.blubrry.com/'.$General['blubrry_program_keyword'].'/';
+?>
+    <script>
+        function showSecondRedirectInput(event) {
+            event.preventDefault();
+            document.getElementById('powerpress_redirect2_table').style.display = 'block';
+            document.getElementById('powerpress_redirect2_showlink').style.display='none';
+
+        }
+        function showThirdRedirectInput(event) {
+            event.preventDefault();
+            document.getElementById('powerpress_redirect3_table').style.display='block';
+            document.getElementById('powerpress_redirect3_showlink').style.display='none';
+        }
+    </script>
+<div id="blubrry_stats_settings">
+<h2><?php echo __('Media Statistics', 'powerpress'); ?></h2>
+    <div>
+        <input name="DisableStatsInDashboard" class="pp-settings-checkbox" style="margin-top: 1em;" type="checkbox" value="1"<?php if( $DisableStatsInDashboard == true ) echo ' checked'; ?> />
+        <div class="pp-settings-subsection" style="border-bottom: none; margin-top: 0;">
+            <p class="pp-main"><?php echo __('Remove Statistics from WordPress Dashboard', 'powerpress'); ?></p>
+        </div>
+    </div>
+	<div>
+        <h4><?php echo __('STATS PREFIX', 'powerpress'); ?></h4>
+        <p class="pp-settings-text-no-margin">
+		<?php echo __('Enter your Redirect URL issued by your media statistics service provider below.', 'powerpress'); ?>
+		</p>
+        <div id="stats-prefix-notice" class="card alert alert-danger p-3">
+            <h4 style="margin-bottom: 0.5em;">
+                <img src="<?php echo powerpress_get_root_url(); ?>images/circleerror_black.svg" alt="Notice" style="width: 24px; vertical-align: text-bottom;" />
+                <p>Notice</p>
+            </h4>
+            <p><b>Before setting a stats prefix, please carefully read the criteria below.</b></p>
+            <ul>
+                <li>Not all redirect/prepend prefix services are engineered the same. Once you add a prefix/prepend be aware you are reliant on those companies’ service to “always” be online. A failure on their platform will result in your show’s media not being delivered.
+                    <ul>
+                        <li style="font-size: 100%;">Service Reliability and LSA: All 3rd party redirect services void the Blubrry Service-Level Agreement (SLA). Please be sure the redirect service you are using has a comparable SLA and uptime guarantee.</li>
+                    </ul>
+                </li>
+                <li>Compatibility: Third party redirect/prepend service must be HTTPS The very beginning of the prefix must have https://, https:// is only at the beginning of the url and shouldn't be anywhere in the middle of the prefix.</li>
+                <li>Please review carefully the redirect/prepend companies’ service agreement. Companies may use the collected data for marketing, re-targeting your listener, attribution, or measuring your media to include reporting or selling that data to a third party.</li>
+                <li>GDPR/CCPA compliance:  The service must be GDPR/CCPA compliant. We will remove the service if it is not GDPR compliant. Your provider should have public-facing documents to certify GDPR/CCPA compliance.</li>
+            </ul>
+        </div>
+
+		<div style="position: relative; padding-bottom: 10px;">
+			<table class="form-table">
+			<tr valign="top">
+			<th scope="row">
+			<?php echo __('Stats Prefix 1', 'powerpress'); ?>
+			</th>
+			<td>
+			<input type="text" class="pp-settings-text-input" name="<?php if( $StatsIntegrationURL && stripos($General['redirect1'], $StatsIntegrationURL) !== false ) echo 'NULL[redirect1]'; else echo 'General[redirect1]'; ?>" value="<?php echo esc_attr($General['redirect1']); ?>" maxlength="255" <?php if( $StatsIntegrationURL && stripos($General['redirect1'], $StatsIntegrationURL) !== false ) { echo ' readOnly="readOnly"';  $StatsIntegrationURL = false; } ?> />
+			</td>
+			</tr>
+			</table>
+			<?php if( empty($General['redirect2']) && empty($General['redirect3']) ) { ?>
+			<div style="position: absolute;bottom: -2px;left: -40px;" id="powerpress_redirect2_showlink">
+				<a href="#" style="margin-left: 40px;" onclick="showSecondRedirectInput(event)"><?php echo __('Add Another Prefix', 'powerpress'); ?></a href="#">
+			</div>
+			<?php } ?>
 		</div>
-		<?php } ?>
-	</div>
 	
 		
-	<div id="powerpress_redirect2_table" style="position: relative;<?php if( empty($General['redirect2']) && empty($General['redirect3']) ) echo 'display:none;'; ?> margin-left: 40px; padding-bottom: 10px;">
-		<table class="form-table">
-		<tr valign="top">
-		<th scope="row">
-		<?php echo __('Redirect URL 2', 'powerpress'); ?> 
-		</th>
-		<td>
-		<input type="text"  style="width: 60%;" name="General[redirect2]" value="<?php echo $General['redirect2']; ?>" onblur="return CheckRedirect(this);" maxlength="250" />
-		</td>
-		</tr>
-		</table>
-		<?php if( $General['redirect3'] == '' ) { ?>
-		<div style="position: absolute;bottom: -2px;left: -40px;" id="powerpress_redirect3_showlink">
-			<a href="javascript:void();" onclick="javascript:document.getElementById('powerpress_redirect3_table').style.display='block';document.getElementById('powerpress_redirect3_showlink').style.display='none';return false;"><?php echo __('Add Another Redirect', 'powerpress'); ?></a>
+		<div id="powerpress_redirect2_table" style="position: relative; <?php if( empty($General['redirect2']) && empty($General['redirect3']) ) echo 'display:none;'; ?> padding-bottom: 10px;">
+			<table class="form-table">
+			<tr valign="top">
+			<th scope="row">
+			<?php echo __('Stats Prefix 2', 'powerpress'); ?>
+			</th>
+			<td>
+			<input type="text" class="pp-settings-text-input" name="<?php if( $StatsIntegrationURL && stripos($General['redirect2'], $StatsIntegrationURL) !== false ) echo 'NULL[redirect2]'; else echo 'General[redirect2]'; ?>" value="<?php echo esc_attr($General['redirect2']); ?>" maxlength="255" <?php if( $StatsIntegrationURL && stripos($General['redirect2'], $StatsIntegrationURL) !== false ) { echo ' readOnly="readOnly"';  $StatsIntegrationURL = false; } ?> />
+			</td>
+			</tr>
+			</table>
+			<?php if( $General['redirect3'] == '' ) { ?>
+			<div style="position: absolute;bottom: -2px;left: -40px;" id="powerpress_redirect3_showlink">
+				<a href="#" style="margin-left: 40px;" onclick="showThirdRedirectInput(event)"><?php echo __('Add Another Prefix', 'powerpress'); ?></a>
+			</div>
+			<?php } ?>
 		</div>
-		<?php } ?>
-	</div>
 
-	<div id="powerpress_redirect3_table" style="<?php if( empty($General['redirect3']) ) echo 'display:none;'; ?> margin-left: 40px;">
-		<table class="form-table">
-		<tr valign="top">
-		<th scope="row">
-		<?php echo __('Redirect URL 3', 'powerpress'); ?> 
-		</th>
-		<td>
-		<input type="text" style="width: 60%;" name="General[redirect3]" value="<?php echo $General['redirect3']; ?>" onblur="return CheckRedirect(this);" maxlength="250" />
-		</td>
-		</tr>
-		</table>
-	</div>
+		<div id="powerpress_redirect3_table" style="<?php if( empty($General['redirect3']) ) echo 'display:none;'; ?>">
+			<table class="form-table">
+			<tr valign="top">
+			<th scope="row">
+			<?php echo __('Stats Prefix 3', 'powerpress'); ?>
+			</th>
+			<td>
+			<input type="text" class="pp-settings-text-input" name="<?php if( $StatsIntegrationURL && stripos($General['redirect3'], $StatsIntegrationURL) !== false ) echo 'NULL[redirect3]'; else echo 'General[redirect3]'; ?>" value="<?php echo esc_attr($General['redirect3']); ?>"  maxlength="255" <?php if( $StatsIntegrationURL && stripos($General['redirect3'], $StatsIntegrationURL) !== false ) echo ' readOnly="readOnly"'; ?> />
+			</td>
+			</tr>
+			</table>
+		</div>
 	<style type="text/css">
 	#TB_window {
 		border: solid 1px #3D517E;
 	}
 	</style>
-	
-	<p>
-		<?php echo __('Need a media statistics provider?', 'powerpress'); ?> 
-		<a href="https://secure.blubrry.com/podcast-statistics-premium/" target="_blank" style="text-decoration: none;">
-		<?php
-			echo sprintf( __('Blubrry.com offers %s access to the best statistics!', 'powerpress'),
-				'<strong style="color: #CC0000;">'.__('FREE', 'powerpress').'</strong>' );
-		?>
-		</a>
-	</p>
-
-	<div id="blubrry_stats_box">
-		<div style="font-family: Arial, Helvetica, sans-serif; border: solid 1px #ADDA13; background-color:#DFF495;padding:10px; margin-top:10px; position: relative;">
-			<p style="font-size: 14px; margin-top: 0;">
-			<?php echo __('Blubrry brings you the most all-inclusive digital media statistics service available. Gain unsurpassed insights into your audience. Find out who is linking to you, listener-base demographics and geographical data with worldwide mapping. Try us! You\'ll find our custom reports and daily email summaries are info you can trust, track and build your media program on.', 'powerpress'); ?>
-			</p>
-			<p style="font-size: 14px;">
-			<?php echo sprintf(__('* Get %s Media Statistics by taking a few minutes and adding your podcast to Blubrry.com. What\'s the catch? Nothing! For many, our free service is all you will need. But if you\'re looking to further your abilities with media download information, we hope you consider upgrading to our paid Premium Statistics Service.', 'powerpress'),
-				'<strong style="color: #990000;">'. __('FREE', 'powerpress') .'</strong>'
-				); ?>
-			</p>
-		
-			<div style="text-align: center; font-size: 24px; font-weight: normal; margin-bottom: 8px;"><a href="http://www.blubrry.com/addpodcast.php?feed=<?php echo urlencode(get_feed_link('podcast')); ?>" target="_blank" style="color: #3D517E;"><?php echo __('Sign Up Now!', 'powerpress'); ?></a></div>
-			<div style="font-size: 85%; position: absolute; bottom: 4px; right: 8px;"><i><?php echo __('* some restrictions apply', 'powerpress'); ?> <a href="http://www.blubrry.com/podcast_statistics/" target="_blank"><?php echo __('learn more', 'powerpress'); ?></a></i></div>
-		</div>
 	</div>
-</div>
+</div><!-- end blubrry_stats_settings -->
 <?php
 }
+
 	
-function powerpressadmin_appearance($General=false)
+function powerpressadmin_appearance($General=false, $Feed = false)
 {
 	if( $General === false )
 		$General = powerpress_get_settings('powerpress_general');
@@ -824,220 +1250,412 @@ function powerpressadmin_appearance($General=false)
 	if( !isset($General['player_width_audio']) )
 		$General['player_width_audio'] = '';	
 	if( !isset($General['disable_appearance']) )
-		$General['disable_appearance'] = false;	
+		$General['disable_appearance'] = false;
+	if( !isset($General['subscribe_links']) )
+		$General['subscribe_links'] = true;
+	if( !isset($General['subscribe_label']) )
+		$General['subscribe_label'] = '';	
 		
-	
+		
+	/*
 	$Players = array('podcast'=>__('Default Podcast (podcast)', 'powerpress') );
 	if( isset($General['custom_feeds']) )
 	{
-		while( list($podcast_slug, $podcast_title) = each($General['custom_feeds']) )
+		foreach( $General['custom_feeds'] as $podcast_slug => $podcast_title )
 		{
 			if( $podcast_slug == 'podcast' )
 				continue;
 			$Players[$podcast_slug] = sprintf('%s (%s)', $podcast_title, $podcast_slug);
 		}
 	}
-
+	*/
+    require_once( dirname(__FILE__).'/views/settings_tab_appearance.php' );
+    powerpressadmin_website_settings($General, $Feed);
+    powerpressadmin_blog_settings($General, $Feed);
+    powerpress_subscribe_settings($General, $Feed);
+    powerpress_shortcode_settings($General, $Feed);
+    powerpressadmin_new_window_settings($General, $Feed);
 ?>
 
-<h3><?php echo __('Media Appearance Settings', 'powerpress'); ?></h3>
-
-<div id="enable_presentation_settings">
-
-<table class="form-table">
-<tr valign="top">
-<th scope="row">&nbsp;	</th> 
-<td>
-	<ul>
-		<li><label><input type="radio" name="General[disable_appearance]" value="0" <?php if( $General['disable_appearance'] == 0 ) echo 'checked'; ?> onclick="javascript: jQuery('#presentation_settings').css('display', (this.checked?'block':'none') );" /> <?php echo __('Enable PowerPress Media Players and Links', 'powerpress'); ?></label> (<?php echo __('default', 'powerpress'); ?>)</li>
-		<li>
-			<ul>
-				<li><?php echo __('PowerPress will add media players and links to your site.', 'powerpress'); ?></li>
-			</ul>
-		</li>
-		
-		<li><label><input type="radio" name="General[disable_appearance]" value="1" <?php if( $General['disable_appearance'] == 1 ) echo 'checked'; ?> onclick="javascript: jQuery('#presentation_settings').css('display', (this.checked?'none':'block') );" /> <?php echo __('Disable PowerPress Media Players and Links', 'powerpress'); ?></label></li>
-		<li>
-			<ul>
-				<li><?php echo __('PowerPress will <u>not</u> add any media players or media links to your site. PowerPress will only be used to add podcasting support to your feeds.', 'powerpress'); ?></li>
-			</ul>
-		</li>
-	</ul>
-</td>
-</tr>
-</table>
-</div>
-
-<div id="presentation_settings"<?php if($General['disable_appearance']) echo ' style="display: none;"'; ?>><!-- start presentation settings -->
-<h3><?php echo __('Blog Posts and Pages', 'powerpress'); ?></h3>
-
-<table class="form-table">
-<tr valign="top">
-<th scope="row"><?php echo __('Display Media & Links', 'powerpress'); ?></th> 
-<td>
-	<ul>
-		<li><label><input type="radio" name="General[display_player]" value="1" <?php if( $General['display_player'] == 1 ) echo 'checked'; ?> /> <?php echo __('Below page content', 'powerpress'); ?></label> (<?php echo __('default', 'powerpress'); ?>)</li>
-		<li>
-			<ul>
-				<li><?php echo __('Player and media links will appear <u>below</u> your post and page content.', 'powerpress'); ?></li>
-			</ul>
-		</li>
-		
-		<li><label><input type="radio" name="General[display_player]" value="2" <?php if( $General['display_player'] == 2 ) echo 'checked'; ?> /> <?php echo __('Above page content', 'powerpress'); ?></label></li>
-		<li>
-			<ul>
-				<li><?php echo __('Player and media links will appear <u>above</u> your post and page content.', 'powerpress'); ?></li>
-			</ul>
-		</li>
-		<li><label><input type="radio" name="General[display_player]" value="0" <?php if( $General['display_player'] == 0 ) echo 'checked'; ?> /> <?php echo __('Disable', 'powerpress'); ?></label></li>
-		<li>
-			<ul>
-				<li><?php echo __('Player and media links will <u>NOT</u> appear in your post and page content. Media player and links can be added manually by using the <i>shortcode</i> below.', 'powerpress'); ?></li>
-			</ul>
-		</li>
-	</ul>
-	<p><input name="General[display_player_excerpt]" type="checkbox" value="1" <?php if( !empty($General['display_player_excerpt']) ) echo 'checked '; ?>/> <?php echo __('Display media / links in:', 'powerpress'); ?> <a href="http://codex.wordpress.org/Template_Tags/the_excerpt" title="<?php echo __('WordPress Excerpts', 'powerpress'); ?>" target="_blank"><?php echo __('WordPress Excerpts', 'powerpress'); ?></a>  (<?php echo __('e.g. search results', 'powerpress'); ?>)</p>
-</td>
-</tr>
-
-<tr valign="top">
-<th scope="row">
-<?php echo __('PowerPress Shortcode', 'powerpress'); ?></th>
-<td>
-<p>
-<?php echo sprintf(__('The %s shortcode is used to position your media presentation (player and download links) exactly where you want within your post or page content.', 'powerpress'), '<code>[powerpress]</code>'); ?> 
-<?php echo __('Simply insert the following code on a new line in your content.', 'powerpress'); ?>
-</p>
-<div style="margin-left: 30px;">
-	<code>[powerpress]</code>
-</div>
-<p>
-<?php echo sprintf(__('Please visit the %s page for additional options.', 'powerpress'), '<a href="http://help.blubrry.com/blubrry-powerpress/shortcode/" target="_blank">'. __('PowerPress Shortcode', 'powerpress') .'</a>' ); ?>
-</p>
-</td>
-</tr>
-
-<tr valign="top">
-<th scope="row">
-<?php echo __('Media Player', 'powerpress'); ?></th>
-<td>
-
-<p><label><input type="checkbox" name="PlayerSettings[display_media_player]" value="2" <?php if( $General['player_function'] == 1 || $General['player_function'] == 2 ) echo 'checked '; ?>/> <?php echo __('Display Player', 'powerpress'); ?></label></p>
-<?php /* ?>
-<p style="margin-left: 35px;"><input type="checkbox" name="General[display_player_disable_mobile]" value="1" <?php if( !empty($General['display_player_disable_mobile']) ) echo 'checked '; ?>/> <?php echo __('Disable Media Player for known mobile devices.', 'powerpress'); ?></p>
-<?php */ ?>
-<p><?php echo __('Detected mobile and tablet devices use an HTML5 player with a fallback link to download the media.', 'powerpress'); ?></p>
-</td>
-</tr>
-</table>
-
-
-
-
-<table class="form-table">
-
-<tr valign="top">
-<th scope="row">
-
-<?php echo __('Media Links', 'powerpress'); ?></th> 
-<td>
-	<p><label><input type="checkbox" name="PlayerSettings[display_pinw]" value="3" <?php if( $General['player_function'] == 3 || $General['player_function'] == 1 ) echo 'checked '; ?>/> <?php echo __('Display Play in new Window Link', 'powerpress'); ?></label></p>
-	
-	<p><label><input type="checkbox" name="PlayerSettings[display_download]" value="1" <?php if( $General['podcast_link'] != 0 ) echo 'checked '; ?>/> <?php echo __('Display Download Link', 'powerpress'); ?></label></p>
-	
-	<p style="margin-left: 35px;"><input type="checkbox" id="display_download_size" name="PlayerSettings[display_download_size]" value="1" <?php if( $General['podcast_link'] == 2 || $General['podcast_link'] == 3 ) echo 'checked'; ?> onclick="if( !this.checked ) { jQuery('#display_download_duration').removeAttr('checked'); }" /> <?php echo __('Include file size', 'powerpress'); ?>
-	<input type="checkbox" style="margin-left: 30px;" id="display_download_duration" name="PlayerSettings[display_download_duration]" value="1" <?php if( $General['podcast_link'] == 3 ) echo 'checked'; ?> onclick="if( this.checked ) { jQuery('#display_download_size').attr('checked','checked'); }" /> <?php echo __('Include file size and duration', 'powerpress'); ?></p>
-	
-	<p><label><input type="checkbox" name="General[podcast_embed]" value="1" <?php if( $General['podcast_embed'] != 0 ) echo 'checked '; ?>/> <?php echo __('Display Player Embed Link', 'powerpress'); ?> <?php echo powerpressadmin_new(); ?></label></p>
-	<p style="margin-left: 35px;">
-		<input type="checkbox" name="General[podcast_embed_in_feed]" value="1" <?php if( !empty($General['podcast_embed_in_feed']) ) echo 'checked'; ?>  /> <?php echo __('Include embed in feeds', 'powerpress'); ?>
-	</p>
-	<p><?php echo __('Embed option only works for Flow Player Classic and HTML5 Video player.', 'powerpress'); ?></p>
-</td>
-</tr>
-</table>
-
-
-
-
-<table class="form-table">
-<tr valign="top">
-<th scope="row" style="background-image: url(../wp-includes/images/smilies/icon_exclaim.gif); background-position: 10px 10px; background-repeat: no-repeat; ">
-
-<div style="margin-left: 24px;"><?php echo __('Having Theme Issues?', 'powerpress'); ?></div></th>
-<td>
-	<select name="General[player_aggressive]" class="bpp_input_med">
-<?php
-$linkoptions = array(0=>__('No, everything is working', 'powerpress'), 1=>__('Yes, please try to fix', 'powerpress') );
-	
-while( list($value,$desc) = each($linkoptions) )
-	echo "\t<option value=\"$value\"". ($General['player_aggressive']==$value?' selected':''). ">$desc</option>\n";
-	
-?>
-</select>
-<p style="margin-top: 5px; margin-bottom:0;">
-	<?php echo __('Use this option if you are having problems with the players not appearing in your pages.', 'powerpress'); ?>
-</p>
-</td>
-</tr>
-</table>
-
-
-<!-- start advanced features -->
-<div id="new_window_settings" style="display: <?php echo ( $General['player_function']==1 || $General['player_function']==3 ?'block':'none'); ?>">
-<h3><?php echo __('Play in New Window Settings', 'powerpress'); ?></h3>
-<table class="form-table">
-
-<tr valign="top">
-<th scope="row">
-<?php echo __('New Window Width', 'powerpress'); ?>
-</th>
-<td>
-<input type="text" name="General[new_window_width]" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo $General['new_window_width']; ?>" maxlength="4" />
-<?php echo __('Width of new window (leave blank for 420 default)', 'powerpress'); ?>
-</td>
-</tr>
-
-<tr valign="top">
-<th scope="row">
-<?php echo __('New Window Height', 'powerpress'); ?>
-</th>
-<td>
-<input type="text" name="General[new_window_height]" style="width: 50px;" onkeyup="javascript:this.value=this.value.replace(/[^0-9]/g, '');" value="<?php echo $General['new_window_height']; ?>" maxlength="4" />
-<?php echo __('Height of new window (leave blank for 240 default)', 'powerpress'); ?>
-</td>
-</tr>
-</table>
-</div>
-<!-- end advanced features -->
-
-</div>
-<!-- end presentation settings -->
 <?php  
 } // End powerpress_admin_appearance()
 
 
-function powerpressadmin_welcome($GeneralSettings)
+// Admin page, footer
+function powerpress_settings_tab_footer()
+{ ?>
+    <div class="pp-settings-footer">
+        <?php powerpress_settings_save_button(); ?>
+    </div>
+    <?php
+}
+function powerpressadmin_welcome($GeneralSettings, $FeedSettings, $NewPostQueryString = '')
 {
+    if (isset($_GET['feed_slug'])) {
+        $feed_slug = $_GET['feed_slug'];
+    } else {
+        $feed_slug = 'podcast';
+    }
+    if (isset($FeedSettings['itunes_image']) && !empty($FeedSettings['itunes_image'])) {
+        $image = $FeedSettings['itunes_image'];
+    } else {
+        $image = powerpress_get_root_url() . 'images/pts_cover.jpg';
+    }
+
+    // render program card with deferred stats loading for faster page render
+    require_once('powerpressadmin-program-card.class.php');
+    $programCard = new PowerPressProgramCard($feed_slug, '', true);
 ?>
 <div>
+    <div class="pp-settings-setup-notifications">
+        <?php
+        $stats_notice_dismissed = get_option('powerpress_stats_notice_dismissed');
+        $creds = get_option('powerpress_creds');
+        if ( !$creds && !$stats_notice_dismissed) {
+            $stats_dismiss_url = admin_url('admin.php?page=powerpressadmin_basic&action=powerpress_dismiss&notice=stats');
+            ?>
+            <div class="pp-welcome-notification">
+                <a href='<?php echo $stats_dismiss_url; ?>'>x</a>
+                <img src="<?php echo powerpress_get_root_url(); ?>images/onboarding/blubrry_stats.png" />
+                <div class="pp-welcome-notification-text">
+                    <h3><?php echo __('Free Podcast Statistics', 'powerpress'); ?></h3>
+                    <p>
+                        <?php echo __('View a summary of your Blubrry Statistics right here in Powerpress.', 'powerpress'); ?>
+                        &nbsp;<a href="https://blubrry.com/support/powerpress-documentation/services-stats/"><?php echo __('Learn More', 'powerpress'); ?></a>
+                    </p>
+                </div>
+            </div>
+
+            <?php
+        }
+        $artwork_notice_dismissed = get_option('powerpress_artwork_notice_dismissed');
+        if( empty($FeedSettings['itunes_image']) && !$artwork_notice_dismissed ) {
+            $stats_dismiss_url = admin_url('admin.php?page=powerpressadmin_basic&action=powerpress_dismiss&notice=artwork');
+            ?>
+            <div class="pp-welcome-notification">
+                <a href='<?php echo $stats_dismiss_url; ?>'>x</a>
+                <img src="<?php echo powerpress_get_root_url(); ?>images/onboarding/hosting_icon.png" />
+                <div class="pp-welcome-notification-text">
+                    <h3><?php echo __('Your Show is (almost) ready for everyone', 'powerpress'); ?></h3>
+                    <p><?php echo __('Some finishing touched needed to send your RSS feed to destinations.', 'powerpress'); ?></p>
+                    <p>
+                        <a href="<?php echo admin_url('admin.php?page=powerpressadmin_basic&tab=feeds-tab&sidenav-tab=feeds-artwork-tab'); ?>"><?php echo __('Add Show Artwork', 'powerpress'); ?></a>
+                        <a style="margin-left: 1em;" href="<?php echo admin_url('post-new.php'); ?>"><?php echo __('Post your first episode', 'powerpress'); ?></a>
+                    </p>
+                </div>
+            </div>
+            <?php
+        }
+        ?>
+    </div>
+    <?php
+    // render program card
+    $programCard->render($NewPostQueryString);
+    ?>
 	<div class="powerpress-welcome-news">
-		<h2><?php echo __('Blubrry PowerPress and Community Podcast', 'powerpress'); ?></h2>
-		<?php powerpressadmin_community_news(); ?>
-		<p style="margin-bottom: 0; font-size: 85%;">
-			<input type="checkbox" name="General[disable_dashboard_news]" value="1" <?php echo (empty($GeneralSettings['disable_dashboard_news'])?'':'checked'); ?> /> <?php echo __('Remove from dashboard', 'powerpress'); ?>
-		</p>
+		<h2><?php echo __('<em>PODCAST INSIDER</em> NEWS &amp; UPDATES', 'powerpress'); ?></h2>
+		<?php powerpressadmin_community_news(4, true); ?>
 	</div>
-	<div class="powerpress-welcome-highlighted">
-		<div>
-			<h2><?php echo __('Highlighted Topics', 'powerpress'); ?></h2>
-			<?php powerpressadmin_community_highlighted(); ?>
-		</div>
-	</div>
+
 	<div class="clear"></div>
 </div>
 <?php
 } // End powerpressadmin_welcome()
+
+function powerpressadmin_edit_funding($FeedSettings = false, $feed_slug='podcast', $cat_ID=false)
+{
+	if( !isset($FeedSettings['donate_link']) )
+		$FeedSettings['donate_link'] = 0;
+	if( !isset($FeedSettings['donate_url']) )
+		$FeedSettings['donate_url'] = '';
+	if( !isset($FeedSettings['donate_label']) )
+		$FeedSettings['donate_label'] = '';
+    ?>
+    <h1 class="pp-heading"><?php echo __('Basic Show Information', 'powerpress'); ?></h1>
+
+    <!--
+            Location Template Renderer      
+    -->
+    <div id="location-header" class="pp-settings-section">
+        <h2><?php echo __('Location', 'powerpress'); ?></h2>
+
+        <?php
+        powerpress_render_template([
+            'type' => 'location',
+            'context' => 'channel',
+            'FeedSlug' => $feed_slug,
+            'Data' => $FeedSettings,
+            'NamePrefix' => "Feed",
+            'hide_section_header' => true,
+        ]);
+        ?>
+
+    </div>
+
+    <div class="pp-settings-section col-12">
+        <?php
+        powerpress_render_template([
+            'type' => 'update_frequency',
+            'context' => 'channel',
+            'FeedSlug' => $feed_slug,
+            'Data' => $FeedSettings,
+            'NamePrefix' => 'Feed',
+        ]);
+        ?>
+    </div>
+
+    <div class="pp-settings-section col-12">
+        <div class="row d-flex justify-content-start align-items-center">
+            <h2>
+                <?php echo __('Credits', 'powerpress'); ?>
+            </h2>
+            <div class="pp-tooltip-right" style="height: 20px; width: 20px; margin: 1ch 0 0 1ch;">i
+                <span class="text-pp-tooltip" style="top: -50%; min-width: 200px;"><?php echo esc_html(__('You can document your permanent host, co-host, engineer at the show level, etc. You should not duplicate credits at the episode level.', 'powerpress')); ?></span>
+            </div>
+        </div>
+        <!-- 
+        Credit Template Renderer
+         -->
+        <?php 
+            powerpress_render_template([
+                'type' => 'credit',
+                'context' => 'channel',
+                'FeedSlug' => $feed_slug,
+                'Data' => $FeedSettings,
+                'NamePrefix' => "Feed",
+                'hide_section_header' => true,
+                'show_inherit_checkbox' => false
+            ]);
+            ?>
+    </div>
+
+    <div class="pp-settings-section col-12">
+        <h2>
+            <?php echo __("Block", "powerpress"); ?>
+        </h2>
+        <h3 style="font-weight: bold;">
+            <?php echo __("Before you Block", "powerpress"); ?>
+        </h3>
+        <p>
+            <?php echo __("Be aware that blocking signals to specific sites that you do not want your podcast to be found there. However, not all services honor the block and you may have to manually request for your content to be removed from these platforms.", "powerpress"); ?>
+        </p>
+        <div style="display: flex; align-items: center; margin-top: 20px;">
+            <input class="pp-settings-checkbox" style="margin-top: 0; margin-right: 10px;" type="checkbox" value="1" id="block-check" name="Feed[block]" <?php echo isset($FeedSettings["block"]) && intval($FeedSettings["block"]) == 1 ? "checked" : "" ?>>
+            <label class="form-check-label" for="block" style="color: black; font-size: 1rem;">
+                <?php echo __("I understand what blocking services/directories entails.", "powerpress"); ?>
+            </label>
+        </div>
+        <div id="block-section" class="mt-2" style="display: <?php echo isset($FeedSettings["block"]) && intval($FeedSettings["block"]) == 1 ? "" : "none" ?>;">
+            <div style="display: flex; align-items: center; margin-top: 20px;">
+                <input class="pp-settings-checkbox" style="margin-top: 0; margin-right: 10px;" type="checkbox" value="1" id="block-all-check" name="Feed[block_all]" <?php echo isset($FeedSettings["block_all"]) && intval($FeedSettings["block_all"]) == 1 ? "checked" : "" ?>>
+                <label class="form-check-label" for="block-all-check" style="color: black; font-size: 1rem;">
+                    <?php echo __("I would like to block all directories.", "powerpress"); ?>
+                </label>
+            </div>
+            <div class="row" id="block-list" style="margin-top: 20px; display: <?php echo isset($FeedSettings["block_all"]) && intval($FeedSettings["block_all"]) == 1 ? "none" : "" ?>;">
+                <?php
+                $blockList = getBlockTaxonomy();
+                $existingBlockList = explode(';', $FeedSettings['block_list'] ?? '');
+                ?>
+                <div class="col-md-6">
+                    <h4 style="font-weight: bold;">
+                        <?php echo __("Directories", "powerpress"); ?>
+                    </h4>
+                    <input type="text" id="search-directories" class="form-control" onkeyup="searchList('search-directories', 'search-results')" placeholder="Search for names..">
+                    <ul id="search-results">
+                        <?php foreach ($blockList as $blockDir) {
+                            ?>
+                            <li style="display: none;" class="search-result" id="li-<?php echo $blockDir; ?>"><a><?php echo $blockDir;?></a></li>
+                            <?php
+                        } ?>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h4 style="font-weight: bold;">Block List</h4>
+                    <div class="col" style="border-radius: 5px; border: 1px solid #E2E2E2;" id="block-list-col">
+                        <?php
+                        $blockCount = 0;
+                        if ($existingBlockList[0] != '') {
+                            foreach ($existingBlockList as $blockDir) { ?>
+                                <div id="block-<?php echo $blockDir?>">
+                                    <div class="row" style="padding-left: 5%; padding-right: 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd;">
+                                        <h4 style="margin: 0;">
+                                            <?php echo __($blockDir, "powerpress"); ?>
+                                        </h4>
+                                        <input type="hidden" name="Feed[block_list][]" value="<?php echo $blockDir?>" />
+                                        <button type="button" style="border: none; background: inherit; color: red; font-size: 25px; cursor: pointer;" id="remove-block-<?php echo $blockDir; ?>">&times;</button>
+                                    </div>
+                                </div>
+                                <?php
+                                $blockCount += 1;
+                            }
+                        } ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<!--  Donate link and label -->
+    <div class="pp-settings-section">
+        <h2><?php echo __('Donate Link', 'powerpress'); ?> </h2>
+        <label for="donate_link"></label>
+        <input class="pp-settings-checkbox" style="margin-top: 2.5ch;" type="checkbox" id="donate_link" name="Feed[donate_link]" value="1" <?php if( $FeedSettings['donate_link'] == 1 ) echo 'checked '; ?>/>
+        <div class="pp-settings-subsection">
+	        <p class="pp-main"><?php echo __('Syndicate a donate link with your podcast. Create your own crowdfunding page with PayPal donate buttons, or link to a service such as Patreon.', 'powerpress'); ?></p>
+        </div>
+        <br />
+        <!-- 
+        Donate Template Renderer
+         -->
+        <?php 
+            powerpress_render_template([
+                'type' => 'donate',
+                'context' => 'channel',
+                'FeedSlug' => $feed_slug,
+                'Data' => $FeedSettings,
+                'NamePrefix' => "Feed",
+                'hide_section_header' => true,
+                'show_inherit_checkbox' => false
+            ]);
+            ?>
+	    <p class="pp-settings-text" style="margin-top: 1em;"><a href="https://blubrry.com/support/powerpress-documentation/syndicating-a-donate-link-in-your-podcast/" target="_blank"><?php echo __('Learn more about syndicating donate links for podcasting', 'powerpress'); ?></a></p>
+    </div>
+    <script defer>
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initLocationManager('<?php echo $feed_slug; ?>');
+            initCreditsManager( '<?php echo $feed_slug; ?>');
+        });
+
+        <?php
+        $blockListStr = '[';
+        $first = true;
+        foreach ($existingBlockList as $block) {
+            if (!$first)
+                $blockListStr .= ',';
+
+            $blockListStr .= "'$block'";
+
+            $first = false;
+        }
+        $blockListStr .= ']';
+        ?>
+        let currentBlockList = <?php echo $blockListStr; ?>;
+
+        function searchList(searchId, resultsId) {
+            // Declare variables
+            var input, filter, ul, li, a, i, txtValue;
+            input = document.getElementById(searchId);
+            filter = input.value.toUpperCase();
+            ul = document.getElementById(resultsId);
+            li = ul.getElementsByTagName('li');
+
+            // Loop through all list items, and hide those who don't match the search query
+            for (i = 0; i < li.length; i++) {
+                a = li[i].getElementsByTagName("a")[0];
+                txtValue = a.textContent || a.innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1 && filter !== '' && !currentBlockList.includes(txtValue)) {
+                    li[i].style.display = "";
+                } else {
+                    li[i].style.display = "none";
+                }
+            }
+        }
+
+        jQuery(document).ready(function() {
+            jQuery('[id*="li-"]').on('click', function() {
+                let name = this.id.substring(3);
+                let newHTML = '<div id="block-' + name + '">';
+                newHTML += '<div class="row" style="padding-left: 5%; padding-right: 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd;">';
+                newHTML += '<h4 style="margin: 0;">' + name + '</h4>';
+                newHTML += '<input type="hidden" name="Feed[block_list][]" value="' + name + '" />';
+                newHTML += '<button type="button" style="border: none; background: inherit; color: red; font-size: 25px; cursor: pointer;" id="remove-block-'+name+'">&times;</button>';
+                newHTML += '</div>';
+                newHTML += '</div>';
+
+                jQuery('#block-list-col').append(newHTML);
+
+                currentBlockList.push(name);
+
+                let ul = document.getElementById("search-results");
+                let li = ul.getElementsByTagName('li');
+
+                // hide search results after adding
+                for (let i = 0; i < li.length; i++) {
+                    let a = li[i].getElementsByTagName("a")[0];
+                    let txtValue = a.textContent || a.innerText;
+
+                    if (txtValue === name)
+                        li[i].style.display = "none";
+                }
+            });
+
+            jQuery(document).on('click',"[id*='remove-block-']", function (e) {
+                let name = this.id.substring(13);
+                jQuery('#block-' + name).remove();
+
+                let index = currentBlockList.indexOf(name);
+                currentBlockList.splice(index, 1);
+
+                let input = document.getElementById('search-directories');
+                let filter = input.value.toUpperCase();
+                let ul = document.getElementById("search-results");
+                let li = ul.getElementsByTagName('li');
+
+                // hide search results after adding
+                for (let i = 0; i < li.length; i++) {
+                    let a = li[i].getElementsByTagName("a")[0];
+                    let txtValue = a.textContent || a.innerText;
+                    if (txtValue.toUpperCase().indexOf(filter) > -1 && filter !== '' && txtValue === name) {
+                        li[i].style.display = "";
+                    }
+                }
+            });
+
+            jQuery('#block-check').on('change', function () {
+                if (this.checked)
+                    jQuery('#block-section').show();
+                else
+                    jQuery('#block-section').hide();
+            });
+
+            jQuery('#block-all-check').on('change', function () {
+                if (this.checked)
+                    jQuery('#block-list').hide();
+                else
+                    jQuery('#block-list').show();
+            });
+
+            jQuery('#daily').on('click', function() {
+                jQuery('#weekly-select').hide();
+                jQuery('#monthly-frequency').hide();
+            });
+
+            jQuery('#weekly').on('click', function() {
+                jQuery('#weekly-select').show();
+                jQuery('#monthly-frequency').hide();
+            });
+
+            jQuery('#monthly').on('click', function() {
+                jQuery('#weekly-select').hide();
+                jQuery('#monthly-frequency').show();
+            });
+
+            jQuery('#update_frequency_month').on('change', function() {
+                let value = this.value;
+
+                if (value < 1)
+                    this.value = 1;
+            });
+        });
+    </script>
+<?php
+}
+
+function getBlockTaxonomy() {
+    $options = ["acast","amazon","anchor","apple","audible","audioboom","backtracks","bitcoin","blubrry","buzzsprout","captivate","castos","castopod","facebook","fireside","fyyd","google","gpodder","hypercatcher","kasts","libsyn","mastodon","megafono","megaphone","omnystudio","overcast","paypal","pinecast","podbean","podcastaddict","podcastguru","podcastindex","podcasts","podchaser","podcloud","podfriend","podiant","podigee","podnews","podomatic","podserve","podverse","redcircle","relay","resonaterecordings","rss","shoutengine","simplecast","slack","soundcloud","spotify","spreaker","tiktok","transistor","twitter","whooshkaa","youtube","zencast"];
+    return $options;
+}
 
 function powerpressadmin_edit_tv($FeedSettings = false, $feed_slug='podcast', $cat_ID=false)
 {
@@ -1045,14 +1663,11 @@ function powerpressadmin_edit_tv($FeedSettings = false, $feed_slug='podcast', $c
 		$FeedSettings['parental_rating'] = '';
 
 ?>
-<h3><?php echo __('T.V. Settings', 'powerpress'); ?></h3>
-<table class="form-table">
-<tr valign="top">
-<th scope="row">
- <?php echo __('Parental Rating', 'powerpress'); ?>  <?php echo powerpressadmin_new(); ?></th>
-<td>
-	<p><?php echo sprintf(__('A parental rating is used to display your content on %s applications available on Internet connected TV\'s. The TV Parental Rating applies to both audio and video media.', 'powerpress'), '<strong><a href="http://www.blubrry.com/roku_blubrry/" target="_blank">Blubrry</a></strong>'); ?></p>
-<?php
+<h1 class="pp-heading"><?php echo __('Rating Settings', 'powerpress'); ?></h1>
+<p class="pp-settings-text"><?php echo sprintf(__('A parental rating is used to display your content on %s applications available on Internet connected TV\'s. The TV Parental Rating applies to both audio and video media.', 'powerpress'), '<strong><a href="http://www.blubrry.com/roku_blubrry/" target="_blank">Blubrry</a></strong>'); ?></p>
+<div class="pp-settings-section" style="border-left: none;">
+    <h2><?php echo __('Parental Rating', 'powerpress'); ?>  </h2>
+	<?php
 	$Ratings = array(''=>__('No rating specified', 'powerpress'),
 			'TV-Y'=>__('Children of all ages', 'powerpress'),
 			'TV-Y7'=>__('Children 7 years and older', 'powerpress'),
@@ -1073,23 +1688,94 @@ function powerpressadmin_edit_tv($FeedSettings = false, $feed_slug='podcast', $c
 		);
 			
 	
-	while( list($rating,$title) = each($Ratings) )
+	foreach( $Ratings as $rating => $title )
 	{
 		$tip = $RatingsTips[ $rating ];
+		if (!$rating) {
+		    $style = "style=\"margin-bottom:\"";
+        }
 ?>
-	<div style="margin-bottom: 10px;"><label><input type="radio" name="Feed[parental_rating]" value="<?php echo $rating; ?>" <?php if( $FeedSettings['parental_rating'] == $rating) echo 'checked'; ?> /> <?php if( $rating ) { ?><strong><?php echo $rating; ?></strong><?php } else { ?><strong><?php echo htmlspecialchars($title); ?></strong><?php } ?></label>
-	<?php if( $rating ) { ?>  <span style="margin-left: 8px;"><a href="#" class="powerpress-parental-rating-tip" id="rating_tip_<?php echo $rating; ?>"><?php echo htmlspecialchars($title); ?></a><?php } ?></span>
-	<p style="margin: 5px 50px; display: none;" id="rating_tip_<?php echo $rating; ?>_p" class="powerpress-parental-rating-tip-p"><?php echo htmlspecialchars($tip); ?></p>
-	</div>
+    <div>
+        <input class="pp-settings-radio" type="radio" name="Feed[parental_rating]" value="<?php echo $rating; ?>" <?php if( $FeedSettings['parental_rating'] == $rating) echo 'checked'; ?> />
+        <div class="pp-settings-subsection">
+            <p class="pp-main">
+                <?php if( $rating ) { ?>
+                    <strong><?php echo $rating; ?></strong>
+                <?php } else { ?>
+                    <strong><?php echo htmlspecialchars($title); ?></strong>
+                <?php } ?>
+            </p>
+            <?php if( $rating ) { ?>
+                <p class="pp-sub">
+                    <?php echo htmlspecialchars($title); ?>
+                </p>
+            <?php } else { ?>
+                <br />
+            <?php  } ?>
+        </div>
+    </div>
 	<?php
 	}
 ?>
-</td>
-</tr>
-</table>
-
+</div>
 
 <?php
 }
 
+function powerpressadmin_edit_artwork($FeedSettings, $General)
+{
+	$SupportUploads = powerpressadmin_support_uploads();
 ?>
+
+<h1 class="pp-heading"><?php echo __('Podcast Artwork', 'powerpress'); ?></h1>
+
+
+<div class="pp-settings-section">
+    <h2><?php echo __('Podcast Artwork', 'powerpress'); ?></h2>
+    <label for="Feed[itunes_image]" class="pp-settings-label"><?php echo __('Artwork URL', 'powerpress'); ?></label>
+    <input class="pp-settings-text-input" type="text" id="itunes_image" name="Feed[itunes_image]" value="<?php echo esc_attr( !empty($FeedSettings['itunes_image'])? $FeedSettings['itunes_image']:''); ?>" maxlength="255" />
+    <label for="Feed[itunes_image]" class="pp-settings-label-under"><?php echo __('Apple Podcast image must be at least 1400 x 1400 pixels in .jpg or .png format. Apple Podcast image must not exceed 3000 x 3000 pixels and must use RGB color space. The filesize should not exceed 0.5MB.', 'powerpress'); ?></label>
+
+    <?php if( $SupportUploads ) { ?>
+    <input name="itunes_image_checkbox" id="itunes_image_checkbox" type="hidden" value="0" />
+    <div id="itunes_image_upload">
+        <div>
+            <div class="pp-settings-button">
+                <label class="pp-settings-button-label" for="itunes_image_file">
+                    <img class="pp-settings-icon" src="<?php echo powerpress_get_root_url(); ?>images/cloud_up.svg" alt="">
+                    <?php echo __('Upload Image', 'powerpress'); ?>
+                </label>
+                <input type="file" id="itunes_image_file" name="itunes_image_file" accept="image/*" class="pp_file_upload" style="display: none" />
+            </div>
+        </div>
+    </div>
+        <!--<a href="#" onclick="javascript: window.open( document.getElementById('itunes_image').value ); return false;"><?php echo __('preview', 'powerpress'); ?></a>-->
+    <script>
+        document.getElementById('itunes_image_file').onchange = function (event) {
+            document.getElementById('itunes_image').value = this.value.replace("C:\\fakepath\\", "");
+            let checkbox_id = "itunes_image_checkbox";
+            if (event.currentTarget.value.length > 0) {
+                document.getElementById(checkbox_id).value = 1;
+            }
+        };
+        document.getElementById('itunes_image').onchange = function(event) {
+            let checkbox_id = "itunes_image_checkbox";
+            if (event.currentTarget.value.length > 0) {
+                document.getElementById(checkbox_id).value = 1;
+            } else {
+                document.getElementById(checkbox_id).value = 0;
+            }
+        };
+    </script>
+    <?php } ?>
+</div>
+<?php
+
+}
+
+
+function powerpressadmin_edit_destinations($FeedSettings, $General, $FeedAttribs)
+{
+	require_once( dirname(__FILE__).'/views/settings_tab_destinations.php' );
+}
+

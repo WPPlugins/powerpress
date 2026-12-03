@@ -1,6 +1,5 @@
 <?php
 	// powerpressadmin-ping-sites.php
-	
 	function powerpressadmin_ping_sites_process()
 	{
 		$PingSites = false;
@@ -11,7 +10,7 @@
 		{
 			$ping_site_data = get_option('ping_sites');
 			
-			while( list($null,$url) = each($PingSites) )
+			foreach( $PingSites as $null => $url )
 				$ping_site_data = trim($ping_site_data)."\r\n$url";
 				
 			update_option('ping_sites', $ping_site_data);
@@ -28,14 +27,9 @@
 		$ping_sites = get_option('ping_sites');
 		$BlogSites = array('http://rpc.pingomatic.com/'=> __('Ping-o-Matic!', 'powerpress'),
 			'http://blogsearch.google.com/ping/RPC2'=> __('Google Blog Search', 'powerpress'),
-			'http://rssrpc.weblogs.com/RPC2'=> __('WebLogs', 'powerpress'),
-			'http://rpc.technorati.com/rpc/ping'=> __('Technorati', 'powerpress') );
+			'http://rssrpc.weblogs.com/RPC2'=> __('WebLogs', 'powerpress')  );
 			
-		$PodcastSites = array('http://audiorpc.weblogs.com/RPC2'=> __('WebLogs Audio', 'powerpress'),
-			'http://www.allpodcasts.com/Ping.aspx'=>'AllPodcasts.com',
-			'http://www.podnova.com/xmlrpc.srf'=>'PodNova.com',
-			'http://ping.podcast.com/ping.php'=>'Podcasts.com',
-			'http://ping.syndic8.com/xmlrpc.php'=>'Syndic8.com');
+		$PodcastSites = array('http://audiorpc.weblogs.com/RPC2'=> __('WebLogs Audio', 'powerpress') );
 ?>
 
 
@@ -46,13 +40,13 @@
 
 <table class="form-table">
 <tr valign="top">
-<th scope="row"><?php echo __('Update Blog Searvices', 'powerpress'); ?></th> 
+<th scope="row"><?php echo __('Update Blog Services', 'powerpress'); ?></th>
 <td>
 	<p><?php echo __('Select the blog service you would like to notify.', 'powerpress'); ?></p>
 <?php
-	while( list($url,$name) = each($BlogSites) )
+	foreach( $BlogSites as $url => $name )
 	{
-		if( stristr($ping_sites, $url) )
+		if( stripos($ping_sites, $url) !== false )
 		{
 ?>
 	<p><input name="Ignore[]" type="checkbox" checked disabled value="1" /> <?php echo $name; ?></p>
@@ -61,7 +55,7 @@
 		else
 		{
 ?>
-	<p><input name="PingSite[]" type="checkbox" value="<?php echo $url; ?>" /> <?php echo $name; ?></p>
+	<p><input name="PingSite[]" type="checkbox" value="<?php echo esc_attr($url); ?>" /> <?php echo $name; ?></p>
 <?php
 		}
 	}
@@ -70,13 +64,13 @@
 </tr>
 
 <tr valign="top">
-<th scope="row"><?php echo __('Update Podcast Searvices', 'powerpress'); ?></th> 
+<th scope="row"><?php echo __('Update Podcast Services', 'powerpress'); ?></th>
 <td>
 	<p><?php echo __('Select the podcasting service you would like to notify.', 'powerpress'); ?></p>
 <?php
-	while( list($url,$name) = each($PodcastSites) )
+	foreach( $PodcastSites as $url => $name )
 	{
-		if( stristr($ping_sites, $url) )
+		if( stripos($ping_sites, $url) !== false )
 		{
 ?>
 	<p><input name="Ignore[]" type="checkbox" checked disabled value="1" /> <?php echo $name; ?></p>
@@ -85,7 +79,7 @@
 		else
 		{
 ?>
-	<p><input name="PingSite[]" type="checkbox" value="<?php echo $url; ?>" /> <?php echo $name; ?></p>
+	<p><input name="PingSite[]" type="checkbox" value="<?php echo esc_attr($url); ?>" /> <?php echo $name; ?></p>
 <?php
 		}
 	}
@@ -98,7 +92,7 @@
 	<?php echo __('You can manually add ping services by going to the to the "Update Services" section found in the <b>WordPress Settings</b> &gt; <b>Writing</b> page.', 'powerpress'); ?>
 </p>
 <p class="submit">
-	<input type="submit" name="Submit" id="powerpress_save_button" class="button-primary" value="<?php echo __('Add Selected Update Services', 'powerpress'); ?>" />
+	<input type="submit" name="Submit" id="powerpress_save_button" class="button-primary button-blubrry" value="<?php echo __('Add Selected Update Services', 'powerpress'); ?>" />
 </p>
 
 	<!-- start footer -->

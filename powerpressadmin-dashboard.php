@@ -3,161 +3,99 @@
 if( !function_exists('add_action') )
 	die("access denied.");
 
-define('POWERPRESS_FEED_HIGHLIGHTED', 'http://www.powerpresspodcast.com/category/highlighted/feed/?order=ASC');
-define('POWERPRESS_FEED_NEWS', 'http://www.powerpresspodcast.com/feed/');
+define('POWERPRESS_FEED_HIGHLIGHTED', 'https://blubrry.com/podcast-insider/category/highlighted/feed/?order=ASC');
+define('POWERPRESS_FEED_NEWS', 'https://blubrry.com/podcast-insider/feed/');
 
 function powerpress_get_news($feed_url, $limit=10)
 {
 	include_once(ABSPATH . WPINC . '/feed.php');
 	$rss = fetch_feed( $feed_url );
 	
-	// Bail if feed doesn't work
+	// If feed doesn't work...
 	if ( is_wp_error($rss) )
-		return false;
+	{
+		require_once( ABSPATH . WPINC . '/class-feed.php' );
+		// Try fetching the feed using CURL directly...
+		$content = powerpress_remote_fopen($feed_url, false, array(), 3, false, true);
+		if( !$content ) {
+			return false;
+		}
+		// Load the content in a fetch_feed object...
+		$rss = new SimplePie();
+
+		$rss->set_sanitize_class( 'WP_SimplePie_Sanitize_KSES' );
+		// We must manually overwrite $feed->sanitize because SimplePie's
+		// constructor sets it before we have a chance to set the sanitization class
+		$rss->sanitize = new WP_SimplePie_Sanitize_KSES();
+
+		$rss->set_cache_class( 'WP_Feed_Cache' );
+		$rss->set_file_class( 'WP_SimplePie_File' );
+		$rss->set_raw_data($content);
+		$rss->set_cache_duration( apply_filters( 'wp_feed_cache_transient_lifetime', 12 * HOUR_IN_SECONDS, $feed_url ) );
+		do_action_ref_array( 'wp_feed_options', array( &$rss, $feed_url ) );
+		$rss->init();
+		$rss->set_output_encoding( get_option( 'blog_charset' ) );
+		$rss->handle_content_type();
+
+		if ( $rss->error() )
+			return false;
+	}
 	
 	$rss_items = $rss->get_items( 0, $rss->get_item_quantity( $limit ) );
 	
 	// If the feed was erroneously 
 	if ( !$rss_items ) {
-		$md5 = md5( $this->feed );
+		$md5 = md5( $feed_url ); // This is from simple-pie, look at member variable ->cache_name_function
 		delete_transient( 'feed_' . $md5 );
 		delete_transient( 'feed_mod_' . $md5 );
-		$rss = fetch_feed( $this->feed );
+		$rss->__destruct();
+		unset($rss);
+		$rss = fetch_feed( $feed_url );
 		$rss_items = $rss->get_items( 0, $rss->get_item_quantity( $num ) );
+		$rss->__destruct();
+		unset($rss);
 	}
 	
 	return $rss_items;
-
 }
 
 	
 function powerpress_dashboard_head()
 {
-	echo "<script type=\"text/javascript\" src=\"". powerpress_get_root_url() ."player.js\"></script>\n";
-?>
-<style type="text/css">
-#blubrry_stats_summary {
-	
-}
-#blubrry_stats_summary label {
-	width: 40%;
-	max-width: 150px;
-	float: left;
-}
-#blubrry_stats_summary h2 {
-	font-size: 14px;
-	margin: 0;
-	padding: 0;
-}
-.blubrry_stats_ul {
-	padding-left: 20px;
-	margin-top: 5px;
-	margin-bottom: 10px;
-}
-.blubrry_stats_ul li {
-	list-style-type: none;
-	margin: 0px;
-	padding: 0px;
-}
-#blubrry_stats_media {
-	display: none;
-}
-#blubrry_stats_media_show {
-	text-align: right;
-	font-size: 85%;
-}
-#blubrry_stats_media h4 {
-	margin-bottom: 10px;
-}
-.blubrry_stats_title {
-	margin-left: 10px;
-}
-.blubrry_stats_updated {
-	font-size: 80%;
-}
-.powerpress-news-dashboard {
-/*	background-image:url(http://images.blubrry.com/powerpress/blubrry_logo.png);
-	background-repeat: no-repeat;
-	background-position: top right; */
-}
-.powerpress-news-dashboard .powerpressNewsPlayer {
-	margin-top: 5px;
-}
-</style>
-<?php
+	powerpress_enqueue_assets([
+		// styles
+		'powerpress-variables' => ['path' => 'css/variables'],
+		'powerpress-admin-css' => ['path' => 'css/admin'],
+		'powerpress-program-card-css' => ['path' => 'css/components/program-card'],
+		'powerpress-stats-widget' => ['path' => 'css/components/stats-widget'],
+		'powerpress-news-widget' => ['path' => 'css/components/news-widget'],
+		'powerpress-bootstrap-grid' => ['path' => 'css/bootstrap-grid'],
+
+		// scripts (player.min.js and chart.min.js always have .min in filename)
+		'powerpress-player' => ['type' => 'script', 'path' => 'player.min', 'no_suffix' => true, 'footer' => false],
+		'chartjs' => ['type' => 'script', 'path' => '3rdparty/chart.min', 'no_suffix' => true, 'footer' => false],
+		'powerpress-program-card' => ['type' => 'script', 'path' => 'js/program-card', 'deps' => ['chartjs'], 'module' => true],
+	]);
 }
 
+/**
+ * Prints Blubrry Stats Widget to the WordPress dashboard using the program card class
+ */
 function powerpress_dashboard_stats_content()
 {
-	$Settings = get_option('powerpress_general');
-	
-	if( isset($Settings['disable_dashboard_widget']) && $Settings['disable_dashboard_widget'] == 1 )
-		return; // Lets not do anythign to the dashboard for PowerPress Statistics
-	
-	// If using user capabilities...
-	if( @$Settings['use_caps'] && !current_user_can('view_podcast_stats') )
-		return;
-		
-	$content = false;
-	$UserPass = $Settings['blubrry_auth'];
-	$Keyword = $Settings['blubrry_program_keyword'];
-	$StatsCached = get_option('powerpress_stats');
-	if( $StatsCached && $StatsCached['updated'] > (time()-(60*60*3)) )
-		$content = $StatsCached['content'];
-	
-	if( !$content )
-	{
-		if( !$UserPass )
-		{
-			$content = sprintf('<p>'. __('Wait a sec! This feature is only available to Blubrry Podcast Community members. Join our community to get free podcast statistics and access to other valuable %s.', 'powerpress') .'</p>',
-					'<a href="http://www.blubrry.com/powerpress_services/" target="_blank">'. __('Services', 'powerpress') . '</a>' );
-			$content .= ' ';
-			$content .= sprintf('<p>'. __('Our %s integrated PowerPress makes podcast publishing simple. Check out the %s on our exciting three-step publishing system!', 'powerpress') .'</p>',
-					'<a href="http://www.blubrry.com/powerpress_services/" target="_blank">'. __('Podcast Hosting', 'powerpress') .'</a>',
-					'<a href="http://www.blubrry.com/powerpress_services/" target="_blank">'. __('Video', 'powerpress') .'</a>' );
-		}
-		else
-		{
-			$api_url = sprintf('%s/stats/%s/summary.html?nobody=1', rtrim(POWERPRESS_BLUBRRY_API_URL, '/'), $Keyword);
-			$api_url .= (defined('POWERPRESS_BLUBRRY_API_QSA')?'&'. POWERPRESS_BLUBRRY_API_QSA:'');
-
-			$content = powerpress_remote_fopen($api_url, $UserPass);
-			if( $content )
-				update_option('powerpress_stats', array('updated'=>time(), 'content'=>$content) );
-			else
-				$content = __('Error: An error occurred authenticating user.', 'powerpress');
-		}
-	}
-?>
-<div>
-<?php
-	echo $content;
-	
-	if( $UserPass )
-	{
-?>
-	<div id="blubrry_stats_media_show">
-		<a href="<?php echo admin_url(); ?>?action=powerpress-jquery-stats&amp;KeepThis=true&amp;TB_iframe=true&amp;modal=true" title="<?php echo __('Blubrry Media statistics', 'powerpress'); ?>" class="thickbox"><?php echo __('more', 'powerpress'); ?></a>
-	</div>
-<?php } ?>
-</div>
-<?php
+    require_once 'powerpressadmin-program-card.class.php';
+    $programCard = new PowerPressProgramCard();
+    $programCard->render_stats_widget(true);
 }
-
 
 function powerpress_dashboard_news_content()
 {
-	$Settings = get_option('powerpress_general');
-	
-	if( isset($Settings['disable_dashboard_news']) && $Settings['disable_dashboard_news'] == 1 )
-		return; // Lets not do anything to the dashboard for PowerPress News
-		
 	powerpressadmin_community_news();
 }
 
-
 function powerpress_feed_text_limit( $text, $limit, $finish = '&hellip;') {
 	if( strlen( $text ) > $limit ) {
+			//$text = (function_exists('mb_substr')?mb_substr($text, 0, $limit):substr($text, 0, $limit) );
 			$text = substr( $text, 0, $limit );
 		$text = substr( $text, 0, - ( strlen( strrchr( $text,' ') ) ) );
 		$text .= $finish;
@@ -168,45 +106,87 @@ function powerpress_feed_text_limit( $text, $limit, $finish = '&hellip;') {
 function powerpress_dashboard_setup()
 {
 	if( !function_exists('wp_add_dashboard_widget') )
+		return; // We are not in the dashboard!
+		
+	if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 1 )
 		return;
 	
 	$Settings = get_option('powerpress_general');
 	$StatsDashboard = true;
 	$NewsDashboard = true;
 	
-	if( isset($Settings['disable_dashboard_widget']) && $Settings['disable_dashboard_widget'] == 1 )
-		$StatsDashboard = false; // Lets not do anythign to the dashboard for PowerPress Statistics
+	if( !empty($Settings['disable_dashboard_stats']) )
+		$StatsDashboard = false; // Lets not do anything to the dashboard for PowerPress Statistics
 	
-	if( isset($Settings['disable_dashboard_news']) && $Settings['disable_dashboard_news'] == 1 )
-		$NewsDashboard = false; // Lets not do anythign to the dashboard for PowerPress Statistics
+	if( !empty($Settings['disable_dashboard_news']) )
+		$NewsDashboard = false; // Lets not do anything to the dashboard for PowerPress News
 		
-	if( @$Settings['use_caps'] && !current_user_can('view_podcast_stats') )
+	if( !empty($Settings['use_caps']) && !current_user_can('view_podcast_stats') )
 		$StatsDashboard = false;
-
-	if( $Settings )
-	{
-		if( $NewsDashboard )
-			wp_add_dashboard_widget( 'powerpress_dashboard_news', __( 'Blubrry PowerPress & Community Podcast', 'powerpress'), 'powerpress_dashboard_news_content' );
-			
-		if( $StatsDashboard )
-			wp_add_dashboard_widget( 'powerpress_dashboard_stats', __( 'Blubrry Podcast Statistics', 'powerpress'), 'powerpress_dashboard_stats_content' );
+	
+	$user = wp_get_current_user();
+	
+	if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 2 ) {
+		return;
 	}
 	
-	$user_options = get_user_option('powerpress_user');
-	if( empty($user_options) || empty($user_options['dashboard_installed']) || $user_options['dashboard_installed'] < 2 )
-	{
-		if( !is_array($user_options) )
-			$user_options = array();
-		$user = wp_get_current_user();
-		
-		// First time we've seen this setting, so must be first time we've added the widgets, lets stack them at the top for convenience.
-		powerpressadmin_add_dashboard_widgets($user->ID);
-		$user_options['dashboard_installed'] = 2; // version of PowerPress
-		update_user_option($user->ID, "powerpress_user", $user_options, true);
+	//if( $NewsDashboard )
+	wp_add_dashboard_widget( 'powerpress_dashboard_news', __( 'Podcast Insider by Blubrry', 'powerpress'), 'powerpress_dashboard_news_content' );
+	
+	if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 3 ) {
+		return;
 	}
-	else
+	
+	if( $StatsDashboard )
+		wp_add_dashboard_widget( 'powerpress_dashboard_stats', __( 'Blubrry Podcast Statistics', 'powerpress'), 'powerpress_dashboard_stats_content' );
+
+	if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 4 ) {
+		return;
+	}
+	
+	if( !empty( $user ) ) {
+		$user_options = get_user_option('powerpress_user');
+		if( empty($user_options) || empty($user_options['dashboard_installed']) || $user_options['dashboard_installed'] < 2 )
+		{
+			if( !is_array($user_options) )
+				$user_options = array();
+			
+			if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 5 ) {
+				return;
+			}
+			
+			// First time we've seen this setting, so must be first time we've added the widgets, lets stack them at the top for convenience.
+			powerpressadmin_add_dashboard_widgets($user->ID);
+			$user_options['dashboard_installed'] = 2; // version of PowerPress
+			update_user_option($user->ID, "powerpress_user", $user_options, true);
+		}
+		else
+		{
+			if( !empty($_GET['powerpressdash']) && $_GET['powerpressdash'] == 6 ) {
+				return;
+			}
+			
+			powerpressadmin_add_dashboard_widgets(false);
+		}
+	}
+}
+
+function powerpressadmin_add_dashboard_notice_widget($user_id, $notice_id)
+{
+	$user_options = get_user_option('meta-box-order_dashboard', $user_id);
+	if( $user_options )
 	{
-		powerpressadmin_add_dashboard_widgets(false);
+		$save = false;
+		if( !preg_match('/powerpress_dashboard_notice_'.$notice_id.'/', $user_options['normal']) && !preg_match('/powerpress_dashboard_notice_'.$notice_id.'/', $user_options['side']) && !preg_match('/powerpress_dashboard_notice_'.$notice_id.'/', $user_options['column3']) && !preg_match('/powerpress_dashboard_notice_'.$notice_id.'/', $user_options['column4']) )
+		{	
+			$save = true;
+			$user_options['normal'] = 'powerpress_dashboard_notice_'.$notice_id.','.$user_options['normal'];
+		}
+		
+		if( $save )
+		{
+			update_user_option($user_id, "meta-box-order_dashboard", $user_options, true);
+		}
 	}
 }
 
@@ -246,6 +226,15 @@ function powerpressadmin_add_dashboard_widgets( $check_user_id = false)
 	$dashboard_current = $wp_meta_boxes['dashboard']['normal']['core'];
 	
 	$dashboard_powerpress = array();
+	for( $i = 0; $i < 20; $i++ )
+	{
+		if( isset( $dashboard_current['powerpress_dashboard_notice_' . $i] ) )
+		{
+			$dashboard_powerpress['powerpress_dashboard_notice_' . $i] = $dashboard_current['powerpress_dashboard_notice_' . $i];
+			unset($dashboard_current['powerpress_dashboard_notice_' . $i]);
+		}
+	}
+	
 	if( isset( $dashboard_current['powerpress_dashboard_news'] ) )
 	{
 		$dashboard_powerpress['powerpress_dashboard_news'] = $dashboard_current['powerpress_dashboard_news'];
@@ -266,5 +255,3 @@ function powerpressadmin_add_dashboard_widgets( $check_user_id = false)
 	 
 add_action('admin_head-index.php', 'powerpress_dashboard_head');
 add_action('wp_dashboard_setup', 'powerpress_dashboard_setup');
-
-?>

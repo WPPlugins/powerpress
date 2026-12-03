@@ -8,23 +8,29 @@
 	class Mp3Info {
 		//var $m_DownloadBytesLimit = 1638400; // 1600K (1600*1024) bytes file
 		//var $m_DownloadBytesLimit = 204800; // 200K (200*1024) bytes file
-		var $m_DownloadBytesLimit = 327680; // 320K (320*1024) bytes file
+		//var $m_DownloadBytesLimit = 327680; // 320K (320*1024) bytes file
 		//var $m_DownloadBytesLimit = 409600; // 400K (400*1024) bytes file
+		// var $m_DownloadBytesLimit = 614400; // 600K (600*1024) bytes file
+		var $m_DownloadBytesLimit = 1048576; // 1MB (1024*1024) bytes file
 		var $m_RedirectLimit = 12; // Number of times to do the 302 redirect
 		var $m_UserAgent = 'Blubrry PowerPress';
 		var $m_error = '';
 		var $m_warnings = array();
 		var $m_ContentLength = false;
+		var $m_ContentType = '';
 		var $m_RedirectCount = 0;
 		Var $m_file_size_only = false;
 		
 		var $m_data = '';
 
 		// Constructor
-		function Mp3Info()
+		function __construct()
 		{
 			// Empty for now
-			$this->m_UserAgent = 'Blubrry PowerPress/'.POWERPRESS_VERSION;
+			if( defined('POWERPRESS_VERSION') )
+				$this->m_UserAgent = 'Blubrry PowerPress/'.POWERPRESS_VERSION;
+			else
+				$this->m_UserAgent = 'Blubrry PowerPress';
 		}
 		
 		/*
@@ -86,11 +92,73 @@
 		}
 		
 		/*
+		Get the content type of the file to download.
+		*/
+		function GetContentType()
+		{
+			return $this->m_ContentType;
+		}
+		
+		/*
 		Get the number of times we followed 30x header redirects
 		*/
 		function GetRedirectCount()
 		{
 			return $this->m_RedirectCount;
+		}
+		
+		
+		/*
+		Get the ID3 headers by first downloading the first 10 bytes, then download the rest based on what's left
+		*/
+		function DownloadID3Headers($url) // Mp3 only
+		{
+			$CurrentLimit = $this->m_DownloadBytesLimit;
+			$this->m_DownloadBytesLimit = 10; // Get the first 10 bytes
+			// Do download
+			$success = $this->Download($url);
+			$this->m_DownloadBytesLimit = $CurrentLimit;
+			
+			if( empty($success) )
+				return false;
+			
+			if( file_exists($success) )
+			{
+				$id3header = file_get_contents($success);
+				unlink($success); // Clean up after ourselves
+				
+				if( substr($id3header, 0, 3) == 'ID3' && strlen($id3header) == 10)
+				{
+					$this->_load_id3lib();
+					$getid3 = new getID3; // So we can use the getid3_lib static function
+					
+					$headerlength = getid3_lib::BigEndian2Int(substr($id3header, 6, 4), 1)+10;
+					
+					// Awesome, now we need to download the file based on this size...
+					if( $headerlength > 50 ) { // Do we have enough bytes?
+						$this->m_DownloadBytesLimit = $headerlength +100000; // Add 100k to find valid MPEG synch
+					} else {
+						$this->m_DownloadBytesLimit = $CurrentLimit; // Best we can do is use the default limit
+					}
+					
+					$success = $this->Download($url);
+					$this->m_DownloadBytesLimit = $CurrentLimit;
+					
+					if( empty($success) )
+						return false;
+					
+					return $success;
+				}
+				else // no ID3 v2 headers, lets fallback to the previous logic...
+				{
+					//$this->SetError('No ID3v2 headers found');
+					//return false;
+					return $this->Download($url);
+				}
+			}
+			
+			$this->SetError('Temporary file was empty.');
+			return false;
 		}
 
 		/*
@@ -98,7 +166,7 @@
 		*/
 		function Download($url, $RedirectCount = 0)
 		{
-			if( !ini_get( 'allow_url_fopen' ) && !function_exists( 'curl_init' ) )
+			if( !$this->ini_get( 'allow_url_fopen' ) && !function_exists( 'curl_init' ) )
 			{
 				$this->SetError( __('Your server must either have the php.ini setting \'allow_url_fopen\' enabled or have the PHP cURL library installed in order to continue.', 'powerpress') );
 				return false;
@@ -115,6 +183,7 @@
 			}
 			
 			$this->m_ContentLength = false;
+			$this->m_ContentType = '';
 			$this->m_RedirectCount = $RedirectCount;
 			
 			$urlParts = parse_url($url);
@@ -133,11 +202,16 @@
 			if( !isset( $urlParts['scheme']) )
 				$urlParts['scheme'] = 'http';
 			
-			$fp = fsockopen($urlParts['host'], $urlParts['port'], $errno, $errstr, 30);
+			$safe_ip = powerpress_safe_media_ip($urlParts['host']);
+			if( $safe_ip === false ) {
+				$this->SetError( __('Refused to fetch media from a non-public address.', 'powerpress') );
+				return false;
+			}
+			$fp = fsockopen($safe_ip, $urlParts['port'], $errno, $errstr, 30);
 			if ($fp)
 			{
 				// Create and send the request headers
-				$RequestHeaders = ($this->m_file_size_only?'HEAD ':'GET ').$urlParts['path'].(isset($urlParts['query']) ? '?'.@$urlParts['query'] : '')." HTTP/1.0\r\n";
+				$RequestHeaders = ($this->m_file_size_only?'HEAD ':'GET ').$urlParts['path'].(isset($urlParts['query']) ? '?'.$urlParts['query'] : '')." HTTP/1.0\r\n";
 				$RequestHeaders .= 'Host: '.$urlParts['host'].($urlParts['port'] != 80 ? ':'.$urlParts['port'] : '')."\r\n";
 				$RequestHeaders .= "Connection: Close\r\n";
 				$RequestHeaders .= "User-Agent: {$this->m_UserAgent}\r\n";
@@ -160,8 +234,10 @@
 					
 					$headers .= $line;
 					$line = rtrim($line); // Clean out the new line characters
-
-					list($key, $value) = explode(':', $line, 2);
+					$key = '';
+					$value = '';
+					if( strstr($line, ':') )
+						list($key, $value) = explode(':', $line, 2);
 					$key = trim($key);
 					$value = trim($value);
 					
@@ -175,7 +251,10 @@
 						if( $ReturnCode < 200 || $ReturnCode > 206 )
 						{
 							fclose($fp);
-							$this->SetError('HTTP '.$ReturnCode.$matches[2]);
+							if( $ReturnCode == 404 )
+								$this->SetError( __('The requested URL returned error code 404, file not found.', 'powerpress') );
+							else
+								$this->SetError( sprintf(__('The requested URL returned error code %d','powerpress'), $ReturnCode.$matches[2]) );
 							return false;
 						}
 					}
@@ -189,6 +268,9 @@
 							case 'content-length': {
 								$ContentLength = $value;
 							}; break;
+							case 'content-type' : {
+								$this->m_ContentType = $value;
+							}
 						}
 					}
         }
@@ -253,13 +335,102 @@
 			return false;
 		}
 		
+		/** apply ssrf-safe curl transport opts + pinned resolve */
+		function applySafeTransport($curl, $resolve) {
+			curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
+			curl_setopt($curl, CURLOPT_MAXREDIRS, 0);
+			curl_setopt($curl, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+			curl_setopt($curl, CURLOPT_PROXY, '');
+			curl_setopt($curl, CURLOPT_NOPROXY, '*');
+			if (!empty($resolve))
+				curl_setopt($curl, CURLOPT_RESOLVE, $resolve);
+		}
+
+		/** resolve media url to its final hop, ssrf-checked */
+		function SafeResolveChain($url) {
+			// walk redirects ourself, validating and pinning each hop to a vetted public ipv4
+			$resolve = [];
+			$redirects = 0;
+
+			while (true) {
+				$parts = parse_url($url);
+				if (!is_array($parts) || empty($parts['host']) || empty($parts['scheme'])) {
+					$msg = __('Unable to obtain host name from the URL:', 'powerpress');
+					$this->SetError("{$msg} {$url}");
+					return false;
+				}
+
+				$scheme = strtolower($parts['scheme']);
+				if ($scheme != 'http' && $scheme != 'https') {
+					$this->SetError(__('Invalid media URL scheme.', 'powerpress'));
+					return false;
+				}
+
+				$host = $parts['host'];
+				$port = isset($parts['port']) ? (int) $parts['port'] : ($scheme == 'https' ? 443 : 80);
+
+				$ip = powerpress_safe_media_ip($host);
+				if ($ip === false) {
+					$this->SetError(sprintf(__('Refused to fetch media from a non-public address (%s).', 'powerpress'), $host));
+					return false;
+				}
+				$resolve[] = "{$host}:{$port}:{$ip}";
+
+				$curl = curl_init();
+				curl_setopt($curl, CURLOPT_URL, $url);
+				curl_setopt($curl, CURLOPT_NOBODY, true);
+				curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'HEAD');
+				curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+				curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 5);
+				curl_setopt($curl, CURLOPT_TIMEOUT, 15);
+				curl_setopt($curl, CURLOPT_USERAGENT, $this->m_UserAgent);
+				if ($scheme == 'https') {
+					curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+					curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+					if (defined('ABSPATH') && defined('WPINC'))
+						curl_setopt($curl, CURLOPT_CAINFO, ABSPATH . WPINC . '/certificates/ca-bundle.crt');
+				}
+				$this->applySafeTransport($curl, $resolve);
+				curl_exec($curl);
+				$code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+				$next = curl_getinfo($curl, CURLINFO_REDIRECT_URL);
+				$errno = curl_errno($curl);
+				if (version_compare(PHP_VERSION, '8.0', '<'))
+					curl_close($curl);
+				else
+					unset($curl);
+
+				if ($errno) {
+					$msg = __('Unable to connect to host:', 'powerpress');
+					$this->SetError("{$msg} {$host}");
+					return false;
+				}
+
+				if ($code >= 300 && $code < 400) {
+					$redirects++;
+					if (empty($next) || $redirects > $this->m_RedirectLimit) {
+						$this->SetError(sprintf(__('Media URL exceeded redirect limit of %d.', 'powerpress'), $this->m_RedirectLimit));
+						return false;
+					}
+					$url = $next;
+					continue;
+				}
+
+				$this->m_RedirectCount = $redirects;
+				return [
+					'url' => $url,
+					'resolve' => $resolve,
+				];
+			}
+		}
+
 		/*
 		Alternative method (curl) for downloading portion of a media file
 		*/
 		function DownloadCurl($url, $RedirectCount = 0)
 		{
 			// In case we are dealing with a restriction with a server that does not allow cURL to do redirects itself...
-			if ( ini_get('safe_mode') || ini_get('open_basedir') )
+			if ( $this->ini_get('safe_mode') || $this->ini_get('open_basedir') )
 			{
 				if( $RedirectCount > $this->m_RedirectLimit )
 				{
@@ -269,31 +440,40 @@
 				$this->m_RedirectCount = $RedirectCount;
 			}
 			
+			$chain = $this->SafeResolveChain($url);
+			if( $chain === false )
+				return false;
+			$url = $chain['url'];
+			$resolve = $chain['resolve'];
+
 			$curl = curl_init();
 			// First, get the content-length...
 			curl_setopt($curl, CURLOPT_USERAGENT, $this->m_UserAgent );
 			curl_setopt($curl, CURLOPT_URL, $url);
 			curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+			if( defined('MEPR_PLUGIN_NAME') ) {
+				curl_setopt($curl, CURLOPT_COOKIEFILE, ""); // For MemberPress
+			}
 			curl_setopt($curl, CURLOPT_HEADER, true); // header will be at output
 			curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'HEAD'); // HTTP request 
 			curl_setopt($curl, CURLOPT_NOBODY, true );
 			curl_setopt($curl, CURLOPT_FAILONERROR, true);
-			if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+			if( preg_match('/^https:\/\//', $url) !== false )
 			{
-				curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-				curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
+				curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2 );
+				curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true );
+				if( defined('ABSPATH') && defined('WPINC') )
+					curl_setopt($curl, CURLOPT_CAINFO, ABSPATH . WPINC . '/certificates/ca-bundle.crt');
 			}
-			else
-			{
-				curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
-				curl_setopt($curl, CURLOPT_MAXREDIRS, 0 ); // We will attempt to handle redirects ourself
-			}
+			
+			$this->applySafeTransport($curl, $resolve);
 			$Headers = curl_exec($curl);
 			$ContentLength = curl_getinfo($curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+			$this->m_ContentType = curl_getinfo($curl, CURLINFO_CONTENT_TYPE);
 			$HttpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 			$ContentType = curl_getinfo($curl, CURLINFO_CONTENT_TYPE);
 			$ErrorMsg = curl_error($curl);
-			if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+			if ( !$this->ini_get('safe_mode') && !$this->ini_get('open_basedir') )
 				$this->m_RedirectCount = curl_getinfo($curl, CURLINFO_REDIRECT_COUNT);
 			
 			if( $HttpCode < 200 || $HttpCode > 250 )
@@ -303,7 +483,7 @@
 					case 301:
 					case 302:
 					case 307: {
-						if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
+						if ( !$this->ini_get('safe_mode') && !$this->ini_get('open_basedir') )
 						{
 							$this->SetError( sprintf( __('Media URL exceeded redirect limit of %d (cURL).', 'powerpress'), $this->m_RedirectLimit) );
 						}
@@ -315,7 +495,11 @@
 							
 							if( $redirect_url )
 							{
-								curl_close($curl);
+								if (version_compare(PHP_VERSION, '8.0', '<')) {
+									curl_close($curl);
+								} else {
+									unset($curl);
+								}
 								return $this->DownloadCurl($redirect_url, $RedirectCount +1);
 							}
 							else
@@ -324,11 +508,18 @@
 							}
 						}
 					}; break;
+					case '404': {
+						$this->SetError( __('The requested URL returned error code 404, file not found.', 'powerpress') );
+					}; break;
 					default: {
 						$this->SetError( curl_error($curl) );
 					}; break;
 				}
-				curl_close($curl);
+				if (version_compare(PHP_VERSION, '8.0', '<')) {
+					curl_close($curl);
+				} else {
+					unset($curl);
+				}
 				return false;
 			}
 			
@@ -341,8 +532,12 @@
 			*/
 			
 			$FinalURL = curl_getinfo($curl, CURLINFO_EFFECTIVE_URL);
-			curl_close($curl); // Close the first CURL connection
-			
+			if (version_compare(PHP_VERSION, '8.0', '<')) {
+				curl_close($curl);
+			} else {
+				unset($curl);
+			}
+
 			if( $this->m_file_size_only )
 			{
 				if( $ContentLength )
@@ -369,34 +564,41 @@
 				// Next get the first chunk of the file...
 				
 			$curl = curl_init();
-				curl_setopt($curl, CURLOPT_URL, $FinalURL);
-				curl_setopt($curl, CURLOPT_RETURNTRANSFER, false); // Don't set this as it is knwon to cause errors with the function callback.
-				curl_setopt($curl, CURLOPT_BINARYTRANSFER, true);
-				curl_setopt($curl, CURLOPT_USERAGENT, $this->m_UserAgent);
-				curl_setopt($curl, CURLOPT_FILE, $fp);
-				curl_setopt($curl, CURLOPT_HEADER, false); // header will be at output
-				curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'GET'); // HTTP request 
-				curl_setopt($curl, CURLOPT_NOBODY, false );
-				if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
-				{
-					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-					curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
-				}
-				else
-				{
-					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
-					curl_setopt($curl, CURLOPT_MAXREDIRS, 0 ); // We will attempt to handle redirects ourself
-				}
-				curl_setopt($curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
-				
-				// First lets try a range request
-				curl_setopt($curl, CURLOPT_RANGE, '0-'.($this->m_DownloadBytesLimit - 1) );
-				// curl_setopt($curl, CURLOPT_HTTPHEADER, array('Range: bytes=0-'.($this->m_DownloadBytesLimit - 1) ));
+            curl_setopt($curl, CURLOPT_URL, $FinalURL);
+            curl_setopt($curl, CURLOPT_RETURNTRANSFER, false); // Don't set this as it is knwon to cause errors with the function callback.
+
+            // only use this constant in versions lower than 8.4
+            if (version_compare(PHP_VERSION, '8.4', '<')) {
+                curl_setopt($curl, CURLOPT_BINARYTRANSFER, true);
+            }
+            curl_setopt($curl, CURLOPT_USERAGENT, $this->m_UserAgent);
+            curl_setopt($curl, CURLOPT_FILE, $fp);
+            curl_setopt($curl, CURLOPT_HEADER, false); // header will be at output
+            curl_setopt($curl, CURLOPT_CUSTOMREQUEST, 'GET'); // HTTP request
+            curl_setopt($curl, CURLOPT_NOBODY, false );
+            if( preg_match('/^https:\/\//', $url) !== false )
+            {
+                curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2 );
+                curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true );
+                if( defined('ABSPATH') && defined('WPINC') )
+                    curl_setopt($curl, CURLOPT_CAINFO, ABSPATH . WPINC . '/certificates/ca-bundle.crt');
+            }
+
+            $this->applySafeTransport($curl, $resolve);
+            curl_setopt($curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+
+            // First lets try a range request
+            curl_setopt($curl, CURLOPT_RANGE, '0-'.($this->m_DownloadBytesLimit - 1) );
+            // curl_setopt($curl, CURLOPT_HTTPHEADER, array('Range: bytes=0-'.($this->m_DownloadBytesLimit - 1) ));
 			$success = curl_exec($curl);
 				
 			if( !$success && curl_getinfo($curl, CURLINFO_HTTP_CODE) == 406 )
 			{
-				curl_close($curl);
+				if (version_compare(PHP_VERSION, '8.0', '<')) {
+					curl_close($curl);
+				} else {
+					unset($curl);
+				}
 				$curl = curl_init();
 				//curl_setopt($curl, CURLOPT_URL, $url);
 				curl_setopt($curl, CURLOPT_URL, $FinalURL);
@@ -404,16 +606,7 @@
 				curl_setopt($curl, CURLOPT_HEADER, false); // header will be at output
 				curl_setopt($curl, CURLOPT_NOBODY, false );
 				curl_setopt($curl, CURLOPT_WRITEFUNCTION, array($this, 'remoteread_curl_writefunc') );
-				if ( !ini_get('safe_mode') && !ini_get('open_basedir') )
-				{
-					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
-					curl_setopt($curl, CURLOPT_MAXREDIRS, $this->m_RedirectLimit);
-				}
-				else
-				{
-					curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
-					curl_setopt($curl, CURLOPT_MAXREDIRS, 0 ); // We will attempt to handle redirects ourself
-				}
+				$this->applySafeTransport($curl, $resolve);
 				
 				$success = curl_exec($curl);
 				if( ($success || curl_errno($curl) == 23) && $this->m_data != '' )
@@ -436,7 +629,11 @@
 				else if( $this->GetError() == '' )
 					$this->SetError( __('Unable to download media.', 'powerpress') );
 			}
-			curl_close($curl);
+			if (version_compare(PHP_VERSION, '8.0', '<')) {
+				curl_close($curl);
+			} else {
+				unset($curl);
+			}
 			fclose($fp);
 			
 			if( $success )
@@ -457,55 +654,47 @@
 		{
 			$this->m_file_size_only = $file_size_only;
 			$DeleteFile = false;
-			if( strtolower( substr($File, 0, 7) ) == 'http://' )
+			$LocalFile = false;
+			
+			// If the URL starts with a http:// or https:// and ends with an mp3, then lets try the smart id3 method...
+			if( preg_match('/^https?:\/\/.*\.mp3$/i', $File) != false )
 			{
-				$LocalFile = $this->Download($File);
+				$LocalFile = $this->DownloadID3Headers($File);
 				if( $LocalFile === false )
 					return false;
 					
-				if( $file_size_only )
+				if( $this->m_file_size_only )
 					return true;
 					
 				$DeleteFile = true;
 			}
-			else
-			{
-				if( $file_size_only )
-				{
-					$this->m_ContentLength = filesize($File);
-					return true;
-				}
-				$LocalFile = $File;
-			}
 			
-			if( class_exists('getID3') && !defined('POWERPRESS_GETID3_LOADED') )
-			{
-				$pre_msg = __('PowerPress is unable to detect media information.', 'powerpress') .'<br />';
-				$getID3 = new getID3;
-				if( defined('GETID3_INCLUDEPATH') ) {
-					$plugin_title = '';
-					$plugins_path = dirname(dirname(__FILE__)).DIRECTORY_SEPARATOR;
-					$path = substr(GETID3_INCLUDEPATH, strlen($plugins_path));
-					if( preg_match('/^([^\\/\\\\]*)/i', $path, $matches) )
-					{
-						$plugin_folder = $matches[1];
-						$current_plugins = get_option('active_plugins');
-						while( list($null,$plugin_local_path) = each($current_plugins) )
-						{
-							if( substr($plugin_local_path, 0, strpos($plugin_local_path, '/') ) != $plugin_folder )
-								continue;
-							$plugin_data = get_plugin_data( rtrim(WP_PLUGIN_DIR, '/\\'). '/'. rtrim($plugin_local_path, '\\/'), false, false ); //Do not apply markup/translate as it'll be cached.
-							$plugin_title = $plugin_data['Title'];
-						}
-					}
-					if( $plugin_title )
-						$this->SetError( $pre_msg. sprintf(__('Plugin \'%s\' has included a different version of the GetID3 library located in %s', 'powerpress'), $plugin_title, $path) );
-					else
-						$this->SetError( $pre_msg. sprintf(__('Another plugin has included a different version of the GetID3 library located in %s', 'powerpress'), $path) );
-				} else {
-					$this->SetError( $pre_msg. __('Another plugin has included a different version of the GetID3 library.', 'powerpress') );
+			// Try old method
+			if( false == $LocalFile ) {
+				if( false !== preg_match('/^https?:\/\//i', $File) )
+				{
+					$LocalFile = $this->Download($File);
+					if( $LocalFile === false )
+						return false;
+						
+					if( $this->m_file_size_only )
+						return true;
+						
+					$DeleteFile = true;
 				}
-				return false;
+				else
+				{
+					if( $this->m_file_size_only )
+					{
+						if( file_exists($File) )
+						{
+							$this->m_ContentLength = filesize($File);
+							return true;
+						}
+						return false;
+					}
+					$LocalFile = $File;
+				}
 			}
 			
 			if( !is_file($LocalFile) )
@@ -529,26 +718,62 @@
 				return false;
 			}
 			
-			// Hack so this works in Windows, helper apps are not necessary for what we're doing anyway
-			define('GETID3_HELPERAPPSDIR', true);
-			require_once(POWERPRESS_ABSPATH.'/getid3/getid3.php');
-			define('POWERPRESS_GETID3_LOADED', true);
-			
+			//if( !preg_match('/(audio|video)/i', $this->GetContentType() ) )
+			//{
+			//	$this->SetError( sprintf(__('URL is reporting incorrect content type: %s', 'powerpress'), $this->GetContentType()) );
+			//	return false;
+			//}
+			$this->_load_id3lib();
 			$getID3 = new getID3;
-			$FileInfo = $getID3->analyze( $LocalFile, $this->m_ContentLength );
+			$FileInfo = $getID3->analyze( $LocalFile, $this->m_ContentLength, $File );
 			if( $DeleteFile )
 				@unlink($LocalFile);
 				
 			if( $FileInfo )
 			{
+				{
+					$temp = $FileInfo;
+					unset($temp['audio']);
+					if( isset($temp['id3v2']) )
+						unset($temp['id3v2']);
+					if( isset($temp['id3v1']) )
+						unset($temp['id3v1']);
+						
+					if( isset($temp['comments']['picture'][0]['data']) )
+						unset($temp['comments']['picture'][0]['data']);
+				}
+				
 				if( isset($FileInfo['error']) )
 				{
+					// Speical case, if the content type does not include audio or video, report that as possible error...
+					
+					if( !preg_match('/(audio|video)/i', $this->GetContentType() ) )
+					{
+						$this->SetError(sprintf(__('Media URL reporting incorrect content type: %s', 'powerpress'), esc_html($this->GetContentType())));
+						return false;
+					}
+					
 					$errors = '';
-					while( list($null,$error) = each($FileInfo['error']) )
+					foreach( $FileInfo['error'] as $null => $error )
+					{
+						if( strstr($error, 'error parsing') )
+							continue;
 						$errors .= " $error.";
-					$this->SetError( trim($errors) );
-					return false;
+					}
+					if( !empty($errors) )
+					{
+						$this->SetError( trim($errors) );
+						return false;
+					}
 				}
+				
+				if( false && isset($FileInfo['warning']) )
+				{
+					$errors = '';
+					foreach( $FileInfo['warning'] as $null => $warning )
+						$this->AddWarning($warning );
+				}
+				
 				// Remove extra data that is not necessary for us to return...
 				//unset($FileInfo['mpeg']);
 				unset($FileInfo['audio']);
@@ -557,8 +782,18 @@
 				if( isset($FileInfo['id3v1']) )
 					unset($FileInfo['id3v1']);
 					
-				$FileInfo['playtime_seconds'] = round($FileInfo['playtime_seconds']);
+				if( !isset($FileInfo['playtime_seconds']) )
+					$FileInfo['playtime_seconds'] = '';
+				if( !isset($FileInfo['playtime_string']) )
+					$FileInfo['playtime_string'] = '';
 				
+				if( !empty($FileInfo['playtime_seconds']) )
+					$FileInfo['playtime_seconds'] = round($FileInfo['playtime_seconds']);
+				else
+					$FileInfo['playtime_seconds'] = 0;
+				
+				// No longer checking for the right sample rates and channel mode for flash, flash is now OBSOLETE
+				/*
 				if( isset($FileInfo['mpeg']['audio']) && $FileInfo['mpeg']['audio'] )
 				{
 					$Audio = $FileInfo['mpeg']['audio'];
@@ -568,17 +803,90 @@
 						$this->AddWarning( sprintf(__('Sample Rate %dKhz may cause playback issues, we recommend 22Khz or 44Khz for maximum player compatibility.', 'powerpress'), $Audio['sample_rate']/1000  ) );
 					}
 					
-					if( stristr($Audio['channelmode'], 'stereo' ) === false )
-					{
-						// Add warning here
-						$this->AddWarning( sprintf(__('Channel Mode \'%s\' may cause playback issues, we recommend \'joint stereo\' for maximum player compatibility.', 'powerpress'), trim($Audio['channelmode']) ) );
-					}
+					//if( stristr($Audio['channelmode'], 'stereo' ) === false )
+					//{
+					//	// Add warning here
+					//	$this->AddWarning( sprintf(__('Channel Mode \'%s\' may cause playback issues, we recommend \'joint stereo\' for maximum player compatibility.', 'powerpress'), trim($Audio['channelmode']) ) );
+					//}
 				}
+				*/
 				
 				return $FileInfo;
 			}
 			
 			return false;
+		}
+		
+		private function ini_get($field)
+		{
+			switch( $field ) {
+				case 'safe_mode': {
+					if( version_compare( PHP_VERSION, '5.3.0') >= 0 ) { // If php 5.3+
+						return false;
+					}
+				}; break;
+			}
+			return ini_get($field);
+		}
+		
+		private function _load_id3lib()
+		{
+			if( defined('POWERPRESS_GETID3_LOADED') )
+				return true; // Rock and roll
+				
+			if( class_exists('getID3') && !defined('POWERPRESS_GETID3_LOADED') )
+			{
+				$pre_msg = __('PowerPress is unable to detect media information.', 'powerpress') .'<br />';
+				$getID3 = new getID3;
+				if( defined('GETID3_INCLUDEPATH') ) {
+					$plugin_title = '';
+					$plugins_path = dirname(dirname(__FILE__)).DIRECTORY_SEPARATOR;
+					$path = substr(GETID3_INCLUDEPATH, strlen($plugins_path));
+					if( preg_match('/^([^\\/\\\\]*)/i', $path, $matches) )
+					{
+						$plugin_folder = $matches[1];
+						$current_plugins = get_option('active_plugins');
+						foreach( $current_plugins as $null => $plugin_local_path )
+						{
+							if( substr($plugin_local_path, 0, strpos($plugin_local_path, '/') ) != $plugin_folder )
+								continue;
+							$plugin_data = get_plugin_data( rtrim(WP_PLUGIN_DIR, '/\\'). '/'. rtrim($plugin_local_path, '\\/'), false, false ); //Do not apply markup/translate as it'll be cached.
+							$plugin_title = $plugin_data['Title'];
+						}
+					}
+					if( $plugin_title )
+						$this->SetError( $pre_msg. sprintf(__('Plugin \'%s\' has included a different version of the GetID3 library located in %s', 'powerpress'), $plugin_title, $path) );
+					else
+						$this->SetError( $pre_msg. sprintf(__('Another plugin has included a different version of the GetID3 library located in %s', 'powerpress'), $path) );
+				} else {
+					$this->SetError( $pre_msg. __('Another plugin has included a different version of the GetID3 library.', 'powerpress') );
+				}
+				return false;
+			}
+			
+			// Hack so this works in Windows, helper apps are not necessary for what we're doing anyway
+			if( !defined('GETID3_HELPERAPPSDIR') ) {
+				define('GETID3_HELPERAPPSDIR', false );
+			}
+			
+			if( !defined('GETID3_TEMP_DIR') && function_exists('get_temp_dir') ) // If wordpress function is available, lets use it
+			{
+				$temp_dir = get_temp_dir(); //  WordPress temp folder
+				if( is_dir($temp_dir) )
+					define('GETID3_TEMP_DIR', $temp_dir);
+			}
+			
+			if( !empty($GLOBALS['wp_version']) && version_compare($GLOBALS['wp_version'], '5.2', '>' ) && file_exists(ABSPATH . WPINC . '/ID3/getid3.php') )
+				require_once( ABSPATH . WPINC . '/ID3/getid3.php' );
+			else if( defined('POWERPRESS_GETID3_LIBRARY') && is_file(POWERPRESS_GETID3_LIBRARY) )
+				require_once(POWERPRESS_GETID3_LIBRARY);
+			else if( defined('POWERPRESS_ABSPATH') )
+				require_once(POWERPRESS_ABSPATH.'/getid3/getid3.php');
+			else if( file_exists( dirname(__FILE__) .'/getid3/getid3.php' ) )
+				require_once( dirname(__FILE__) .'/getid3/getid3.php');
+				
+			define('POWERPRESS_GETID3_LOADED', true);
+			return true;
 		}
 		
 		function remoteread_curl_writefunc($curl, $data)
@@ -595,7 +903,7 @@
 	/*
 	// Example usage:
 	$Mp3Info = new Mp3Info();
-	$file = 'http://www.podcampohio.com/podpress_trac/web/177/0/TS-107667.mp3';
+	$file = 'http://content.blubrry.com/geeknewscentral/GNC-2017-07-06.mp3';
 	if( $Data = $Mp3Info->GetMp3Info($file) )
 	{
 		echo 'Success: ';
@@ -612,4 +920,4 @@
 	}
 	*/
 	
-?>
+// eof

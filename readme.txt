@@ -1,672 +1,1774 @@
-=== Blubrry PowerPress Podcasting plugin ===
-Contributors: Angelo Mandato, Blubrry.com
-Tags: podcasting, podcast, podcaster, itunes, enclosure, zune, iphone, youtube, viddler, blip.tv, ustream, podcasting, audio, video, rss2, feed, player, media, rss, mp3, music, embed, feedburner, statistics, stats, flv, flash, id3, episodes, blubrry, webm, mp4, m4v, wordpressmu, mu, wordpress mu, mediacaster, post, plugin, posts, simple, social, dashboard, TSG, Buzzsprout, MTR, WP-boxCast, CastMyBlog
-Requires at least: 2.8.0
-Tested up to: 3.1
-Stable tag: 2.0
+=== PowerPress Podcasting plugin by Blubrry ===
+Contributors: amandato, blubrry
+Tags: podcast, apple podcasts, podcast rss feed, spotify, podcast publishing
+Requires at least: 3.6
+Requires PHP: 5.2
+Tested up to: 7.1
+Stable tag: 11.18.7
+Donate link: https://blubrry.com/services/podcast-hosting/
+License: GPLv2 or later
 
-Blubrry PowerPress brings the essential features for podcasting to WordPress including full iTunes support, web audio/video media players and more.
+No. 1 Podcasting plugin for WordPress.
 
 == Description ==
 
-Blubrry PowerPress brings the essential features for podcasting to WordPress. Developed by podcasters for podcasters, PowerPress offers full iTunes support, the Update iTunes Listing feature, web audio/video media players and more. PowerPress is designed as an upgrade to PodPress.
+No. 1 Podcasting plugin for WordPress.
 
-*PowerPress is developed and maintained by [Blubrry](http://www.blubrry.com), a podcasting company and community providing tools and resources for podcasters to measure, monetize, publish and host podcasts. Although we'd like you to become a member of [Blubrry](http://www.blubrry.com/createaccount.php), **no membership is required** to use this free open source podcasting plugin.*
+[youtube https://www.youtube.com/watch?v=xdoc0VaAZtU]
 
-=  Key Features  =
-- HTML5 video support: Add both mp4 and webm media to each episode for maximum platform compatibility
-- Full iTunes Support: Adds iTunes compliant podcast feeds to your WordPress blog.
-- Integrated HTML5 and Flash Media Players: Audio/video web players with embed support from sites such as YouTube and Ustream.tv.
-- Media Modifiers: Easily add, modify and remove podcasts form blog posts and pages.
-- Migration tools: Quickly migrate from PodPress, Blogger or Movable Type without losing episodes.
-- Multi-podcast support: Create separate podcasts by category (category casting) or by media format (Podcast Channels).
-- Supported Media Formats: mp3, m4a, mp4, m4v, webm, ogg, oga, ogv, wma, ra, mp4a, m4v, mp4v, mpg, asf, avi, wmv, flv, swf, mov, divx, 3gp, midi, wav, aa, pdf, torrent, m4b, m4r.
-- *Media Statistics: Get FREE Blubrry Media Statistics from your WordPress dashboard.
-* Languages supported: English, Danish, French, Simplified Chinese ([Want to translate PowerPress?](http://www.blubrry.com/powerpress_translate/))
+This is PowerPress, the ultimate podcasting plugin developed by Blubrry Podcasting. Designed by podcasters for podcasters, PowerPress enables you to publish and manage one or multiple podcasts directly from your WordPress website. Strengthen your brand and reach audiences across all major platforms, such as Apple Podcasts, Spotify, YouTube Music, Amazon Music, and more.
 
-*The Blubrry basic statistics service is FREE. Our [Premium Statistics Service](https://secure.blubrry.com/podcast-statistics-premium/), which includes U.S. downloads, trending and exporting, is available for $5 month.
+= Key Features at a Glance: =
+- **Integrated Players:** Choose from audio and video players with embedded support for platforms like YouTube. The 'Skip to Position in Player' shortcode allows listeners to jump to specific episode timestamps, and the Playlist Player will enable you to show multiple episodes at a glance.
+- **Effortless Podcast Import and Migration:** Seamlessly transition from hosts such as Spotify for Podcasters, SoundCloud, Libsyn, and more. Our Import Podcast and Migrate Media tools ensure a smooth transfer, especially to Blubrry Hosting, without losing content.
+- **Subscribe Tools:** Boost your audience engagement with our subscribe page and sidebar widgets. Designed for responsive websites and high-resolution screens, these tools are optimized for standard and Apple Retina displays.
+- **Multiple Podcast Management:** Easily handle multiple podcasts on one website with our Category Podcasting and Podcast Channels features.
+- **Global Language Support:** PowerPress speaks your language, with numerous translations available and emoji support for your podcast feed.
+- **Podcasting 2.0:** As podcasting advances, Blubrry is at the forefront, implementing new Podcasting 2.0 features regularly, such as transcripts, funding, Value Time Split, chapters, live, and many more.
 
-=  Full iTunes Support  =
-iTunes can make up between 50 and 95 percent of a podcaster's audience. PowerPress comes with the following iTunes specific features.
+= Get Started with Ease: =
+Dive into podcasting with our user-friendly onboarding. From essential settings to publishing your first episode, we guide you through each step. Plus, easily submit your podcast to major directories for maximum reach.
 
-* iTunes compliant podcast feeds: The appropriate tags are added to your feeds so your iTunes listing looks great.
-* Optimized iTunes Summary: Converts your blog post content to a format suited for viewing in iTunes ([learn more](http://help.blubrry.com/blubrry-powerpress/powerpress-settings/enhanced-itunes-summary/))
-* Upload iTunes Artwork: Upload and change your iTunes artwork directly from within PowerPress settings.
+= Integrated Media Players â€“ Tailored for Your Content: =
+- **Audio Players:** Choose from Blubrry Player (exclusive for Blubrry Hosting customers) with close captions and chapter support, MediaElement.js, the native HTML5 audio player, or use another player of your choice.
+- **Video Players:** Video podcasting support select from MediaElement.js, VideoJS, or the native HTML5 video player.
+- **Customizable Positioning:** Place your player above or below content with easy-to-use player shortcodes.
+- **Playlist Player Embed:** Showcase a playlist of your latest episodes effortlessly.
+- **Diverse File Support:** PowerPress supports various audio and video formats, with a strong recommendation for MP3 for audio & MP4 for video.
 
-=  Integrated Media Players  =
-Blubrry PowerPress includes extensive web player options to display your podcast audio and video in your web pages.
+= Exclusive Integrated Subscribe Tools for Audience Growth: =
+Create a dedicated subscribe page and a mobile-optimized sidebar widget. Our tools are designed for clarity and ease, ensuring visitors become loyal followers/subscribers.
 
-* 6 Audio Players: Pick from 6 audio players including the popular [1 Pixel Out Player](http://wpaudioplayer.com/whatsnew) and HTML5 audio player.
-* 2 Video Players: Pick between HTML5 video or Flow Player Classic Flash player.
-* Position player above or below your post content or use the`[powerpress]` shortcode and position the player where you want.
-* Place the player exactly where you want by adding the [powerpress] shortcode tag directly in your post content.
-* Add video embeds from sites such as YouTube, Viddler, Blip.tv and Ustream.tv.
-* Provides download, play in new window and embed links.
-* Formats supported: mp3, m4v, mp4, m4a, webm, ogg, ogv, oga, wma, mov, pdf, swf, avi, mpeg and more.
+= Blubrry Podcast Hosting Customers â€“ Enjoy Streamlined Features: =
+- Publish media  directly from your site.
+- View hosting usage and manage monthly quotas with ease.
+- Conveniently migrate media files to your Blubrry account.
+- Access IAB Certified Compliant statistics, with free and advanced options.
+- Automated Transcripts (Optional)
+- Media Mastering of Audio Files (Optional)
 
-= Integrates with Blubrry's Services =
-Make your life easier by adding our FREE or paid services to streamline your podcast productivity.
+= Migrating from Other Platforms? =
+PowerPress makes it easy. Whether you're coming from another podcast plugin or a different service such as Libsyn or PodBean, our Import Podcast tool efficiently transfers your RSS feed and episodes.
 
-* Quickly access your Blubrry media download statistics from your WordPress dashboard.
-* Publish Blubrry hosted media directly from your blog.
-* View Blubrry hosting usage quota from your blog.
-* Configure how Blubrry writes media (ID3) tags within PowerPress settings.
+= PowerPress in Your Language: =
+Join our global community with PowerPress' multilingual support. Interested in contributing translations? Contact us for an opportunity to get involved and gain recognition.
 
-The Blubrry basic statistics service is FREE. Our [Premium Statistics Service](https://secure.blubrry.com/podcast-statistics-premium/), which includes U.S. downloads, trending and exporting, is available for $5 month. Blubrry [Media Hosting](https://secure.blubrry.com/podcast-publishing-premium-with-hosting/) packages start at $12. 
+---
 
-= Advanced Features =
-Want more? Check out the advanced features.
-
-* Embeds! Provide embeds your audience can take with them (just like YouTube embeds)
-* Media size and duration detection: Enter your media URL and let the PowerPress do the rest.
-* Category Casting: Add podcast support to your WordPress category feeds.
-* Custom Podcast Channels: Distribute multiple formats (audio/video) and versions (short/full length).
-* Tag/Keyword Podcast Feeds (Tag Casting): Add iTunes compliant attributes to your tag feeds.
-* FeedBurner Support: Use FeedBurner.com to host your podcast feeds.
-* *User Role Management: Control which users in your blog can podcast.
-* **Custom Post Types: Use the new Custom Post Types feature found in WordPress 3.0
-* Diagnostics: Check to see if your server is configured to support all of the available features in PowerPress.
-* WordPress MU: Blubrry PowerPress is compatible with [WordPress MU](http://mu.wordpress.org/)
-
-*User Role Management requires a separate plugin to manage WordPress Roles and Capabilities.
-
-**Custom Post Types feature requires a separate plugin to manage custom post types.
-
-= Migrating from PodPress =
- We made it easy to migrate from PodPress to PowerPress.
- 
-* Install and enable PowerPress
-* Configure the "PodPress Episodes" setting in PowerPress to "Include in Posts and Feeds"
-* Disable PodPress
-
-PowerPress will continue where PodPress left off by including your previously created PodPress episodes in your feeds and web pages.
-
-= Migrating from plugin "Podcasting" =
- We made it easy to migrate from plugin "Podcasting" to PowerPress.
- 
-* Install and enable PowerPress
-* Disable plugin "Podcasting"
-
-PowerPress will continue where plugin "Podcasting" left off by including your previously created episodes in your feeds and web pages.
+= Ready to Transform Your Podcast? =
+Embrace the power of PowerPress for a seamless, feature-rich podcasting experience. Visit our website to learn more, download the plugin, and start your podcasting adventure today!
 
 = Need Help? =
-. . . or have some ideas that could improve the plugin?
+Contact the Blubrry Support team and look through the PowerPress [documentation](https://blubrry.com/support/powerpress-documentation/powerpress-documentation/) weâ€™ve created.
 
-* Visit the Blubrry [Community Forum](http://forum.blubrry.com/)
-* Use the Blubrry [Contact Us](http://www.blubrry.com/contact.php)  form
-* Blubrry [PowerPress Documentation](http://help.blubrry.com/blubrry-powerpress/)
-* Check out [PodcastFAQ.com](http://www.podcastfaq.com/) - everything you need to know about podcasting
+= Contributors =
+* Angelo Mandato, CIO [Blubrry](http://www.blubrry.com) - Plugin founder, architect and lead developer
+* Pat McSweeny, PHP Developer - Developed initial version (v0.1.0) of plugin
+* Jerry Stephens, [Way of the Geek](http://wayofthegeek.org) - Contributed initial code fix for excerpt bug resolved in v0.6.1, wrote initial code for the 4 new flash players.
+* Darcy Fiander, [Rooty Radio](http://rootyradio.com) - Fixed bug with category links to FeedValidator.org and category title warning when validating category feeds.
+* Joel Haasnoot, [Personal Blog](http://waarisdetrein.nl/joelhaasnoot/) - Developed PodPress archive statistics.
+* Nicolas Bouliane, [Personal Blog](http://nicolasbouliane.com/) - Contributed code for `get_the_powerpress_all_players()` function.
+* Isiah Lloyd - Developed features in PowerPress 7.5, 7.6 and part of 8.0
+* Ben Beecroft - Developed features in PowerPress 8.1+
+
+
+= Translators =
+* Danish translation for v1.0.11+ by [Team Blogos](http://wordpress.blogos.dk/s%C3%B8g-efter-downloads/?did=280) - Latest translation available [here](http://wordpress.blogos.dk/s%C3%B8g-efter-downloads/?did=280)
+* French translation for v1.0.11+ by [Aurï¿½lien Denis](http://wpchannel.com/) - Aurï¿½lien is looking for assistance maintaining the French translation, email wpchannel [at] gmail.com if interested.
+* Simplified Chinese for v1.0.12+ by [webmote](http://codeex.cn) - From webmote: Welcome to use the plugin. Very good! and then hope you to access my site.
+* Italian translation for v2.0.4+ by [Umberto Sartori](http://veneziadoc.net/)
+* Romanian translation for v2.0.4+ by Alexander Ovsov (Web Geek Sciense: http://webhostinggeeks.com/science/)
+* Russian translation for v4.0.5+ by  [Igor Mercury](http://www.nightdiary.ru/)
+* Brazilian Portuguese translation for v6.0+ by [Leo Lopes from Radiofobia](http://radiofobia.com.br/)
+
+= Support =
+ [https://blubrry.com/support/](https://blubrry.com/support/)
+
+= Blubrry Social =
+
+[Twitter](https://twitter.com/blubrry) - [Facebook](https://www.facebook.com/blubrry) - [Instagram](https://www.instagram.com/blubrry_podcasting/) - [YouTube](https://www.youtube.com/channel/UC9sE1Yz2deZiGAP67xYx9Xg)
+
+
+== Screenshots ==
+1. PowerPress's Simple Mode will walk you through setting up your podcast in 3 easy steps.
+2. Just like blogging, podcasting utilizes blog posting features with the addition of a podcast episode box. Yes, podcasting is that simple!
+3. PowerPress integrates seamlessly with Blubrry Podcast Hosting's exclusive player.
+4. PowerPress comes with a built-in subscribe sidebar widget to help your audience subscribe to your podcast.
+5. PowerPress comes with an editable subscribe page builder with a subscribe embed tool to help your web visitors subscribe.
+6. PowerPress's Advanced Mode settings let you dig in as deep as you want to with every possible setting for podcasting at your fingertips.
+7. PowerPress incorporates the built-in WordPress media players into your blog posts and pages.
 
 
 == Frequently Asked Questions ==
 
- = Why doesn't Blubrry PowerPress support multiple enclosures in one feed item/post? =
-Blubrry PowerPress does not allow you to include multiple media files for one feed item (blog post). This is because each podcatcher handles multiple enclosures in feeds differently. iTunes will download the first enclosure that it sees in the feed ignoring the rest. Other podcatchers and podcasting directories either pick up the first enclosure or the last in each post item. This inconsistency combined with the fact that [Dave Winer does not recommend multiple enclosures](http://www.reallysimplesyndication.com/2004/12/21) and the [FeedValidator.org recommendation against it](http://www.feedvalidator.org/docs/warning/DuplicateEnclosure.html) is why the Blubrry PowerPress does not support them.
+= Compatible Themes and Plugins =
+Most themes and plugins are compatible with PowerPress. PowerPress is developed and tested using the default themes packaged with WordPress. These themes use WordPress best practices and adhere to theme rules set by WordPress.org. Any child theme based on these themes should also work without issue.
 
-As a alternative, PowerPress allows you to create additional Custom Podcast Feeds to associate any magnitude of media format and/or length in a blog post to specific custom feeds. For example, you can create one blog post associated to separate video and audio podcast feeds saving you time from entering your show notes twice. 
+If you are having a problem, try [Diagnosing Feed and/or Player Issues](https://blubrry.com/support/powerpress-documentation/diagnosing-feed-andor-player-issues-with-powerpress/).
 
- = Why doesn't Blubrry PowerPress include media statistics built-in? =
- Blubrry PowerPress does not include media statistics built-in. This is not because Blubrry has its own statistics service, although that's a good reason by itself. Maintaining and calculating statistics is a resource and server intensive task that would add bloat to an otherwise efficient WordPress podcasting plugin. We recommend using your media hosting's web statistics to give you basic download numbers and, if you are seeking more grandular measurements such as client and geographical information for each episode, you're more than welcome to use the [Blubrry Statistics service](http://www.blubrry.com/podcast_statistics/) as well.
- 
- As of Blubrry PowerPress version 0.8, you may now access your Blubrry Statistics from within your WordPress dashboard.
- 
+If you are having a problem specifically with the player and links, try the "Having issues?" option under PowerPress Settings > Website > PowerPress Shortcodes tab. Visit [Resolving Plugin or Theme Conflicts](https://blubrry.com/support/powerpress-documentation/media-appearance/resolving-plugin-theme-conflict-issues/) for details.
+
+= Premium podcasting themes compatible with PowerPress =
+Second Line Themes are designed specifically to take advantage of built-in features, settings, and podcast episode metadata  in PowerPress. The Blubrry team works with the Appendipity team during beta testing and major WordPress releases to make sure the Podcast Pro theme and PowerPress work together seamlessly.
+
+= Why doesn't Blubrry PowerPress support multiple enclosures in one feed item/post? =
+PowerPress does not allow you to include multiple media files for one feed item (blog post). This is because each podcatcher handles multiple enclosures in feeds differently. Apple Podcasts will download the first enclosure that it sees in the feed ignoring the rest. Other podcatchers and podcasting directories either pick up the first enclosure or the last in each post item. This inconsistency, combined with the fact that [Dave Winer does not recommend multiple enclosures](http://www.reallysimplesyndication.com/2004/12/21), is why the Blubrry PowerPress does not support them.
+
+As an alternative, PowerPress allows you to create additional custom podcast feeds and channels to associate any magnitude of media format and/or length in a blog post to specific custom feeds. For example, you can create one blog post associated with separate  video and audio podcast feeds, saving you time from entering your show notes twice.
+
+= Why doesn't Blubrry PowerPress include media statistics built-in? =
+Blubrry's PowerPress does not include media statistics built-in. This is not because Blubrry has its own statistics service, although that's a good reason by itself. Maintaining and calculating statistics is a resource and server intensive task that would detract from an otherwise efficient WordPress podcasting plugin. We recommend using your media hosting's web statistics to give you basic download numbers and, if you are seeking more granular measurements, such as client and geographical information for each episode, you're more than welcome to use the [Blubrry Statistics service](https://blubrry.com/services/podcast-statistics/) as well.
+
  = How do you insert the player within a blog post? =
-You can insert the media player within yoru blog posts by using the WordPress shortcode feature. The shortcode for PowerPress is [powerpress] (all lowercase)
+You can insert the media player within your blog posts by using the WordPress shortcode feature. The shortcode for PowerPress is `[powerpress]` (all lowercase).
 
- You may use the shortcode to add a player to other media files (non episode files) by specifying the media url in the shortcode: [powerpress url="http://example.com/path/to/media.mp3"]
-	
- For advanced users with multiple podcast feeds, you may insert the player for a specific feed by specifying the feed slug in the shortcode: [powerpress feed="podcast"]
- 
- If you want to specify a cover image, add an image attribute which points to the specific image url: [powerpress image="http://example.com/path/to/cover_image.jpg"] *Experimental*
-	
- = Why can't you upload large media files? =
- File uploads are tricky to handle because there are so many web hosting variations with different upload size limits. We recommend using an FTP application to upload large media files. FTP is much more efficient than web based uploads and is typically provided by nearly all web hosting providers.
+You may use the shortcode to add a player to other media files (non episode files) by specifying the media url in the shortcode: [powerpress url="http://example.com/path/to/media.mp3"]
 
- = Will you be upgrading the version of Flow Player to 3.x? =
- Because of the feature restrictions and branding that FlowPlayer.org places on FlowPlayer 3.x versions, we do not plan on updating the player packaged with PowerPress. The **PAID open-source** FlowPlayer is not compatible with the **FREE open source** PowerPress plugin.
+For advanced users with multiple podcast feeds, you may insert the player for a specific feed by specifying the feed slug in the shortcode: [powerpress feed="podcast"]
+
+If you want to specify a cover image, add an image attribute which points to the specific image url: [powerpress image="http://example.com/path/to/cover_image.jpg"] *This is an experimental feature.*
+
+= Why can't you upload large media files? =
+File uploads are tricky to handle because there are so many web hosting variations with different upload size limits. We recommend using an FTP application to upload large media files. FTP is much more efficient than web based uploads and is typically provided by nearly all web hosting providers.
+
+Alternatively, you can sign up for a Blubrry [hosting plan](https://blubrry.com/services/podcast-hosting/), which makes file uploads in PowerPress easier.
+
+= The Media Player does not appear on my site (or the RSS feed is invalid) =
+This can happen when there is a theme or plugin conflict. Please visit our [Diagnosing Feed and/or Player Issues](https://blubrry.com/support/powerpress-documentation/diagnosing-feed-andor-player-issues-with-powerpress/) for instructions how to resolve such issues.
+
+= Where do I report security bugs found in this plugin? =
+Please report security bugs found in the source code of the PowerPress Podcasting plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/72c889f3-9c46-4d16-a9fc-51a60b36894d). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Installation ==
+ = Point and Click Installation =
+1. Sign into your blog, go to the plugins section and click 'Add New'.
+2. In the search box enter "PowerPress", then click 'Search'.
+3. Click the 'Install Now' link and proceed to install the plugin.
+4. Once installed, click 'Activate'.
+5. Configure your Blubrry PowerPress by going to the **Settings** > **Blubrry PowerPress** page.
+
+ = Manual Installation =
 To install Blubrry PowerPress manually, follow these steps:
-1. Copy the entire directory from the downloaded zip file into the /wp-content/plugins/ folder.
-2. Activate the "Blubrry PowerPress" plugin in the Plugin Management page.
-3. Configure your Blubrry PowerPress by going to the **Settings** > **Blubrry PowerPress** page.
 
+1. Download [PowerPress from WordPress.org](http://wordpress.org/plugins/powerpress/).
+2. Extract the downloaded zip file to a temporary folder.
+3. Copy the entire powerpress folder from the downloaded zip file into the /wp-content/plugins/ folder on your server.
+4. Activate the "Blubrry PowerPress" plugin in your blog's Plugin Management page.
+5. Configure your Blubrry PowerPress by going to the **Settings** > **Blubrry PowerPress** page.
 
-== Screenshots ==
-1. Add podcast episode, found within the edit post screen
-2. Select from 5 audio mp3 players for your web site
-3. Example of the Flow Player Classic in a blog post
-4. Example of the 1 Pixel Out Audio Player in a blog post
-5. Cross section of Blubrry PowerPress iTunes settings page
+= Next Major Release Announcements =
+* We are looking for beta testers! If you would like to beta test future versions of PowerPress, please [contact us](http://blubrry.com/contact.php#feedback) with your name and email.
+
+= Fan of PowerPress and want to show your support? =
+If you are a fan of PowerPress, we would greatly appreciate it if you could take a moment and [leave us a review on WordPress.org](https://wordpress.org/support/plugin/powerpress/reviews/?rate=5#new-post). Your support is greatly appreciated!
 
 
 == Changelog ==
 
-= Announcement =
-* The future major release of PowerPress (3.x) will no longer be compatible with WordPress 2.8.x and 2.9.x. Please upgrade to WordPress 3.0 or newer to install future versions of PowerPress.
-* Translation support is now complete. Please visit the following link if you would like to have a version in your language: [http://www.blubrry.com/powerpress_translate/](http://www.blubrry.com/powerpress_translate/)
+= 11.18.7 =
+* Fix playlists not loading below an empty playlist
+* Fix the podcast shortcode showing another post's episode in widgets
+* Fix PHP 8.1 deprecation notices from the podcast shortcode
+* Security improvements
+
+= 11.18.6 =
+* Fix podping resending a rejected Blubrry login on every save
+* Show the reconnect notice when Blubrry rejects a saved login
+* Fix Blubrry Hosting media info errors and missing episode details
+* Fix alternate enclosure URLs losing their encoded characters
+* Fix podcast:locked owner email ignoring the Include email in feed setting
+* Fix media and artwork URL checks
+* Fix Advanced settings layout
+* Show saved per-channel descriptions and trailers in custom feeds
+* Security improvements
+
+= 11.18.5 =
+* Fix alternate enclosure size check downloading redirected media
+* Security improvements
+
+= 11.18.4 =
+* Security improvements
+
+= 11.18.3 =
+* Chapter images are picked from the media library
+* Security improvements
+
+= 11.18.2 =
+* Security hardening improvements
+
+= 11.18.1 =
+* Fix Apple Complete setting not clearing when unticked
+* Fix Blubrry players not loading on network program pages
+
+= 11.18.0 = 
+* Network update
+
+= 11.17.11 =
+* Security hardening improvements
+
+= 11.17.10 =
+* Security improvements recommended by Raj Ukani
+* Add notice system update and cookie cleanup
+
+= 11.17.9 =
+* Add user network management
+* Update network sync
+
+= 11.17.8 =
+* Additional error store cleanup
+* Fix media select compatibility error
+
+= 11.17.7 =
+* Fix channel level donation visibility
+
+= 11.17.6 =
+* Version number fix
+
+= 11.17.5 =
+* Fix notice output and add dedup to store
+
+= 11.17.4 =
+* PHP Version compatibility fix
+
+= 11.17.3 = 
+* Quota Warning fixes
+* Logging Update
+* Security improvements
+
+= 11.17.2 =
+* Released on 08/06/2026
+* Security improvement recommended by Dmitrii Ignatyev
+* Add jquery dependency to admin asset enqueue to resolve tab switching error
+* Add new line support for shownotes input field on post editor
+* Add new default video thumbnail in post editor
+* Update error handling for the updated media verification response in post editor
+* Added in depth publish failure logging
+* Extracted publishing logic to its own class and file for testability
+
+= 11.17.1 =
+* Additional security improvement recommended by Meher Sudhakar Abbireddi
+
+= 11.17 =
+* Updates to support changes to Blubrry's commerce system
+* Additional security improvement recommended by Meher Sudhakar Abbireddi
+
+= 11.16.11 =
+* Security improvement recommended by Meher Sudhakar Abbireddi
+
+= 11.16.10 =
+* Update and Improvement for importer
+
+= 11.16.9 =
+* Security improvements
+
+= 11.16.8 =
+* Fix blank post editor caused by network assets enqueuing on init
+
+= 11.16.7 =
+* Test + Bump to wordpress 7.0
+* Add rawvoice:pid tag to feeds
+
+= 11.16.6 =
+* Fix post editor load order bug
+* Fix admin dashboard state bug
+* Add new tool for resetting oauth connection to Blubrry
+* Align styling in post editor
+
+= 11.16.5 =
+* Add ID3 CHAP/CTOC embedding to mp3 functionality
+
+= 11.16.4 =
+* Fix artwork save bug
+* Fix category podcasting bug
+
+= 11.16.3 =
+* Fix metadata save bug
+
+= 11.16.2 =
+* Revert removal of itunes:owner tag
+
+= 11.16.1 =
+* Released on 04/28/26
+* Bugfix: Null authentication fix on program info load
+* Copy update
+
+= 11.16.0 =
+* Released on 04/27/26
+* Refined network capabilities, giving users a cleaner interface and allowing them to create a network from inside their site
+* Removed deprecated itunes tags
+* New podcast description field in metabox
+* Added stats widget in multi program mode
+* Deprecated post type and taxonomy podcasting
+
+= 11.15.17 =
+* Released on 3/02/26
+* Bugfix: Metabox podcast optimziation mobile styling fixes
+* Bugfix: Error outputting html
+* Bugfix: Stale v4v cleanup on update
+
+= 11.15.16 =
+* Released on 2/27/26
+* Security update
+
+= 11.15.15 =
+* Released on 2/19/26
+* Bugfix: Undefined array key access
+
+= 11.15.14 =
+* Released on 2/12/26
+* Remove deprecated css enqueue
+* Security update
+
+= 11.15.13 =
+* Released on 2/5/26
+* Bugfix: Version update fix
+
+= 11.15.12 =
+* Released on 2/4/26
+* Bugfix: Simplified cache invalidation logic
+
+= 11.15.11 =
+* Released on 1/21/26
+* Bugfix: Security Updates
+* Bugfix: Array iteration bug causing fatal error
+
+= 11.15.10 =
+* Released on 1/9/26
+* Bugfix: Variable incorrectly reset on title save, fixed fallback
+
+= 11.15.9 = 
+* Released on 1/7/26
+* Bugfix: PHP 8 compatibility warning and error fixes
+* Bugfix: Publishing flow error display
+* Bugfix: Filename extraction logic centralized to helper
+* Bugfix: Host URL detection logic updated
+* Bugfix: Pocast Optimization section mobile styling
+* Bugfix: Non-Oauth API Endpoint fix
+* Feature: New setting to disable smart typography conversion
+
+= 11.15.8 =
+* Released on 12/23/25
+* Bugfix: Remove externally introduced WS + \n's in RSS feeds via output buffering
+* Bugfix: PHP 8 compatibility fix, added is_array() check before count() in cURL path
+* Bugfix: Destinations sync not working for basic auth users, separated destination json from api response
+* Bugfix: Manual "Set Online" in Blubrry publisher detected before publish API call
+
+= 11.15.7 =
+* Released on 12/11/25
+* Bugfix: VTS not outputting to feed when no v4v recipients are included
+* Bugfix: RSS output formatting adjustment
+
+= 11.15.6 =
+* Released on 12/9/25
+* Bugfix: Transcript + Chapter generation TypeError
+* Bugfix: Blubrry Hosting File handling error fix
+
+= 11.15.5 =
+* Released on 12/2/25
+* Bugfix: Chapters pipeline fix
+* Bugfix: powerpress_subscribe shortcode feed url output variable typo
+* Bugfix: Alternate Enclosure template producing `blubrry_hosting does not exist` warning
+
+= 11.15.4 =
+* Released on 11/25/25
+* Bugfix: Show full Episode descriptions in podcast apps
+
+= 11.15.3 =
+* Released on 11/24/25
+* Bugfix: Fixed vsprintf call in api handler to only modify the expected string, fixes transcript generation error
+
+= 11.15.2 =
+* Released on 11/20/2025
+* Bugfix: Location as a string was not being caught in normalizer
+* Bugfix: Deletion bug in feed settings fixed by adding else clause to save flow
+
+= 11.15.1 =
+* Released on 11/19/2025
+* Bugfix for enclosure verification
+
+= 11.15 =
+* Released on 11/18/2025
+* Podcast2.0 Updates + UI overhaul of advanced tab in episode box
+
+= 11.14.1 =
+* Released on 10/29/2025
+* Bugfix for adding shows to groups in the network section
+
+= 11.14 =
+* Released on 10/21/2025
+* Security update
+
+= 11.13.12 =
+* Released on 09/03/2025
+* Security update
+
+= 11.13.11 =
+* Released on 08/28/2025
+* Security update
+
+= 11.13.10 =
+* Released on 08/27/2025
+* Security update
+
+= 11.13.9 =
+* Released on 08/26/2025
+* Bugfix from prior release: Use WP's built-in functions instad of cURL
+
+= 11.13.8 =
+* Released on 08/20/2025
+* Security update
+* Small PHP bugfix
+
+= 11.13.7 =
+* Released on 08/04/2025
+* Removed deprecated constant
+* Update skipto timestamp check to allow floats
+
+= 11.13.6 =
+* Released on 07/23/2025
+* Small bugfix for PHP 8.3
+* Updated plugin tags to abide by WP's specification
+
+= 11.13.5 =
+* Released on 07/11/2025
+* Fix json decode function
+
+= 11.13.4 =
+* Released on 06/26/2025
+* Updated Blubrry V4V fee address
+
+= 11.13.3 =
+* Released on 06/25/2025
+* Security updates
+* Fixed bugs in alternate enclosure and content link inputs
+
+= 11.13.2 =
+* Released on 06/17/2025
+* Fixed bugs related to location tag update for channel/category users
+
+= 11.13.1 =
+* Released on 06/17/2025
+* Fixed bugs related to location tag update
+
+= 11.13.0 =
+* Released on 06/15/2025
+* Updates to the location tag to match current spec
+
+= 11.12.12 =
+* Released on 06/04/2025
+* New 'self-hosted media' option fixes media verification for users hosting podcast media on their WP site
+
+= 11.12.11 =
+* Released on 06/02/2025
+* Add api call to update publisher destinations
+
+= 11.12.10 =
+* Released on 05/21/2025
+* Fixed a bug that was causing issues in the destinations tab for channel feeds
+
+= 11.12.9 =
+* Released on 04/30/2025
+* Removed excess padding in subscribe sidebar widget
+* Updates to stay compatible with newer versions of PHP
+
+= 11.12.8 =
+* Released on 04/24/2025
+* Tested for compatibility with WP 6.8
+
+= 11.12.7 =
+* Released on 04/14/2025
+* Security updates
+
+= 11.12.6 =
+* Released on 04/14/2025
+* Security updates
+
+= 11.12.5 =
+* Released on 04/09/2025
+* Detect mime type for vtt files
+
+= 11.12.4 =
+* Released on 03/31/2025
+* Escape trailer and live item titles to prevent XML parse errors in feeds
+
+= 11.12.3 =
+* Released on 03/03/2025
+* Reorder destinations
+
+= 11.12.2 =
+* Released on 02/26/2025
+* Add copy below Connect button
+
+= 11.12.1 =
+* Released on 02/20/2025
+* Fix spacing for subscribe widget
+* Add ability to use apple claim token
+
+= 11.12.0 =
+* Released on 01/27/2025
+* Disable destinations on feeds with 0 episodes
+
+= 11.11.1 =
+* Released on 01/20/2025
+* Add tabnab protection
+
+= 11.11.0 =
+* Released on 01/13/2025
+* Added Funding tag to episode level
+
+= 11.10.11 =
+* Released on 01/08/2025
+* Fixed onboarding related bugs for post type podcasting
+
+= 11.10.10 =
+* Released on 01/06/2025
+* Prevent deprecation message "Automatic conversion of false to array"
+
+= 11.10.9 =
+* Released on 12/20/2024
+* Bugfix for network section
+
+= 11.10.8 =
+* Released on 12/09/2024
+* Remove googleplay tags
+
+= 11.10.7 =
+* Released on 12/09/2024
+* Remove googleplay namespace
+* Remove chartable redirect
 
 
-= 2.0 =
-* Released on 3/7/2011
-* PowerPress now requires WordPress version 2.8 or newer.
-* HTML5 video player with Flow Player Classic fallback added
-* HTML5 audio player with Flow Player Classic fallback added
-* Embed Episode feature, embeds your audience can take with them (just like YouTube embeds)
-* WebM video support added
-* Ogg audio/video support improved
-* For mp4/m4v video, a new alternative WebM URL field has been added. This is ideal for supporting all browser based HTML5 video players.
-* Flow Player Classic can now play m4a audio and mp4/m4v video
-* Elimation of Simple Mode
-* Video default size is now 400 wide by 225 high (a 16:9 ratio)
-* New Video Player settings page added
-* Settings pages enhanced with new options such as location, frequency and T.V. options added
-* Episode Entry box enhanced with new 'isHD' option when video entered into Media URL box
-* Episode Entry box now includes option to configure video player width/height on a per-episode basis.
-* New RawVoice RSS namespace added
-* Player logic has been moved to powerpress-player.php, and a new option is available to disable player options completely. When player options disabled completely, the powerpress-player.php is not included in normal page loads.
-* PowerPress updated to be able to import episodes from latest versions of PodPress (change made in February, 2011 in PodPress how episodes are stored in WordPress).
-* New watarmarks added to Episode Entry Box for HH:MM:SS. Watermarks will be incorporated in additional fields in the future.
-* iTunes Update Directory feature (pingPodcast) is slated for removal in next release. Apple no longer supports this feature. Read more here: [Apple Drops iTunes Podcast Directory Update Listing/Ping (pingPodcast) Function](http://blog.blubrry.com/2011/02/11/apple-drops-itunes-podcast-directory-update-listing-ping-functionality/)
-* Upload image option added to supplement the video poster image field. Images are uploaded to the built-in image gallery in WordPress.
-* Option added to include play icon over poster image where applicable (such as HTML5 Video)
-* Error message displayed if another plugin is including a different version of the getid3 library.
-* New Blubrry PowerPress and Community Podcast added to welcome tab and dashboard.
-* By default, media files with extension .ogg are treated as audio. Video ogg files should use the .ogv extension. If you wish to override this behavior, add the following define to your wp-config.php: `define('POWERPRESS_OGG_VIDEO', true);`
-* Added define option `define('POWERPRESS_ENCLOSURE_FIX', true);` that can be added to your wp-config.php to fix missing enclosures in feeds when using plugins such as WishList Member. (Thanks Patrick for helping us fix this issue)
-* Fixed bug with download and play in new window text not getting translated for non-english languages. (Thanks infusiastic for bringing to our attention).
+= 11.10.6 =
+* Released on 11/27/2024
+* Updated token check
 
-=  1.0.13 =
-* Released on 1/10/2011
-* Added additional support for the 'Podcasting' plugin's [podcast] shortcode. PowerPress will still add its player to the top/bottom of the page for backwards compatibility.
-* Eliminated 2 other situations where warning messages would appear in some cases.
-* Added Simplified Chinese translation to PowerPress. Thanks webmote for translating!
-* Updated changelog to confirm to latest WordPress standards.
 
-= 1.0.12 =
-* Released on 12/8/2010
-* Added `the_powerpress_all_players()` and `get_the_powerpress_all_players()` functions for use in themes. Thanks Nicolas for contributing code!
-* Added Danish translation to PowerPress. Thanks GeorgWP for translating!
-* Added French translation to PowerPress. Thanks Aurelien Denis for translating!
-* Added shortcode support for 'Podcasting' plugin's [podcast] shortcode.
-* Fixed syntax bug on line 225 of powerpressadmin-jquery.php file.
-* Fixed a number of warning and notice message when WP_DEBUG define set in WordPress (Some notices remain for WordPress 2.6/2.7 backward compatibility) (Thanks Jeremy for letting us know about the notices/warnings)
-* Updated the itunes:subtitle feed tag logic so empty lines found at the front and end of an excerpt do not include ' - '.
-* Fixed bug where `<a>` tag was incorrectly ended when the Premium Content feature was enabled. (Thanks Kimberly for letting us know about the bug)
-* Added warning message in PowerPress settings pages when incompatible plugins found.
-* Added new define `POWERPRESS_DOWNLOAD_BYTE_LIMIT` option for users using buggy versions of Adobe Audition beta who are having media verification errors "Could not find valid MPEG synch before end of file.". Simply add `define('POWERPRESS_DOWNLOAD_BYTE_LIMIT', 500000);` near the top of your wp-config.php file.
+= 11.10.5 =
+* Released on 11/25/2024
+* Moved logic for Blubrry Programmatic Ads sync into a wpcron task
 
-= 1.0.11 =
-* Released on 9/29/2010
-* Fix bug introduced by the addition of Custom Post Type where Custom Podcast Channels do not appear.
-* Fixed bug where email diagnostics feature failed when PowerPress is in Simple Mode.
+= 11.10.4 =
+* Released on 11/20/2024
+* Fix poster image aspect ratio
+* Hide Blubrry Podcast Directory destination for non-hosting customers
+* Copy tweaks
 
-= 1.0.10 =
-* Released on 9/28/2010
-* Added support for Custom Post Types.
-* Fixed various translation issues with player settings admin screens.
-* Added `powerpress_print_options()` function to simplify printing select options in admin.
-* Switched to using `esc_html()` function (Thanks amereservant for bringing to our attention).
-* Added wp-config `POWERPRESS_ENQUEUE_SCRIPTS` define option if you want player.js to be enqueued (Feature request).
-* Optimized iTunes Summary option no longer selected by default. Optimize iTunes Summary's clickable links do not appear on the online iTunes web site in the same way they do in the iTunes application.
-* Added Arabic languages to list of feed languages (Thanks Ahmad for bringing to our attention).
-* Added support for new iTunes 1-click Subscription URL format (e.g. http://itunes.apple.com/podcast/title-of-podcast/id000000000).
+= 11.10.3 =
+* Released on 11/4/2024
+* Updates to Chartable warning
 
-= 1.0.9 =
-* Released on 7/2/2010
-* Updated WP supported version tag to 3.0, we have yet to find any issues between PowerPress and the latest version of WordPress.
-* Fixed minor bug when clicking 'Add Podcasting to Category' when category not selected.
-* Added Media Redirect URL option for Category feeds and pages. The Redirect URL also works with single pages if only one category is selected for the post.
-* Finished adding translation support. Want to translate PowerPress into you language? Please email cio [at] rawvoice.com for details.
-* Improved error reporting for the 'Verify' button feature.
+= 11.10.2 =
+* Released on 11/1/2024
+* Tested with WP6.7
+* Added a warning about Chartable shutting down
 
-= 1.0.8 =
-* Released on 5/10/2010
-* Fixed bug where ampersand characters, if present, where not being escaped properly for the itunes:new-feed-url setting. (Thanks Bryon for reporting the bug)
-* Added option to 1 pixel out player to display **Display Remaining Time**  (thanks siri102 for suggesting this feature)
-* Added option to 1 pixel out player to set the **Buffering Time** (thanks siri102 for suggesting this feature)
-* Added better debug information for the Verify button's AJAX failures
-* Implemented more efficient logic for including project files in PHP (Thanks [Joseph Scott](http://josephscott.org/archives/2010/04/efficient-php-dont-abuse-dirname-__file__/) from Automattic)
+= 11.10.1 =
+* Released on 10/23/2024
+* Bugfix in chapter builder
+* Remove Submit to TuneIn instructions, as they are no longer accepting podcast submissions
 
-= 1.0.7 =
-* Released on 3/29/2010
-* NOTE: There is no need to update to this version unless you can benefit from the new options or minor fixes listed below.
-* Removed code to maintain currently selected tab due to conflict with mod_security. (Thanks Glark and matt1027 for your assistance with this issue!)
-* Fixed ampersand (&) to &amp; in podcast channel descriptions (Thanks David for bringing to our attention!)
-* Fixed bug where duration would only properly set using the Verify button, now works without the Verify button (Thanks Fr. Shawn for bringing to our attention!)
-* Updated the `the_powerpress_content()` and `get_the_powerpress_content()` theme functions to work even if the 'Media Presentation' setting is set to 'None'.
-* Removed OpenSSL not enabled warning when saving settings if cURL supports SSL. (Thanks TonyF)
+= 11.10.0 =
+* Released on 10/21/2024
+* Update to support multiple alternate enclosures
+* Add contentLink tag
 
-= 1.0.6 =
-* Released on 3/6/2010
-* Fixed warning message from appearing in other Blogging System import screen.
-* Fixed bug where media links were always being displayed when using the powerpress shortcode.
-* Added note why we do not plan on upgrading the FlowPlayer in PowerPress plugin.
-* Added new define `POWERPRESS_TEXT_SEPARATOR` so users can replace the : character with what ever they want in their wp-config.php.
-* Fixed bug with iTunes Enhanced Summary setting not applying correctly to podcast channel feeds (Thanks Kimberly for helping us with this issue!)
-* Added extra logic to the iTunes Enhanced Summary to remove incomplete URLs from the end of the summary. (Thanks Kimbery for bringing to our attention!)
-* Fixed bug where post per feed/item settings were not getting set, now using `is_numeric` instead of `is_int`(Thanks Darcy for bug fix!)
-* Added additional information in the Diagnostics email message.
-* Fixed remote HTTP logic for non-CURL configured servers (Thanks Andy for your assistance!)
+= 11.9.19 =
+* Released on 10/09/2024
+* Security Updates
 
-= 1.0.5 =
-* Released on 1/30/2010
-* Added new 'Podcast Permalinks' option in Basic Settings so users can map example.com/podcast/ to a static page or category.
-* Renamed jquery.cookie.js to jquery.c.js to prevent Apache mod_security from detecting the word 'cookie' as a possible threat.
-* Additional code added for some cases where previous PodPress data was stored serialized twice over. PowerPress now un-serializes the PodPress data twice if necessary.
-* Added option to Disable Media Player for known mobile devices such as iPhone, Android, Palm Pre and Blackberry phones. (Thanks Michael H!)
-* Fixed bug with play in new window only using the default player. (Thanks Álvaro!)
-* Fixed bug with AudioPlay flash player not linking to media file.
-* Fixed bug with iTunes ping results for podcast categories and channels displaying the default feed results.
-* Fixed bug with iTunes duration not displaying in edit screen after saving. (entered values are now saved if auto detect fails)
-* Displaying default podcast category feed title below feed title field for reference.
-* Displaying default podcast category landing page URL below Landing Page field for reference.
-* Added note in the iTunes New Feed URL setting which feed the setting is applied to.
-* Added option to allow manually setting the iTunes author name on a per episode basis.
-* Updated Flash players to support URLs with spaces by urlencoding the URL values.
-* Added better error reporting for AJAX 'Verify' button failures.
-* Relabeled "Import Movable Type/Blogger/Joomla/TypePad Episodes" to "Import from other Blogging Platform".
-* PodPress Import screen now includes a media file extension filter.
-* PodPress Import now includes the m4v video cover images.
-* PodPress Import "Select Only" specific columns feature.
-* Other Blogging Platform Import "Select Only" specific columns feature.
-* PowerPress shortcode [powerpress] now documented within the Appearance Settings tab.
-* Warning added to "Auto Add Media" setting that the Duration (total play time) will not be detected.
-* Added link to PodcastFAQ.com to footer and "Tools" page.
-* All Podcast Channels must be deleted before disabling the Advanced Option.
-* Fixed bug where Custom Channels with blank titles did not appear in list.
-* Fixed bug where WordPress 2.6 PowerPress users have a disabled WordPress dashboard caused by missing wp_add_dashboard_widget() function.
-* Diagnostics now tests that the temporary directory exists and is writable.
-* Diagnostics Email results are now printed in the page after sending.
-* Diagnostics now includes the title, version and URL of active plugins.
+= 11.9.18 =
+* Released on 09/30/2024
+* Updated location of rawvoice namespace declaration
+* Security Updates
 
-= 1.0.4 =
-* Released on 12/19/2009
-* Fixed compatibility bug introduced in WordPress 2.9 when using Blubrry Services on web servers with versions of PHP older than 5.2 (json_decode function compatibility)
-* Added new "Display Player and Links Options" under Podcast Entry Box settings. You can now control displaying the default Player and/or Links on a per episode basis.
-* Added new "Replace Player with Embed" option under Podcast Entry Box settings. When set, PowerPress will not display the default player if an embed code is set for the episode. Default behavior is to display both the native player and embed code.
-* Added new "Find and Replace for Episode URLs" feature found under tools section. Perfect for users moving their media hosting to a new web site or service (Like Blubrry!).
-* Plugin "Podcasting" support: Now including iTunes duration (audio length) previously saved using plugin "Podcasting".
-* Plugin "Podcasting" support: Import plugin "Podcasting" settings option added to Tools page.
-* Converted all function calls from split() to explode for PHP 6 compatibility.
-* Using a default value for length (file size) to prevent feeds from becoming invalid.
-* Fixed PodPress import bug where extra space characters from PodPress were not trimmed.
-* 1 Pixel Out player: Width setting is now applied (up until now player was always 290 pixels wide)
-* 1 Pixel Out player: Added option to display track information from mp3 by entering "TRACK" in the "Text In Player" field.
-* Added translation support (translation support for PowerPress coming soon). Pages include tools, basic settings, category feeds, podcast channel feeds, dashboard page and diagnostics page.
-* Added code to prevent other plugins from wiping out the custom podcast feed permalinks. Plugin identified that this code fixes so far include the pagebar plugin.
-* Diagnostic results email can now optionally include the list of active plugins which helps when resolving conflicts between plugins.
-* Diagnostic results email is now in HTML form which makes it easier to read.
-* Removed most 'Notice' messages when WP_DEBUG define set in WordPress.
-* Updated Blubrry Services Integration to support listing the past 30 days of published media.
-* Support for WordPress 2.6 will be dropped in the next release of PowerPress.
+= 11.9.17 =
+* Released on 08/21/2024
+* Fixed a PHP error in edit post screen
 
-= 1.0.3 =
-* Released on 10/28/2009
-* Added oga, spx, ogv and ogx (variations of ogg) to list of media file extensions detected.
-* Added note with remove option below Media URL when media file is hosted by blubrry.com.
-* Added Video Cover Image option for those who want to specify a URL to an image to display in place of the default play video box for QuickTime formatted video (m4v, mov, etc...).
-* Added link to enable Category Podcasting from the Categories page in WordPress. Added 'Podcast Settings' and 'Add Podcasting' links under Categories table listing.
-* Retitled Category Casting to Category Podcasting to clear up confusion.
-* Simple Mode option retitled to 'Advanced Mode' to clear up confusion.
-* Fixed bug where Media URL value starting with a slash '/' resulted in 2 slashes when the Default Media URL was added.
-* Fixed bug with Verify button setting minutes in hour field and seconds in minute field for media hosted by blubrry.com.
-* Fixed sufficient permissions to access this page bug when selecting players in Simple Mode. (Thanks Ben!)
-* Fixed bug with Mp3 flash maxi player where `<div>` container was not closed properly. (Thanks JWM!)
-* Fixed bug with PowerPress conflicting with the headspace2 plugin in the blog dashboard. (Thanks digigirl!)
-* Fixed Protected Content link by adding slash before wp-login.php. (Thanks Grant!)
-* Updated `<param>` tags for player embeds so they are XML complaint. (Thanks billhector!)
-* Removed unneeded javascript include to audio-player.js. (thanks Mark!)
-* Added alt tags to images to support XHTML.
+= 11.9.16 =
+* Released on 08/14/2024
+* Fixed some PHP warnings
 
-= 1.0.2 =
-* Released on 10/13/2009
-* Added 4 new mp3 flash players: 1 Pixel Out Audio Player, Mp3 Player Maxi, Simple Flash MP3 Player and AudioPlay player.
-* Added PodPress Stats Archive view (option available in Settings > Basic Settings page).
-* Added 'Verify' media option next to Media URL box to check entered URL and detect file size/duration information.
-* Added Password Protect option for Custom Podcast Channels, allows for Premium Content (feature explained and enabled under Tools page).
-* Relabeled Custom Podcast Feeds to Custom Podcast Channels to clear up confusion.
-* Reorganized settings pages with tabbed sections.
+= 11.9.15 =
+* Released on 08/05/2024
+* Fix Playlist Player embed code update
+* Fix open tags warning
 
-= 1.0.1beta =
-* Beta released between 10/06/2009 and 10/12/2009
-* New Password Protected Content feature now applies to both feeds and blog pages.
-* Added note in services settings page that the plugin does not require blubrry.com membership or blubrry.com services.
-* New Select and Configure link added on the select players page.
-* Settings for 1 Pixel Out Audio Player and the Mp3 Flash Maxi player are now in tabbed navigation.
-* Reset defaults options added to the 1 Pixel Out Audio Player and the Mp3 Flash Maxi player settings pages.
-* Rewrote descriptions for the Password Protected and User Capabilities listed in the Tools page to clear up confusion.
 
-= 1.0.0beta =
-* Beta released on 10/06/2009
-* Added 4 new mp3 flash players: 1 Pixel Out Player, Mp3 Player Maxi, Simple Flash MP3 Player and AudioPlay player.
-* Added PodPress Stats Archive view (option available in Settings > Basic page).
-* Added 'Verify' media option next to Media URL box to check entered URL and detect file size/duration information.
-* Added password protect feed option for Custom Channel feeds (option enabled under Tools page).
-* Media detection for all types of media now uses the same code which is more reliable than the code found in WordPress core.
-* New option that may fix issues with themes that strip the player from posts and pages. Confirmed fix works with Hybird based themes.
-* Relabeled Custom Podcast Feeds to Custom Channels to clear up confusion.
-* Reorganized settings pages with tabbed sections.
-* Added new Video Scale setting, users can choose between 'scale', 'tofit, or enter their own scale value such as 1.5.
-* Added new 'E-Book PDF' label for download links of PDF files.
-* Added new CSS class to download links in the form of powerpress_links_EXTENSION, where EXTENSION is replaced with the media file extension in lower case. e.g. powerpress_links_mp3. Learn more: [PowerPress Advanced Tweaks](http://help.blubrry.com/blubrry-powerpress/advanced-tweaks/)
-* Update iTunes Listing option in Podcast Channels and Podcast Category Feeds is now independant of main Update iTunes Listing setting.
-* Made additional tweaks to further support the old PodPress [display_podcast] shortcode.
+= 11.9.14 =
+* Released on 07/24/2024
+* Delete more unused files
 
-= 0.9.11 =
-* Released on 10/01/2009
-* Fixed minor bugs with mp3 media detection: proper user agent set, logic added to deal with LibSyn 406 error, and media detection script can now be used for detecting file size for other media types.
-* Improved iTunes subtitle so value is contained within one line.
-* Fixed bug with mv4 video displaying incorrectly in PowerPress player.
+= 11.9.13 =
+* Released on 07/22/2024
+* Bugfix related to the Access-Control-Allow-Origin header added last update
+* Remove podcast status from welcome page
+* Delete unused files
 
-= 0.9.10 =
-* Released on 9/21/2009
-* Fixed code that detects media information when encountering redirects. Bug only affected users who did not have cURL configured in PHP.
-* Updated code for obtaining the uploads directory.
-* Added new Diagnostics page, diagnostics test checks if blog can obtain media information from media URLs, if you can ping iTunes, if you can upload podcast artwork and system information. Option also included to email the results to a specific address.
-* New Diagnostics page accessible via PowerPress > Tools > Diagnostics.
-* When 'PodPress Episodes' setting enabled, we now process downloads with podpress_trac in the URL. This fixes issue for some users who have old podpress media links in their blog posts after PodPress is disabled.
-* When 'PodPress Episodes' setting enabled, we now insert a player for the PodPress [display_podcast] shortcode.
-* To eliminate confusion, the Mp3 Tags settings page does not appear unless you've configured Blubrry Services with hosting.
-* New define added `POWERPRESS_DO_ENCLOSE_FIX`, when defined true in the wp-config.php, PowerPress will add the Media URL to your podcast episodes as a comment in your post content to prevent WordPress do_enclose() function from deleting them later. Learn more about bug here: [http://core.trac.wordpress.org/ticket/10511](http://core.trac.wordpress.org/ticket/10511)
-* Changed language from "Pinging iTunes" to "Update iTunes Listing" to clear up confusion what the feature does.
-* Shortocde [powerpress] now includes download and play in new window links.
-* Simplified logic for pulling PodPress stored episode data.
-* Updated some grammar and setting labels so they are easier to understand.
-* Fixed bug with the "Use blog post author's name for individual episodes setting".
-* Added Sample Rate and Channel Mode warnings, a warning is now printed if sample rate is not 22Khz or 44Khz and Channel mode is not stereo or joint stereo.
+= 11.9.12 =
+* Released on 07/15/2024
+* Added course option to medium tag
+* Added 'Access-Control-Allow-Origin: *' to feeds
 
-= 0.9.9 =
-* Released on 9/12/2009
-* No longer checking content type returned from servers, check effected video podcasters who have no control of their servers.
-* Added Media URL redirect warning when redirects exceed 5, previously this was an error.
-* Better detection used when server does not support HTTP URL connections, we now display a message when `allow_url_fopen` setting is disabled and cURL library not available.
-* Blubrry Services Integration, added message when authentication failed and display error when web server does not support Blubrry services.
-* Added new background color option for podcast episode box, configurable in the Custom Podcast Feed > Edit Feed screen.
-* Made Category Feed Settings, Custom Feed Settings, Movabyle Type and PodPress import screens WordPress 2.6 compatible.
-* Added wmode: 'transparent' setting to Flash player so pop-up HTML divs can display over top of the flash player.
-* Added extra check to prevent page errors when displaying old PodPress data in blog pages.
-* Added note in PodPress Import screen: If you are unsure about importing your PodPress data, try the option under Basic Settings titled 'PodPress Episodes' and set to 'Include in posts and feeds'.
-* Added logic that detects if `safe_mode` / `open_basedir` are on, to handle redirects directly rather than in the cURL library.
+= 11.9.11 =
+* Released on 07/10/2024
+* Security updates
 
-= 0.9.8 =
-* Released on 9/02/2009
-* When we release 1.0 of PowerPress, new features will be added separately so bugs introduced by new features do not effect the existing plugin.
-* Fixed bug introduced in 0.9.6, caused by the array_unshift() function. Its behavior was not consistent and has been removed. Bug caused a chain reaction of bugs, its fix resolves the following: Play in new Window error: Unable to retrieve media information, Episodes randomly not appearing in post pages, Previous PodPress created episodes no longer appearing.
-* Fixed bug with publishing a new post with media file warning messages for curl_setopt() function
-* Fixed bug for PodPress data that is wrongly serialized in database. WP 2.8+ get_meta_data() function was returning false rather than the damaged serialized string.
-* PodPress Import improved, some cases PodPress data in the database is double serialized, new code resolves this complexity with help with bug fix above.
-* Select Media screen, better message printed to user when they are not a media hosting customer.
-* Fixed bug with RSS language tag for Custom Podcast Category feeds.
-* Cleaned up code for jQuery/Thickbox screens.
-* Added extra security checks and additional Nonces checks to ajax methods added by PowerPress.
-* Added option for Blubrry Services users to be able to delete uploaded media
+= 11.9.10 =
+* Released on 07/10/2024
+* Free Transcription messaging for July
 
-= 0.9.7 =
-* Released on 8/31/2009
-* Fixed array_unshift() for users in simple mode, bug created in 0.9.6 release.
-* Fixed link to change from simple/advanced modes, bug created in 0.9.6 release.
-* Fixed bug with changing Blubrry Services account email address.
+= 11.9.9 =
+* Released on 07/02/2024
+* Further improved efficiency of user query
 
-= 0.9.6 =
-* Released on 8/31/2009
-* Added Auto Add Media option, auto adds first/last media link found in post content. (default is off)
-* Added option in Appearance settings to disable player per custom podcast feed basis.
-* Added option to Episode Entry Box Custom Mode to select iTunes Explicit setting on a per episode basis.
-* Added note when in simple mode if there are advanced mode settings that take precedence.
-* Fixed bug with language setting not getting applied to the default PowerPress custom podcast feed in some cases.
-* Fixed a bug in the getid3 library where it would occasionally not detect the media duration.
-* Detecting mp3 duration change, increased the amount of the file downloaded from 25k to 40k for users who have a lot of tags in their mp3 files.
-* Consolidated duplicate code for detecting media information.
-* Display error message when PowerPress cannot detect media file content type.
-* Display error message when PowerPress cannot detect media file size and duration information.
-* Display error message when PowerPress encounters an error with Blubrry Services.
-* Stream lined code for loading PowerPress general and feed settings.
-* Added more aggressive code to prevent WordPress from deleting enclosures when scheduling blog posts.
-* Improved the look of the AJAX windows for selecting media/configuring services.
-* Fixed bug where 'more' link for statistics would fail if user was not a blog admin.
-* Added code to admin_head() function so css/js only included on appropriate pages (Thanks @Frumph!).
-* Made Default Podcast Episode first media player listed when displaying multiple players on page.
-* Blubrry Media Hosting list of uploaded media screen enhanced with new in-page media upload option and monthly quota information.
-* Fixed bug with Podcast Category feed links to FeedValidator (thanks Darcy Fiander).
-* Fixed bug with Podcast Category feed title not matching the feed image title FeedValidator (thanks Darcy Fiander).
-* Fixed Windows Media embed issue with Firefox 3.x+ and re-added note to use the Firefox Windows Media addon.
+= 11.9.8 =
+* Released on 07/01/2024
+* Improved efficiency of user query
+* Updated messaging and added contact link
 
-= 0.9.5 =
-* Released on 8/15/2009
-* Redirect logic enhanced to track in page plays for users using the Blubrry/RawVoice/TechPodcasts statistics redirect system.
-* Fixed bug where `more` link would occasionally disappear in the Blubrry PowerPress Statistics Dashboard widget.
+= 11.9.5 - 11.9.7
+* Reverted previous versions
 
-= 0.9.4 =
-* Released on 8/10/2009
-* Fixed bug with setting width of video player.
-* Added logic to always use the FlowPlayerClassic.swf player for flv video files.
+= 11.9.2 =
+* Released on 06/12/2024
+* Syntax fix
+* Bugfix episode for duration
+* Hide 'show under media player' checkboxes in destinations unless 'Display subscribe links below player and media links' is selected
 
-= 0.9.3 =
-* Released on 7/31/2009
-* Added option for wp-config.php `define('POWERPRESS_ENABLE_HTTPS_MEDIA', 'warning');` to allow https:// links but still display a warning message.
-* Finalized code for new powerpress_player filter. Filter will be used in the up coming 1.0 release of Blubrry PowerPress.
-* Fixed bug with setting specific language in a custom podcast feed.
+= 11.9.1 =
+* Released on 06/03/2024
+* Changed alternate enclosure type for YouTube URLs
 
-= 0.9.2 =
-* Released on 07/23/2009
-* Fixed logic error for new window player, now only displays embed or player, not both.
-* Fixed content-type detection bug introduced in version 0.9.1.
-* Added code to auto-correct the content-type in the feeds if it is invalid.
-* Updated readme.txt to use the recommended Changelog format.
- 
-= 0.9.1 =
-* Released on 7/22/2009
-* Added new define for wp-config.php `define('POWERPRESS_ENABLE_HTTPS_MEDIA', true);` for allowing https:// media links.
-* iTunes ping logic updated to support scheduled posts as well as category and custom podcast feeds.
-* iTunes URL setting added to category and custom podcast feeds settings page.
-* Latest iTunes ping status now displayed below iTunes URL setting. `in_the_loop()` check added to 0.9.0 removed which broke some themes.
-* Screenshots updated.
+= 11.9 =
+* Released on 05/22/2024
+* Added support for one alternate enclosure in feed
 
- = 0.9.0 =
-* Released on 7/20/2009
-* Added `powerpress_get_enclosure_data()` and `powerpress_get_enclosure()` courtesy functions for theme developers to obtain enclosure data
-* changed the icon used for selecting blubrry hosted media
-* added m4b and m4r to list of detected audio formats
-* relabled Redirect Feed URL to FeedBurner Feed URL to clear up confusion.
-* Completely revamped the on page and new window players, removed the "play in page" options as they were a source of confusion for some users
-* Added code to support poorly written themes that capture post content incorrectly, 
-* New powerpress shortcode added, enter [powerpress] within your post and the player will be inserted at that location, player.
-* New embed option added to episode entry box, displayed just above the built-in player.
-* New option to remove the player on a per episode basis.
-* New optional episode entry fields for iTunes Keywords, iTunes Subtitle and iTunes Summary. 
-* Added courtesy functions `the_powerpress_content()` and `get_the_powerpress_content()` for theme developers to use for special themes. Example usage: `<?php if( function_exists('the_powerpress_content') ) the_powerpress_content(); ?>`
-* Fixed bug with `require_once()` calls on some servers displaying a fatal error.
-* Fixed scheduled posts bug with WordPress 2.8+.
+= 11.8.3 =
+* Released on 05/13/2024
+* Bugfix for Amazon Music destination in feed
+* Removed note about 300 episode limit
 
- = 0.8.3 =
-* Released on 6/27/2009
-* Fixed bug with feed redirect URL setting for custom feeds
-* added option to disable the dashboard statistics widget
-* fixed 2 bugs with Blubrry hosting integration: media URL field no longer read-only after publishing and ID3 write tags bug fixed.
+= 11.8.2 =
+* Released on 04/29/2024
+* Revert copy and restore backend Add Capability functionality for User Role Management
 
- = 0.8.2 =
-* Released on 5/31/2009
-* Fixed conflict with Twitter Updater bug when user is using PHP4 (Not a bug for PHP5 users) and fixed error on line 310 in the edit Feed settings page. Option added under tools to clear the Update Plugins Cache in WordPress. Added new user capabilities for viewing podcast statistics, for blog users who may have dashboard access but shouldn't have access to the podcast statistics.
+= 11.8.1 =
+* Released on 04/24/2024
+* Copy update to clarify User Role Management
 
- = 0.8.1 =
-* Released on 5/28/2009
-* Fixed bug with line 930 printing warning in podcast feeds.
+= 11.8 =
+* Released on 04/15/2024
+* Detect transcript plan for Blubrry users and auto-select generate if necessary
 
- = 0.8.0 =
-* Released on 5/28/2009
-* Fixed bug with merging custom feed settings with regular feed settings
-* fixed bug where exerpt not used as itunes summary
-* added new error reporting when editing posts/pages and integrated Blubrry Services (optional)
-* Added multi-language support to the custom podcast feeds.
-* Added better listing of custom feeds on the main feed settings page.
-* Add new feature under Tools section for adding Update Services / Ping sites relevant to podcasting.
-* Added new select mode screen for new installations.
-* Added podcast category feeds.
-* Added statistics view to WordPress Dashboard.
-* Write mp3 ID3 edit screen added for Blubrry Hosting users.
+= 11.7.7 =
+* Released on 04/01/2024
+* Enable subscribe sidebar widget on taxonomy feeds
 
- = 0.7.3 =
-* Released on 4/21/2009
-* Fixed `POWERPRESS_CONTENT_ACTION_PRIORITY` define typo, incremented version check (PowerPress now requires WordPress 2.6.x)
-* fixed bug where player.js was not included in the header if simple mode was used
-* made the enhanced itunes summary set on by default for new installations
-* detecting additional file types
-* add new import episodes previously created in Blogger/Movable Type, fix bug where channel link matches image link, no longer including empty duration values in feeds, fixed bug with curl-setopt function printing a PHP warning in some situations, added warning when user enters an unknown media redirect url.
+= 11.7.6 =
+* Released on 03/27/2024
+* Bugfix related to undefined variable
 
- = 0.7.2 =
-* Released on 3/26/2009
-* Re-ordered change log so latest release is listed first rather than last.
-* Fixed powerpress_bloginfo_rss() warning message that occurred for some users
-* Updated the itunes_url setting to handle the latest itunes URL itunes.apple.com
-* No longer including revision posts in the PodPress import episode utility
-* Fixed bug with iTunes author setting not getting applied to feeds
-* display player in excerpts checkbox bug fixed, no longer including player code in HTML headers if not necessary
-* fixed duration bug with 1:00:60 which now reports 1:01:00
-* feed settings are now used for custom feeds that do not have settings of their own
-* added additional fix for FeedSmith when permalinks is not enabled
-* fixed bug where feed settings were not being applied to podcast feed in simple mode under some situations
-* fixed bug with enhance podcast only and main site feed only setting, fixed bug with pinging iTunes with CURL missing SSL certificates, and fixed itunes ping for latest itunes.apple.com one click subscribe links.
+= 11.7.5 =
+* Released on 03/27/2024
+* Styling issue on uploader
 
- = 0.7.1 =
-* Released on 03/11/2009
-* Improved flash player loading on pages with multiple podcast episodes
-* Detecting file size when specifying duration bug fixed. 
-* Fixed bug where duration would sometimes save minutes over 60 rather than rolling over one hour.
-* Added new Simple and Advanced Modes.
-* Advance mode adds 5 new pages (Basic, Appearance, Feed Settings, Custom Feeds and Tools).
-* New Edit Post settings section added which allows user to toggle between a simple and normal edit episode boxes. The simple mode displays only the Media URL field. Users can now set the width of the audio player as well as the width and height of the video player. New language added to the Feed Settings page to better explain the apply settings to setting which is now renamed "Enhance Feeds" setting. Added new Enhance iTunes Summary from Blog Posts option, which intelligently takes web links and links to images in your regular blog post into a readable and clickable format for the iTunes summary. Custom feeds including the default podcast feed include additional options such as setting the number of most recent posts in the feed, customizing the feed title, description and landing web link, as well as full support for redirecting feed to a hosted feed service such as FeedBurner.com. The new Custom Feeds section allows user to create an endless number of podcast specific feeds either for separating long and sort formats and/or media types such as ogg, wma and mp3. New Tools section allows users to re-import PodPress settings (typically imported automatically upon first install), Import PodPress episodes with a detailed table of media files with options to specify which media files go to which feeds. Tools page also includes an option to add Edit Podcast Capability for User Role Management. Added Nonces support to all edit and delete transactions to admin pages. Added simple mode for podcast episode boxes in the edit post screen.
+= 11.7.4 =
+* Released on 03/26/2024
+* Bugfix relating to Statistics Widget
 
- = 0.7.0 =
-* Released on 03/10/2009
-* Beta release only intended for a handfull of beta testers.
-* For full list of changes, please refer to version 0.7.1
+= 11.7.3 =
+* Released on 03/20/2024
+* Bugfix relating to artwork in the blubrry player
 
- = 0.6.5 =
-* Released on 02/20/2009
-* Fixed warning from being printed when v0.6.3/v0.6.4 used with PHP4. Bug only affected users using PHP4.
+= 11.7.2 =
+* Released on 03/18/2024
+* Bugfix to refresh Blubrry stats more often
+* Updates to the readme description
 
- = 0.6.4 =
-* Released on 02/16/2009
-* Fixed bug where post_password_required() function does not exist, bug only affects users using Wordpress blogs older than version 2.7.
+= 11.7.1 =
+* Released on 03/13/2024
+* Fixed the Live Item times in the feed
+* Added new tag to ensure Blubrry has the correct timezone for live items
 
- = 0.6.3 =
-* Released on 02/16/2009
-* Added new options to load all javascript for players in the wp_footer() function.
-* Options are available as defines to add to the wp-config.php and are documented near the top of the powerpress.php.
-* Added option in settings to display player in excerpts.
-* Added code to repair corrupted Podpress data for displaying previously created podpress episodes. Note: Podpress data corruption was originally caused by previous versions of Podpress.
-* Added code to prevent Wordpress from auto adding enclosures created from links to media found in the blog post.
+= 11.7 =
+* Released on 03/11/2024
+* Updated the rawvoice:subscribe tag with newer destinations
+* Revamped the chapter builder
+* Removed Google Podcasts as a destination
+* Security updates
 
- = 0.6.2 =
-* Released on 01/26/2009
-* Added option to reset rewrite rules when settings saved to fix problem with podcast feed returning 404
-* logic added to prevent FeedSmith plugin from redirecting podcast feed
-* added support for the Kimili Flash Embed plugin
+= 11.6.6 =
+* Released on 03/05/2024
+* Updated spacing between Podcast and Subscribe rows beneath the player within a post
 
- = 0.6.1 =
-* Released on 01/20/2009
-* Player now handles Windows Media (wmv) in Firefox, offering link to preferred Firefox plugin
-* now using the wp_specialchars() function for adding entities to feed values
-* fix problem with themes using excerpts not displaying the player correctly (Thanks @wayofthegeek for your help)
-* a number of other syntactical changes.
+= 11.6.5 =
+* Released on 02/29/2024
+* Fixed issue with player embed links
 
- = 0.6.0 =
-* Released on 12/17/2008
-* Fixed bug with podcast feed in Wordpress 2.7
-* Added defaults for file size and duration
-* Added iTunes New Feed URL option.
+= 11.6.4 =
+* Released on 02/28/2024
+* Fixed a bug that was preventing value time splits from showing up in podcast episodes in some category feeds
 
- = 0.5.2 =
-* Released on 12/14/2008
-* Fixed bug with the feed channel itunes:summary being limited to 255 characters, the limit is now set to 4,000.
+= 11.6.3 =
+* Released on 02/21/2024
+* Security updates
 
- = 0.5.1 =
-* Released on 12/10/2008
-* Added podcast to pages option (Thanks @Frumph)
-* Added code to make sure the itunes:subtitle, keywords and summary feed tags never exceed their size limits.
+= 11.6.2 =
+* Released on 02/20/2024
+* Versioning issue
 
- = 0.5.0 =
-* Released on 11/26/2008
-* Added options to report media duration and file size next to download links.
-* Removed optional defines `POWERPRESS_PLUGIN_PATH` and `POWERPRESS_ITEM_SUMMARY`, defines no longer necessary.
-* Added itunes:author and itunes:subtitle to header portion of podcast feeds and itunes:summary to post items. No longer removing quotes or extra spaces from itunes summary. Player auto-play bug fixed when quicktime files mixed with mp3s. Added new option to ping iTunes in a new browser window. Verify flash player check added, Wordpress auto plugin update will corrupt the flash player. This bug is fixed in Wordpress 2.7 beta 2 and newer. Media URL now displays a warning if the value contains characters which may cause problems.
+= 11.6.1 =
+* Released on 02/20/2024
+* Added check for valid string before json decoding
 
- = 0.4.2 =
-* Released on 11/02/2008
-* Fixed quicktime in-page player bug
-* Fixed bug which caused itunes keywords and subtitle to be blank and incremented version number.
+= 11.6 =
+* Released on 02/19/2024
+* Updates to Blubrry Player
 
- = 0.4.1 =
-* Released on 10/24/2008
-* Fixed auto-play bug found in last update, only affected quicktime files with the play on page option.
+= 11.5.2 =
+* Released on 02/12/2024
+* Implemented security updates
 
- = 0.4.0 =
-* Released on 10/21/2008
-* Added two new play options adding 'play on page' links with and without play in new window links and now use a customizable play image for quicktime formatted media.
-* Image may be customized by adding a define('POWERPRESS _ PLAY _ IMAGE', 'URL to image') to wp config file.
+= 11.5.1 =
+* Released on 02/06/2024
+* Fix destinations icons
 
- = 0.3.2 =
-* Released on 10/05/2008
-* Added alternative logic for those who host their blogs on servers with `allow_url_fopen` turned off.
+= 11.5 =
+* Released on 02/06/2024
+* Bugfix in onboarding where show info was getting double-encoded for Blubrry signups
+* Added Youtube Music as a destination
 
- = 0.3.1 =
-* Released on 10/02/2008
-* Fixed bug and added enhancements: iTunes subtitle, keywords and summary values now properly escape html special characters such as &nbsp; added define for adding itunes:new-feed-url tag, added define to display player for legacy Podpress episodes only.
+= 11.4.5 =
+* Released on 01/24/2024
+* Versioning issue
 
- = 0.3.0 =
-* Released on 09/24/2008
-* Added important feeds list in feed settings
-* logic to prevent stats redirect duplication and added podcast only feed.
+= 11.4.4 =
+* Released on 01/24/2024
+* Fix undefined index errors in onboarding
 
- = 0.2.1 =
-* Released on 09/17/2008
-* itunes:subtitle bug, itunes:summary is now enabled by default
-* add ending trailing slash to media url if missing, and copy blubrry keyword from podpress fix.
+= 11.4.3 =
+* Released on 01/17/2024
+* Don't render podcast guid when feed url empty
 
- = 0.2 =
-* Released on 08/11/2008
-* Initial release of Blubrry PowerPress
+= 11.4.2 =
+* Released on 01/15/2024
+* Remove old classic player spacing from code
 
+= 11.4.1 =
+* Released on 01/08/2024
+* Enable feed email by default
+
+= 11.4 =
+* Released on 12/11/2023
+* Values Time Split tag
+* Onboarding redesign
+* Exclude podcast episode box from pages
+
+= 11.3.1 =
+* Released on 11/29/2023
+* JS syntax bugfix where feed slugs with hyphens were being used as js variables
+
+= 11.3 =
+* Released on 11/15/2023
+* Added Podcasting 2.0 tags: Remote Item/Podroll, Update Frequency, and Block
+
+= 11.2.4 =
+* Released on 11/08/2023
+* Added a setting to specify whether the user needs to display errors in the block
+
+= 11.2.3 =
+* Released on 10/31/2023
+* Added aac to recognized file types
+* Small bugfix on player page for non-blubrry customers
+
+= 11.2.2 =
+* Released on 10/30/2023
+* Botched version number in the last release
+
+= 11.2.1 =
+* Released on 10/30/2023
+* CSS bugfixes
+* Removed Stitcher from plugin description
+
+= 11.2 =
+* Released on 10/23/2023
+* Allow editing of chapters before uploading media
+
+= 11.1 =
+* Released on 10/16/2023
+* Remove Stitcher from destinations
+
+= 11.0.14 =
+* Released on 10/04/2023
+* Bugfix for fresh install (no player selected)
+
+= 11.0.13 =
+* Released on 09/27/2023
+* Fixed small live item bugs
+* Regex fix for hostname validation
+* Re-add user role management option
+
+= 11.0.12 =
+* Released on 09/19/2023
+* Escaped user input URL
+
+= 11.0.11 =
+* Released on 09/13/2023
+* More security updates, in onboarding and network sections
+
+= 11.0.10 =
+* Released on 09/11/2023
+* Fixed bug with Live Item settings displaying incorrect channel
+* Bugfix for transcript generation for Blubrry users
+
+= 11.0.9 =
+* Released on 09/07/2023
+* PHP 8.1 compatibility issue
+* Sanitize media url field to prevent XSS
+
+= 11.0.8 =
+* Released on 09/06/2023
+* Tightened the new security checks and added clarification to new warning
+* Updated copy for display player setting
+
+= 11.0.7 =
+* Released on 09/05/2023
+* Added additional security checks to media verification feature
+* Bugfix for undefined function register_block_type()
+
+= 11.0.6 =
+* Released on 08/28/2023
+* Update feed values for explicit to 'true' and 'false'
+
+= 11.0.5 =
+* Released on 08/21/2023
+* Remove defunct 'User Role Management' option
+* Fix to alleviate rare Blubrry Player bugs
+
+= 11.0.4 =
+* Released on 08/16/2023
+* Remove 'Use as Apple Podcasts Episode Image' option
+
+= 11.0.3 =
+* Released on 08/16/2023
+* Fix the PowerPress Player block
+* Remove RSS2 image, use Apple Podcasts Image in all places
+
+= 11.0.2 =
+* Released on 08/15/2023
+* Correct version number issue
+
+= 11.0.1 =
+* Released on 08/15/2023
+* Undo the PowerPress Player block
+
+= 11.0 =
+* Released on 08/14/2023
+* New PowerPress Player block
+
+= 10.6.1 =
+* Released on 08/02/2023
+* Compatibility with WP6.3
+* Minor PHP fixes
+* Remove link to survey
+
+= 10.6 =
+* Released on 07/31/2023
+* Compatibility with PHP8.1
+
+= 10.5 =
+* Released on 07/17/2023
+* Added podping tag
+* Option to match existing posts by title when importing a podcast feed
+* Fixed some small bugs with the player
+
+= 10.4 =
+* Added logic to handle a post being moved to the trash bin for the player
+
+= 10.3 =
+* Released on 07/05/2023
+* Blubrry Modern Playlist Player
+* Blubrry Modern Most Recent Episode Player
+* Destinations admin section facelift
+
+= 10.2.4 =
+* Released on 06/06/2023
+* Security update
+
+= 10.2.3 =
+* Released on 05/31/2023
+* Fixed issue preventing storage space error from showing up
+* Added chapter export functionality
+* Fixed an issue with sideloading program-level artwork
+
+= 10.2.2 =
+* Released on 05/30/2023
+* Fixed styling issue with chapter builder
+
+= 10.2.1 =
+* Released on 05/30/2023
+* Fixed bug with explicit settings
+
+= 10.2 =
+* Released on 05/30/2023
+* Chapter builder interface
+
+= 10.1 =
+* Released on 05/15/2023
+* Added medium, soundbite, and social interact tags from podcast 2.0 namespace
+
+= 10.0.8 =
+* Released on 05/08/2023
+* Update URL for podcastindex namespace
+* Fixed bug with trailer tag
+* Fixed bug with episode type
+
+= 10.0.7 =
+* Released on 04/20/2023
+* Readd trailer tag logic with bug fixed
+
+= 10.0.6 =
+* Released on 04/20/2023
+* Hide trailer tag logic
+
+= 10.0.5 =
+* Released on 04/19/2023
+* Bugfix for trailer tag
+* Add Create Show Page to network section
+
+= 10.0.4 =
+* Released on 04/17/2023
+* Bugfix in player
+
+= 10.0.3 =
+* Released on 04/14/2023
+* Bugfix for trailer tag
+
+= 10.0.2 =
+* Released on 04/14/2023
+* Bugfix in shortcodes
+* Another security update for shortcodes
+
+= 10.0.1 =
+* Released on 04/10/2023
+* Bugfix in suscribe widget
+* Stop disabling widget block editor
+* Security updates for shortcodes
+
+= 10.0 =
+* Released on 04/06/2023
+* Network section redesign
+* New features: Add program to list, undo applicant status, delete rejected applicant
+
+= 9.10.5 =
+* Released on 03/07/2023
+* Fixed bug with taxonomy terms
+* Made feed email optional
+
+= 9.10.4 =
+* Released on 02/23/2023
+* Fixed bug related to duplicate GUIDs
+
+= 9.10.3 =
+* Released on 02/22/2023
+* Fix bugs relating to pulling episode data into the Blubrry player
+* Option to exclude space below Blubrry Modern Player
+* Fix characters warning on Blubrry Programmatic Advertising media URLs
+
+= 9.10.2 =
+* Released on 02/20/2023
+* Value Tag - Strip whitespace from entered lightning address
+* GUID - Fixed bug where multiple shows could have the same GUID
+
+= 9.10.1 =
+* Released on 02/13/2023
+* Live Item Tag - Updated GUID functionality
+* Live Item Tag - Added HLS media type
+* Miscellaneous PHP warnings
+* Minor display updates
+* Uploader bugfix
+
+= 9.10 =
+* Released on 02/03/2023
+* Live Item Tag
+
+= 9.9.1 =
+* Released on 01/25/2023
+* Minified css to fix styling
+
+= 9.9 =
+* Released on 01/25/2023
+* Small bugfixes
+* New Podcast 2.0 tags
+
+= 9.8.1 =
+* Released on 01/19/2023
+* Enable Media Mastering for Blubrry users
+
+= 9.8 =
+* Released on 01/16/2023
+* Updated statistics redirect copy to stats prefix
+* Support for Media Mastering for Blubrry users
+
+= 9.7.4 =
+* Released on 12/07/2022
+* Bugfix for artwork uploader
+* Other small bugfixes
+* Added Swahili to podcast feed language options
+
+= 9.7.3 =
+* Released on 11/17/2022
+* Bugfixes for the Post Type Podcasting page
+* Open destinations links in a new tab
+
+= 9.7.2 =
+* Released on 11/07/2022
+* Bugfixes for feed artwork and subscribe page styling
+
+= 9.7.1 =
+* Released on 11/02/2022
+* Bugfix where posts with Blubrry programmatic ads would switch back to no ads when updated
+
+= 9.7 =
+* Released on 10/31/2022
+* New subscribe page design
+
+= 9.6.1 =
+* Released on 10/24/2022
+* Various bugfixes
+* Refactored Channels page and added missing ajax div
+* Refactored form submission on Category page
+
+= 9.6 =
+* Released on 10/10/2022
+* Redesign pages for tools, channels, categories, taxonomies, and post types
+* Add Buzzsprout import option
+
+= 9.5.2 =
+* Released on 10/12/2022
+* Bugfix for division by zero
+
+= 9.5.1 =
+* Released on 09/30/2022
+* Allow transcripts for past episodes to be generated
+* Allow users to hide the RSS link
+* Bugfixes in media_info check and stats prefix settings
+
+= 9.5 =
+* Released on 09/26/2022
+* Moved MP3 Tag settings to Feed settings
+* Updated styling on player pages
+* Podping implementation
+
+= 9.4.2 =
+* Released on 09/20/2022
+* Bugfix
+
+= 9.4.1 =
+* Released on 09/19/2022
+* Bugfix for Modern Player Customization
+* Bugfix for modern player embed link
+
+= 9.4 =
+* Released on 09/12/2022
+* Customization for Modern Blubrry Player
+* Bugfix for generating transcripts
+
+= 9.3.1 =
+* Released on 09/07/2022
+* Language selection for transcripts thru Blubrry
+* Bugfix for transcripts
+
+= 9.3 =
+* Released on 08/22/2022
+* Support for transcripts thru Blubrry
+
+= 9.2.1 =
+* Released on 08/23/2022
+* Bugfix for Blubrry Programmatic Ads
+
+= 9.2 =
+* Released on 08/17/2022
+* Support for Programmatic Ads thru Blubrry
+
+= 9.1.4 =
+* Released on 08/03/2022
+* Encode html special characters in media URLs
+* Allow more characters for certain Blubrry media URLs
+
+= 9.1.3 =
+* Released on 07/27/2022
+* Updated wording for 'Stats Prefix'
+* Allow some HTML tags in descriptions in the PowerPress Network section
+
+= 9.1.2 =
+* Released on 07/18/2022
+* Small bugfixes for podcast publishing
+
+= 9.1.1 =
+* Released on 06/08/2022
+* Bugfix for pro hosting Blubrry customers
+
+= 9.1 =
+* Released on 06/01/2022
+* Revamped the migration flow for Blubrry hosting customers
+
+= 9.0.4 =
+* Released on 05/25/2022
+* Small bugfixes
+* Styling tweaks on Welcome tab in PowerPress Settings
+
+= 9.0.3 =
+* Released on 05/11/2022
+* Disabled php notices in podcast feeds
+* Removed 'No Default' option
+* Fixed a bug causing some to see an error that podcast data had been entered
+
+= 9.0.2 =
+* Released on 04/19/2022
+* Fixed a strict category mode bug, where the player was added to non-podcast posts
+
+= 9.0.1 =
+* Released on 04/11/2022
+* Fixed a bug in the network section related to application submission
+* Fixed a bug related to the new PowerPress migration alert
+* Added rel="captions" attribute to podcast:transcript tag
+* Prevent episode numbers like 2.0 from going into the feed--ints only
+* Added podcast description to onboarding
+* Insert author name during Blubrry onboarding
+
+= 9.0 =
+* Released on 03/08/2022
+* Updated feed import flow
+* Updated media migration flow
+* Updated Blubrry signin flow
+
+= 8.7.14 =
+* Released on 03/30/2022
+* Fixed publishing bug that was affecting multi-program users
+* Allow podcast data to be saved to a post without a media URL (while excluding that post from podcast feeds)
+
+= 8.7.13 =
+* Released on 03/21/2022
+* Fixed media publishing bug
+
+= 8.7.12 =
+* Released on 03/18/2022
+* Fixed verify media bug
+
+= 8.7.11 =
+* Released on 03/02/2022
+* Fixed verify media bug for drafts
+* Fixed clear cache button in network section
+* Clear cache on application accept
+
+= 8.7.10 =
+* Released on 02/07/2022
+* Removed warning for Blubrry media URLs with query strings
+* Compatibility with WordPress 5.9
+* Added warning for PHP max query vars reached for sites with many podcast channels (commented until link is fixed)
+
+= 8.7.9 =
+* Released on 01/10/2022
+* Fixed PHP8 fatal error
+* Fixed a bug with Blubrry account linking
+* Fixed a bug related to Blubrry uploader cross-origin issues
+
+= 8.7.8 =
+* Released on 11/22/2021
+* Bugfix for already published media
+
+= 8.7.7 =
+* Released on 11/15/2021
+* Bugfix for media publishing filename issue
+
+= 8.7.6 =
+* Released on 11/04/2021
+* Solved a bug in the wp_audio_shortcode_override action
+* Added 2021 icon sprites
+* Added wp_nonce to admin-ajax actions
+* Updated links to Blubrry hosting onboarding
+
+= 8.7.5 =
+* Released on 10/25/2021
+* Solved a bug that occurred when detecting a filetype on media with a query string
+
+= 8.7.4 =
+* Released on 10/04/2021
+* Fixed a missing CSS issue in the onboarding section
+* Updated copy
+* Allow query strings in media from trusted hosts
+
+= 8.7.3 =
+* Released on 09/13/2021
+* Corrected admin url in several places to exclude unnecessary admin.php
+
+= 8.7.2 =
+* Released on 09/01/2021
+* Solved conflict with woocommerce
+* Updated video and image in readme
+* Added title attribute to Blubrry player for ADA compliance
+
+= 8.7.1 =
+* Released on 08/18/2021
+* Start sending website admin URL on migrate for Blubrry users
+
+= 8.7 =
+* Released 07/19/2021
+* Bugfixes in the PowerPress Network section
+
+= 8.6.6 =
+* Released 06/09/2021
+* Added a setting to suppress itunes:author, itunes:isClosedCaptioned, itunes:summary, and itunes:subtitle inside item tags
+* Small bugfix in stats widget area
+* Stop caching list of applicants in network section
+
+= 8.6.5 =
+* Released 06/02/2021
+* Bypass caching in network-related API calls
+* Start sending website admin URL for Blubrry users
+
+= 8.6.4 =
+* Released 05/19/2021
+* Small bugfix from today's earlier release
+
+= 8.6.3 =
+* Released 05/19/2021
+* Small bugfixes
+
+= 8.6.2 =
+* Released 05/10/2021
+* Bugfixes in Blubrry uploader, network subscribe widget, and channel CSS
+* Fixed a vulnerability in the PowerPress Settings section pointed out by Darius Sveikauskas
+
+= 8.6.1 =
+* Released 05/04/2021
+* Fixed a bug related to the stats data cache
+
+= 8.6 =
+* Released 05/03/2021
+* Add Blubrry stats widget to WordPress dashboard and PowerPress settings
+* Remove deprecated Post to Social feature
+* Small bug fixes
+* Changes to links and Blubrry messages
+
+- 8.5.8 =
+* Released on 04/29/2021
+* Fixed a PowerPress uploader bug introduced in a chrome update
+
+= 8.5.7 =
+* Released 04/22/2021
+* Fixed a bug in the PowerPress Network area
+
+= 8.5.6 =
+* Released 04/14/2021
+* Fixed Create New Episode button for Post Type feeds
+* Fixed soon-to-be broken assets2.blubrry.com links
+* Small bugfixes
+
+= 8.5.5 =
+* Released 04/08/2021
+* Accept JSON uploads in episode box
+* Small bugfix for PHP strpos error in feed auth
+* Remove unnecessary link in migrate area
+
+= 8.5.4 =
+* Released 03/26/2021
+* Remove broken YouTube link from readme
+
+= 8.5.3 =
+* Released 03/12/2021
+* Podcast Index namespace-related bugfix
+
+= 8.5.2 =
+* Released 03/12/2021
+* Podcast Index namespace-related bugfix
+
+= 8.5.1 =
+* Released 03/10/2021
+* Bugfix--added Podcast Index namespace
+
+= 8.5 =
+* Released 03/10/2021
+* Added settings for Podcast Index tags: locked, location, funding, transcript, chapters
+* Several small bug fixes
+
+= 8.4.8 =
+* Released 01/13/2021
+* Fixed a bug in the Blubrry account linking
+
+= 8.4.7 =
+* Released 12/22/2020
+* Added destinations for JioSaavn, Gaana, and Podchaser
+* Added destinations to the rawvoice:subscribe tag in the feed
+
+= 8.4.6 =
+* Released 12/08/2020
+* Tested with WordPress version 5.6
+* Added query string so as to circumvent server caching when grabbing Blubrry shows associated to account
+* Updated readme with up-to-date information about the plugin
+
+= 8.4.5 =
+* Released 11/30/2020
+* Fixed CSRF security vulnerabilities inside the new login
+* Fixed XSS vulnerabilities in metamarks function
+* Replaced deprecated wp_make_content_images_responsive with wp_filter_content_tags
+* Fixed a bug that was causing the text color to be white in the Title input in post editor
+
+= 8.4.4 =
+* Released 11/17/2020
+* Re-ordered destinations to better integrate new Amazon Music and Podcast Index
+* Updated the episode box so that if validation is skipped, the user doesn't have to click Edit Media to edit
+* No longer forcing Apple or Google icons in any locations
+* Made an adjustment for the modern Blubrry icon--was getting cut off on Chrome for Mac
+* Fixed text in amazon music subscribe link under player--previously said "Blubrry"
+
+= 8.4.3 =
+* Released 11/6/2020
+* Fixed text in podcast index subscribe link under player--previously said "Blubrry"
+* Re-added Unlink option if there is an error in Connected to Blubrry Account menu
+
+= 8.4.2 =
+* Released 11/5/2020
+* Added subscribe links for Podcast Index
+* Fixed a JS error
+
+= 8.4.1 =
+* Released 10/29/2020
+* Refactored sprites so new icons would show up
+* Deleted leftover code that was tagging PowerPress Network as its own plugin
+
+= 8.4 =
+* Released 10/29/2020
+* Network Mode setting renamed to Multi-Program Mode
+* Added Destinations for Amazon Music and Podcast Index
+* Merged PowerPress Network plugin into PowerPress
+* Switched Blubrry authentication method to oauth2
+
+= 8.3.8 =
+* Released 10/08/2020
+* Fixed a security vulnerability concerning image uploads
+* Small bugfix so that welcome tab of settings page shows the correct feed info
+
+= 8.3.7 =
+* Released 08/31/2020
+* Fixed a bug that was displaying subscribe links that had not been set
+* Fixed a couple bugs that were throwing PHP errors
+
+= 8.3.6 =
+* Released 08/24/2020
+* Fixed a bug in the player settings tab that was messing with episode artwork setting
+* Re-added 'Disable Blubrry Stats in Dasboard' option, into Advanced Settings
+* Fixed a jQuery bug
+
+= 8.3.5 =
+* Released 08/11/2020
+* Small bugfix
+* Tested with WordPress 5.5 beta
+
+= 8.3.4 =
+* Released 07/01/2020
+* Added Farsi language
+* Small CSS fixes
+* Stopped showing general 'feeds' settings for custom feeds
+* Fixed a bug where the Subscription Links Under Player setting wasn't saving
+
+= 8.3.3 =
+* Released 06/03/2020
+* Styled news items in WP Dashboard
+* Fixed a bug where artwork settings weren't saving properly
+* Fxied bug where player link options would not save correctly
+
+
+= 8.3.2 =
+* Released 06/02/2020
+* Added a check in the welcome page so that if there are >1000 posts, powerpress won't query all of them
+* Added the Save button back to Audio Player, Video Player, and MP3 Tags Settings pages which it had been removed from
+* Started using WordPress functions to link JS code, as <script> tags were causing an issue
+
+= 8.3.1 =
+* Released 06/01/2020
+* Bug fix to artwork upload in Settings
+
+= 8.3 =
+* Released 06/01/2020
+* Fresh new appearance for PowerPress settings tabs
+* Now, helpful info about your show and its progress appear at the top of the Welcome tab
+* Destinations-related settings consolidated to the Destinations tab
+* Podcast SEO and Advanced Settings are now within the Settings tabs
+
+= 8.2.11 =
+* Released 04/29/2020
+* Entry Box Settings are back--this time, find them by clicking the gear in the upper right of the entry box
+* The Permalinks setting has been moved from the Website tab in Settings to the new Entry Box Settings
+* Fixed a bug from 8.2.10 where media couldn't be removed from a post
+* Fixed a bug where "Verify" error messages were not showing up in the right spot
+
+= 8.2.10 =
+* Released 04/23/2020
+* Update design for episode box--media URL section and Remove Episode moved
+* Artwork previews now will use default images rather than broken ones
+* Fixed a compatibility issue with older php versions
+
+= 8.2.9 =
+* Released 04/03/2020
+* Corrected a typo in Non-Profit Apple category
+* Fixed bug with PodPress data clobbering an already imported episode in certain circumstances.
+* Added logic to handle importing with all supported Blubrry media URLs.
+
+
+= 8.2.8 =
+* Released 3/30/2020
+* Tested with new WordPress 5.4 beta
+* Subscribe on Email is now toggled by the checkbox in the Settings tab
+* Fixed a bug where Apple category tags with no subcategory were not generated correctly
+
+= 8.2.7 =
+* Released 3/20/2020
+* Stopped filling a default season number
+* Started displaying all of PowerPress to new installs so that the Settings link isn't broken on the Plugins page
+* Fixed a bug where GUIDs were not preserved on import for some feeds with newer versions of WordPress
+* Added the dark theme again which was mistakenly removed from the minified CSS file
+* Deleted notification about Apple's category changes
+* Fixed a number of small CSS problems
+
+= 8.2.6 =
+* Released 3/4/2020
+* Fixed a bug that was messing with some users' season numbers
+* Added an option in Settings to display the whole episode box (as opposed to verifying the media link before allowing any metadata to be entered)
+* Fixed a bug that was being caused by translated characters
+* Corrected the powerpress player shortcode [powerpress] in the episode box
+* Fixed some smaller bugs dealing with the functionality of the tabs and the artwork preview for multiple categories
+
+= 8.2.5 =
+* Released 2/20/2020
+* Fixed a bug that was preventing the explicit setting from saving
+
+= 8.2.4 =
+* Released 2/18/2020
+* Minified CSS files for faster loading times
+* Consolidated CSS classes and gave them more unique names so as to avoid conflict with other plugins
+* Added the ability for PowerPress to remember the season of the last episode published and put this as a default value in this field for new posts
+* Made poster image setting visible to all
+
+= 8.2.3 =
+* Released 2/13/2020
+* Added Remove Episode option  back into episode box
+* Fixed a bug where title input wasn't showing up (for users who had selected to specify an episode title)
+* Season value is now allowed to be empty
+* Added a label for the explicit setting
+* Fixed a bug where the settings for the player size weren't showing up for video media
+
+= 8.2.2 =
+* Released 2/12/2020
+* Tweaked id3 library so as to prevent php compatibility errors
+* Fixed a bug that was throwing an error in the subscribe widget
+* Slight CSS tweaks
+
+= 8.2.1 =
+* Released 2/11/2020
+* Fixed editor detection--now styling/responsiveness will accommodate for classic editor
+* Fixed a bug where the .js file wasn't getting loaded for everyone
+* Fixed a bug that would reload the page when a "View More"-type link was clicked
+
+
+= 8.2 =
+* Released 2/10/2020
+* Eliminated Episode tab--whole episode box appears
+* New interface with multiple tabs and cleaner, clearer settings
+* Media link is now verified automatically
+* Updated id3 library to be compatible with PHP 7.4
+
+= 8.1.2 =
+* Released 1/17/2020
+* Now, if users define('POWERPRESS_NO_REMOVE_WP_HEAD'), links will not be removed from webpage head
+* Updated readme to reflect that PowerPress is compatible with the most recent version of WordPress
+
+= 8.1.1 =
+* Added images that were missing in the Getting Started section
+
+= 8.1 =
+* Eliminated Simple Mode
+* Replaced Simple Mode with a Getting Started section which shows up the first time someone opens PowerPress
+* Getting Started includes feed info settings, feed import, and media migration
+* Getting Started can also be revisited at any time
+* Added trim call for ajax returns in case website is sending extra new lines due to a theme or plugin
+* Now using the latest media detection library (getid3) in WordPress
+
+
+= 8.0.3 =
+* Released on 11/15/2019
+* Added titles to iframes so as to be compliant with ADA
+* Made a styling tweak in the subscribe shortcode
+* Now, all three Apple categories will show up regardless of whether they are set
+* Users can no longer hide certain ios11 settings in their Tools tab
+
+
+= 8.0.2 =
+* Released on 10/24/2019
+* Brought back the ability to render black subscribe buttons using [powerpress_subscribe style="dark"] (Thanks @vennstone for bringing to our attention!)
+* Improved custom CSS setting so that !important tags could be stripped from subscribe sidebar widgets (Thanks Bree @lifesgood for pointing out the problem)
+* Feed Landing Page URL setting can now be set for the default podcast feed (Thanks Daniel for the suggestion)
+* Next week, we will release an update to Blubrry's Media uploader to work better within PowerPress so that it is more accessible with text reading software such as JAWS and ZoomText (Thanks Gary for helping us!)
+* Added support for the WPML plugin (Thanks David and Bobby from WPML!)
+* Configured Websub publish API call timeout to 3 seconds.
+
+
+= 8.0.1 =
+* Released on 10/09/2019
+* Fixed submit links for iHeartRadio, Deezer, and Pandora
+* Deleted Google Play Image settings
+
+= 8.0 =
+* Released on 10/7/2019
+* New Subscribe Destinations added:
+** Deezer - Anyone can now submit their podcast to Deezer with just a blubrry.com account. [Learn more](https://powerpresspodcast.com/2019/08/07/blubrry-podcasts-coming-deezer/)
+** Pandora - [Submit your podcast to Pandora](https://blubrry.com/manual/podcast-promotion/submit-podcast-to-pandora/)
+** iHeart - [Submit your podcast to iHeart radio](https://blubrry.com/manual/podcast-promotion/submit-podcast-to-iheartradio/).
+* New *Subscribe* button styling options!!!
+** Buttons now use an SVG sprite, providing a small footprint while being optimized for retina displays. Subscribe buttons have never been so crisp!
+** There is a new "Modern" color scheme, with the traditional square or new rounded corners.
+** Subscribe Widget can now be configured horizontally for use in horizontal widget areas.
+* Added an option to remove !important and text-align left styling to subscribe buttons.
+* Switched the `plugin_action_links` filter to use `array_push` function call to avoid notice messages when another plugin or theme converts the links array to a string.
+* Fixed bug since recent update to WordPress where the default feed had the word feed in the URL twice. (Thanks Daniel for pointing out the issue!)
+
+
+= 7.5.4 =
+* Released on 8/30/2019
+* Apple category "After Shows" updated.
+* Now using the https version for (castfeedvalidator.com)[https://castfeedlivadator.com] when clicking validate for feeds.
+* CastFeedValidator diagnoses problems with your feed that could be preventing your episodes from reaching listeners. There are four phases of testing, performing more than 100 checks on your feedï¿½s various components.
+* Added class .blubrryplayer to the iframe for the Blubrry Player, for styling purposes.
+
+
+= 7.5.3 =
+* Released on 7/31/2019
+* Fixed bug for older versions of PHP with WebSub, service to notify Google Podcasts of new episodes.
+
+
+= 7.5.2 =
+* Released on 7/25/2019
+* Fixed logic bug introduced in 7.5 for sites using versions of PHP 5.4 or older.
+* Added code changes to Blubrry Hosting's Post to Social from PowerPress feature. (Last beta release of this feature!)
+
+
+= 7.5.1 =
+* Released on 7/23/2019
+* Added library for PubSubHubbub. Missed it when merging latest git release into wordpress.org svn. Sorry about that!
+
+
+= 7.5 =
+* Released on 7/23/2019
+* Added new Apple categories announced in July. The new Apple Categories will be made available on Apple Podcasts mid August, 2019.
+* Added Multi-program Blubrry Podcast Hosting, perfect for Category podcasting.
+* Added *Update Google PubSubHubbub*, lets Google Podcasts and other podcast directory services when your podcast publishes new episodes.
+* Added support for various languages to podcast as including "Thai" and "Vietnamese".
+
+
+= 7.4.4 =
+* Releasd on 6/21/2019
+* Fixed bug introduced in last update that calculated the total number of episodes when viewing podcasts in channels and post types in PowerPress admin. (Thanks @edzila60610 for bringing to our attention!)
+* Removed all mentions of Google+. (Thanks @k_abel for bringing to our attention!)
+* Fixed notice message getting cut off for the "Clear Plugins Update Cache" option under "Tools". (Thanks @k_abel for bringing to our attention!)
+* Added option `archive`="true" for the `powerpress_subscribe` shortcode to allow for the shortcode to be added to archive/category pages.
+
+
+= 7.4.3 =
+* Released on 6/12/2019
+* Updated labels for Subscribe buttons and links in admin.
+* Note: Apple has announced the end of life for iTunes desktop (except for Windows). PowerPress will be removing iTunes desktop specific features where they conflict with the Apple Podcasts iOS app.
+* Enhanced iTunes summary updated, optimized for latest iOS podcasts app. It is now designed for Apple Podcasts iOS app rather than for iTunes desktop. (Thanks Robin for your assistance!)
+* Force feed discovery on homepage only to use default podcast feed for Google Search.
+* Fixed bug with deleting media files hosted on Blubrry Podcast hosting.
+* Fixed bug with posts with revisions being part of the total number of episodes when viewing podcast feeds in PowerPress settings.
+* Fixed bug with skipto position time not getting included in feed show notes. (Thanks @tszt for bringing to our attention!)
+
+
+= 7.4.2 =
+* Released on 4/26/2019
+* Fixed `T_FUNCTION` bug for PHP 5.2 (not an issue if you have PHP 5.3 or newer)
+
+
+= 7.4.1 =
+* Released on 4/10/2019
+* Added logic to authentication email addresses differently for premium password protected podcasts.
+* Added support for YoastSEO and Google Podcasts (Thanks @sunkast for bringing to our attention!)
+* Removed use of `create_function` to fix damaged serialized data created by the old PodPress plugin. (Thanks @oilmanmag and Dimitris for bringing to our attention!)
+* Fixed `esc_attr()`bug with podpress import.
+* Added Tamil (ta) as a podcast feed language option. Thanks KT for requesting! If you do not see your language pelase contact us we will add it!
+* Changed feed join query to solve conflict with the Affiliate Disclosure Pro plugin. (Thanks @ndnakashima for bringing to our attention!)
+* New functionality for Taxonomy podcasting and the `powerpress_subscribe` shortcode (Thanks @tristanmason for testing!)
+* Fixed taxonomy bugs with the playlist player shortcodes (Thanks @tristanmason for the code and helping us test!)
+* PowerPress playlist player can now be ordered in ascending order with attribute order="asc" (Thanks @tristanmason for the code and helping us test!)
+* Fixed bug with skipto shortcode leaving a blank value in feeds. (Thanks @tszt for bringing to our attention!)
+* Skipto timestamp now uses the timestamp exactly as you entered it as the label as long as it has at least one colon to separate minutes from seconds.
+* Fixed bug for post type podcasting in the situation where there can be multiple post types for blog posts or pages. (Thanks @shawnogordo for the bug fix!)
+
+
+= 7.4 =
+* Released on 10/03/2018
+* NEW: [Skip to Position in Player](https://blubrry.com/support/powerpress-documentation/skip-to-position-in-player/) shortcode, quickly skip to a position in your audio episodes from your show notes. e.g. `[skipto time="2:34"]` [Learn more](https://blubrry.com/support/powerpress-documentation/skip-to-position-in-player/)
+* MEW: Emoji in show notes! You can now enter Emoji characters into the show notes to appear in podcast apps. Enable option in Feed settings tab. Previously WordPress converst Emoji to images which are not displayed in podcast apps. [Learn more](https://blubrry.com/support/powerpress-documentation/feeds/#emoji)
+* Added option to override the Google Podcasts subscribe URL.
+* Enhanced VideoObject, a feature in Podcasting SEO.
+* Improved base64 encoding Google Podcasts Subscribe URLs. (Thanks Daniel Lewis for the heads up!)
+* Removed option `Append show title to episode titles` per request from Apple.
+
+
+= 7.3 =
+* Released on 07/10/2018
+* Spotify and Google Podcasts subscribe links added to Destinations.
+* PowerPress users using [Blubrry Podcast Hosting](https://blubrry.com/services/podcast-hosting/) may now submit shows to Spotify!
+* Added PodcastMirror setting, a modern alternative to FeedBurner. Learn more about [PodcastMirror](https://podcastmirror.com/) at [podcastmirror.com](https://podcastmirror.com/)
+* Converted loop logic from each() to foreach() for PHP 7.3+ / 8.0+ compatibility.
+* Improved logic for playlist player to appear better when certain settings are not set.
+* Moved the enqueue script ('jquery-ui-tabs') logic so it only loads in the powerpress admin pages. (Thanks @keenanpayne for the code change!)
+* Added define option `POWERPRESS_POSTTYPE_MIXING`, when set to true podcast channels for the default podcast feed will mix all post types of type post with the default podcast feed. (Thanks @eos-rose for bringing to our attention)
+* Fixed bug with translation and javascript alert messages. (Thanks Enrico for reporting the bug!)
+
+
+= 7.2 =
+* Released on 12/13/2017
+* Added code to allow customization of Blubrry player style and colors.
+* Added code to set no-cache headers in AJAX calls.
+* Updated code to fixed bug where new iTunes episode title field may not save with some web hosting platforms using mod security with PHP 5.x. (Thanks @glark, Karren, and others for helping us fix the issue!)
+* Changed the menu slug name for editing PowerPress settings.
+* Removed safe mode logic for older versions of PHP. (Thanks @BrentO for reporting)
+* Added logic to support feeds with bbpress. (Thanks @mubashiriqbal for bringing to our attention!)
+* Added missing argument for get_post_type_object() in  powerpress-subscribe (Thanks John for bring to our attention)
+* Added disable iOS 11 field options under tools to help diagnose issue with some websites that show a 404 page when editing settings since the iOS11 fields were introduced.
+* Changed the names of the new iOS11 fields that were getting caught by Mod Security for some users.
+* Fixed bug with Taxonomy podcasting statistics redirects not being compatible with versions of WordPress older than 4.5 (Thanks @fmnowling for bringing to our attention!)
+* iTunes Maximizer option 11+ older episodes now includes the iTunes summary by default to reflect changes with iOS11. (Thanks Daniel Lewis for the suggestion!)
+* Fixed link to powerpress translation page which was returning 404
+* Added CastFeedValidator.com links for validating podcast feeds.
+* Added Hindi and Punjabi to list of Podcast feed langauges (Thanks @blueblast for requesting the languages to be added)
+
+
+= 7.1.1 =
+* Released on 08/24/2017
+* NOTE: There is no urgency to update to this version unless you can benefit from bug fixes listed.
+* BETA COMING SOON: PowerPress 7.2 Beta will be available within 24-72 hours. Please visit https://blubrry.com/support/powerpress-documentation/powerpress-beta/ for more details.
+* Added logic to prevent the W3 Total Cache plugin from minifying podcast feeds. (Thanks @allimaple for bringing to our attention)
+* Fixed warning messages in the getid3 library so they comply with PHP 7.1+. (Thanks @mahe for letting us know about the problem)
+* Fixed error verifying URLs for file formats not supported by iTunes.
+* Feed import now compatible with Spreaker podcast feeds.
+* Added code when including the subscribe CSS file to make sure it's always included with various WordPress updates (Thanks Tim for the code fix!)
+* Added checkbox in Blubrry Player configuration for making iTunes Episode image use optional with player. Unchecked by default.
+
+
+= 7.1 =
+* Released on 7/11/2017
+* Added support for iOS 11!
+* iTunes type added, specify episodic or serial for your podcast program (for iOS 11).
+* iTunes episode title, number, season and type added for your episodes (for iOS 11).
+* Subscribe on iTunes changed to Subscribe on Apple Podcasts, links have been enhanced to highlight episodes.
+* Blubrry Podcast Media Hosting and HTTPS: Media URLs are now automatically converted to HTTPS.
+* Added compatibility for the SG CachePress plugin. PowerPress will clear the cache if there was an error. (Thanks @grudesky for getting us in touch with developers!)
+* Fixed error with creating the subscribe page in some languages (Thanks @edithmayerhofer for bringing to our attention).
+* Better error reporting when importing podcast feed images.
+* Verify media option improvements, mp3 duration is now detected even faster in most cases!
+* Added logic to prevent notice messages with the subscribe_shortcode and newest versions of PHP. (Thanks @mahe for bringing to our attention)
+* Added "Hide player / links: Read more tagged posts" option, hides the player and links on pages with the read more link. (Thanks @calebsg0 for the suggestion!)
+* Google play schema URL updated.
+* Added "redirect_rule" list of post types not used for podcasting. For compatibility with the "Safe Redirect Manager" plugin.
+* Blubrry Player now uses the episode itunes image if set. The URLs to the images must be https:// in order to appear on social networking sites.
+* Windows Media Player in browser support has been removed. Microsoft Edge browser does not support Windows Media Player in the browser.
+* New logic added for dealing with Internet Explorer / Edge browser preloading media when using the MediaElement.js player.
+* Fixed PHP warning message if media size in bytes is zero when displaying file size with player links.
+* No longer using self closing XML for iTunes Categories.
+* iTunes subscribe itpc:// links are no longer supported.
+* Editing default podcast channel now imports global settings by default if blank. (Thanks Robin for bringing to our attention!)
+* RSS Podcast feed Import error message added when the PHP XML library is not available. (Thanks @hgetrost for bringing to our attention!)
+
+
+= 7.0.4 =
+* Released on 2/18/2017
+* NOTE: There is no urgency to update to this version unless you can benefit from the new import options, top level iTunes category options, or bug fixes listed.
+* Playlist player bug fix: When ids="" are specified, episodes are now listed in the order entered rather than by date. (Thanks Zach Herbert for bringing to our attention!)
+* Updated the `powerpress_subscribe` shortcode to include the latest iTunes button in svg format and added the iTunes small badge. Use attribute itunes_badge="true" to display iTunes badge.
+* Changed import feed code to use the current author ID rather than hard coded to 1. (Thanks @tund3r for the bug fix!)
+* Import feed for libsyn updated. (Thanks @tund3r for the code fix!)
+* Import feed advanced option "Remove query strings from media URLs" added. (Thanks @tund3r!)
+* Fixed rare PHP Notice unserialize() on line 3094 error that may happen if the podcast episode serialized data is not present. (Thanks @hmseb for pointing out the notice to us!)
+* Added colon ":" to list of characters that can be in a valid media URL. (Thanks AfterBuzzTV.com! for the heads up!)
+* Fixed notice message that can appear when using the media objects with the powerpress shortcode. (Thanks @srumery for reporting the problem!)
+* Fixed issue with dashboard failing to load in some cases due to news feed being blocked by web server. (Thanks Jacob K. for helping us debug the problem!)
+* iTunes categories with subcategories are no longer strictly enforced. If you want to select "Art" without selecting a sub category you now can. Selecting a category with a sub category is still optimal.
+* Added ability to import a podcast feed to a post type podcast feed or to a podcast channel.
+* Added ability to set the post status when importing a podcast feed. (Thanks @hgetrost for the feature suggestion!)
+* Added compatibility with the [Custom Post Widget](https://wordpress.org/plugins/custom-post-widget/) plugin. (Thanks @aparentdesign for letting us know about the problem)
+* Fixed bug where ogg audio was not using the correct audio player. (Thanks @joeress for letting us know about the bug)
+* Fixed bug with import not matching episode media URLs correctly. (Thanks @hgetrost for bringing to our attention)
+
+
+= 7.0.3 =
+* Released 9/13/2016
+* Fixed issue when editing channel/category/post type podcast settings double escaping & character. (Thanks Robin Brinkler for bringing to our attention!)
+* Added checks for OpenSSL and cURL SSL support to the Diagnostics page.
+* PowerPress "Verify" option now works with MemberPress. (Thanks MemberPress for the code!)
+* Added new debugging define `POWERPRESS_DEBUG_QUERIES`, displays SQL queries at the bottom of the feed for diagnostic purposes.
+* Feed option to not allow other plugins from modyfing podcast feeds now bypasses the `the_content` and `the_excerpt` filters.
+* Added 2 new define options for podcast feeds and HTTPS. For example, it is possible to host your website via HTTPS but serve the feed via HTTP. (Thanks @Fastmover for the patch that inspired this option)
+	* `define('POWERPRESS_FEEDS_FORCE_HTTPS', true);` when added to wp-config.php forces all media links and iTunes images to use HTTPS.
+	* `define('POWERPRESS_FEEDS_FORCE_HTTP', true);` when added to wp-config.php forces all media links and iTunes images to use HTTP.
+
+
+= 7.0.2 =
+* Released on 7/22/2016
+* Fixed bug with new Blubrry Player not displaying show notes button.
+* Added TuneIn subscribe URL option. (Thanks @kgagne for bringing to our attention!)
+* Removed the PHP 5.2 or older error message in the getid3 library. (Thanks davidpmariano for the heads up!)
+* Fixed bug where podcast channels with a blank feed title do not apply specific channel settings like the website link. (Thanks Robin Brinkler for bringing to our attention!)
+* Fixed bug where category episodes were not using the category settings like they used to if only one category is selected. (Thanks Jason Bryant for explaining the situation for us to reproduce the problem!)
+* Added additional logic to better handle category podcasting when strict category podcasting is not enabled.
+* Removed itunes:summary when Feed Maximizer on (this was the behavior before 7.0). iTunes summary is a duplicate of the RSS description. To include itunes summary in maximizer mode, please add `define('POWERPRESS_MAXIMIZER_INCLUDE_ITUNES_SUMMARY', true);` in your wp-config.php.
+
+
+= 7.0.1 =
+* Released on 6/20/2016
+* Fixed bug where verify media could fail with "unable to determine file format" caused by getid3 library update. (Thanks @budgetnerd for bringing to our attention!)
+* Re-added the itpc links for subscribe on iTunes when no iTunes subscribe URL provided. For those who wanted this, please notice itpc does not work on iOS devices.
+* Statistics redirects that do not end with a / will now work. We add a slash if no slash is present.
+* Removed February 2016 iTunes notice message.
+* Subscribe by Email, on Google Play and Stitcher options removed for premium podcast feeds.
+* Subscribe links will no longer appear when episode no links option checked. (Thanks @360woodworking for bringing to our attention)
+
+
+= 7.0 =
+* Released on 6/6/2016
+* Added Google Play Music to subscribe page shortcode embed and sidebar widget.
+* Added Stitcher to subscribe page shortcode embed and sidebar widget.
+* New: Strict Category Podcasting. Select a specific category to each episode for statistics tracking and subscription links.
+* New: Podcast only category feeds. You can now mix blog posts with podcast episodes in your podast categories.
+* New: Blubrry Audio Player. Modern podcast audio player complete with subscribe and share tools. For Blubrry Hosting customers only.
+* Updated the getid3 library to latest version.
+* Embed link enhanced to use provided embed. If an embed is placed into an episode, the embed link below the player will use that embed as well.
+* Fixed bug where post type podcast feed with slug 'podcast' will also get the default podcast feed settings (Thanks steveportigal for bringing to our attention).
+* Fixed bug with WP 4.5 dropping the `rss-http` content type "text/xml".
+* Added shortcode attribute `ids=""` so you can specify post IDs for the playlist player to display exclusively. (Thanks John Haspel for the feature suggestion!)
+* RSS import now sets the blog post content from the iTunes summary if no description or content:encoded was found in the feed. (Thanks @synthtony for letting us know about the situation)
+* RSS import function calls to `mb_stripos()` will fallback to `stripos()` if the PHP mb (Multibyte String) library not available. (Thanks Glen Donohu for bringing to our attention!)
+* Import to podcast category option added.
+* Added audio ac3 and dts to media detection getid3 library (these are not podcast safe formats though we can detect their meta information).
+* Improved logic for setting the iTunes subtitle and iTunes summary from blog post excerpts and blog post content if no custom iTunes summary and/or subtitle is set.
+* Improved feed logic to minimize SQL queries
+* Feed Maximizer option now applies to category podcast only feeds.
+* Renamed "Appearance" settings to "Website" settings
+* Added "Destination" settings for podcast directories and apps
+* You can now select from pages when setting your Subscribe Page.
+* Changed labels for Podcasting SEO guidance to include word "Podcasting" so not to confuse with "Web SEO".
+* Updated Podcasting SEO guidance to reflect how search works in Google Play Music (Thanks Daniel Lewis for confirming what is indexed!)
+* Changed wording for Podcasting SEO guidance with Author field, replaced "slogans" with "nicknames" so it is more clear that we mean slogans for talent on the show.
+* Removed logic to fallback to the HTML5 player for mobile devices. This was only needed when Flash based players were used.
+* Quicktime Embed option for m4a audio removed due to security concerns with Quicktime.
+* SWF embed support dropped.
+* Embed link now toggles embed box when clicked multiple times.
+
+= Additional PowerPress Version History =
+Please visit the [PowerPress Version History](https://blubrry.com/support/powerpress-documentation/powerpress-version-history/) page for history prior to version 6.0.
 
 == Upgrade Notice ==
-
-= 1.0.4 =
-Fixed compatibility bug introduced in WordPress 2.9 for web servers with versions of PHP older than 5.2. Users with older versions of PHP are strongly encouraged to upgrade.
-
-= 1.0.2 =
-First stable release of Blubrry PowerPress. Users are strongly encouraged to upgrade.
-
-== Contributors ==
-Angelo Mandato, CIO [RawVoice](http://www.rawvoice.com) - Plugin founder, architect and lead developer
-
-Pat McSweeny, PHP Developer - Developed initial version (v0.1.0) of plugin
-
-Jerry Stephens, [Way of the Geek](http://wayofthegeek.org) - Contributed initial code fix for excerpt bug resolved in v0.6.1, wrote initial code for the 4 new flash players.
-
-Darcy Fiander, [Rooty Radio](http://rootyradio.com) - Fixed bug with category links to FeedValidator.org and category title warning when validating category feeds.
-
-Joel Haasnoot, [Perosnal Blog](http://waarisdetrein.nl/joelhaasnoot/) - Developed PodPress archive statistics.
-
-Nicolas Bouliane, [Perosnal Blog](http://nicolasbouliane.com/) - contributed code for `get_the_powerpress_all_players()` function.
-
-
-== Translators ==
-* Danish translation for v1.0.11+ by [GeorgWP](http://wordpress.blogos.dk/)
-* French translation for v1.0.11+ by [Aureien Denis](http://wpchannel.com/) - Aurélien is looking for assistance maintaining the French translation, email wpchannel [at] gmail.com if interested.
-* Simplified Chinese for v1.0.12+ by [webmote](http://codeex.cn) - From webmote: Welcome to use the plugin. Very good! and then hope you to access my site.
-
-
-== Tips and Tutorials ==
-* [Using PowerPress outside the Loop](http://blog.nicolasbouliane.com/?p=1695) - by [Nicolas Bouliane](http://blog.nicolasbouliane.com/)
-
-Please [contact blubrry](http://www.blubrry.com/contact.php) with the link to your tips or tutorial for PowerPress and we'll add them to the list above.
-
-== Feedback == 
- http://www.blubrry.com/powerpress/
-
-== Support == 
- http://help.blubrry.com/blubrry-powerpress/
-
-== Twitter == 
- http://twitter.com/blubrry
+None
